@@ -3,6 +3,8 @@ janit is a “command-line environment” (Yep... I made that up) . It gives you
 Oh, and GPL3
 By David Hamner
 
+Want it?
+git clone https://hackersgametoo@bitbucket.org/hackersgametoo/janit.git
 
 Todo:
 
