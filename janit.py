@@ -21,25 +21,20 @@ outputData = []
 inputData = []
 
 #prompt/color settings
-#wiht black text
-#8 = black
-#7 = white
-#6 = light blue (lblue)
-#5 = purple
-#4 = blue
-#3 = tan
-#2 = green
-#1 = red
+#
+# 0:white or black(default term color), 1:red, 2:green, 3:yellow, 4:blue, 5:magenta, 6:cyan, and 7:offWhite
+# black is white... I don't care why.
+
+
 global colors
 global promptColor
 global completeColor
-
-colors = {'red':1, 'green':2, 'tan':3, 'blue':4, 'purple':5, 'lblue':6, 'white':7, 'black':8}
-promptColor = colors['white']
-completeColor = colors['purple']
-outputColor = colors['white']
+colors = {'red':1, 'green':2, 'yellow':3, 'blue':4, 'magenta':5, 'cyan':6, 'offWhite':7, 'black':0}
+promptColor = colors['offWhite']
+completeColor = colors['magenta']
+outputColor = colors['black']
 menuColor = colors['blue']
-
+topColor = colors['offWhite']
 
 #bash settings
 runDir = "/tmp/"
@@ -266,9 +261,9 @@ def initCon():
   for i in range(0, curses.COLORS):
     #if color is light we want black text
     if i in [7,6,3]:
-      curses.init_pair(i, 0, i);
+      curses.init_pair(i, curses.COLOR_BLACK, i);
     else:
-      curses.init_pair(i, 7, i);
+      curses.init_pair(i, curses.COLOR_WHITE, i);
     #curses.init_pair(i, i, -1); #with default backgound
 
 
@@ -298,7 +293,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   global inputData
   global menuShowing
   global menuFilter
-  
+  global objectOfAttention
   
   if toggleMenu:
     menuShowing = not menuShowing #menuShowing gets not menuShowing... okay... so menuShowing gets what? haha... :)
@@ -360,6 +355,24 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
         stdscr.refresh()
       lineLines.pop(0)
     lineIndex = newLineIndex
+  
+  #display top bar
+  if len(objectOfAttention) > 1:
+    #first target
+    focusName = objectOfAttention[0][1]
+    secondaryAtribute = ""
+    for obj in objectOfAttention:
+      if obj[1] == focusName:
+        secondaryAtribute = secondaryAtribute + obj[0] + ' '
+    
+    topbarDisplay = "Target: " + focusName + " " + secondaryAtribute
+    #TODO limit stringToDisplay to term size
+  else:
+    topbarDisplay = "bob"
+    
+
+  stdscr.move(0, 0)
+  stdscr.addstr(topbarDisplay,curses.color_pair(topColor))
   
   #display menu if needed
   if menuShowing:
@@ -460,6 +473,12 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
           adjustedIndex = abs((outputStart - menuSize) - sourPotato)
           debug(adjustedIndex)
           stdscr.addstr("potato",curses.color_pair(menuColor))
+  #move back and update
+  stdscr.move(yx[0], yx[1])
+  stdscr.refresh()
+
+
+
 #returns a list of autocomplete that work
 def readCompleteGrid(completeGrids, commandText):
   debug("CompleteGridsLoaded: " + str(completeGrids))
@@ -586,6 +605,7 @@ def understand(someCMD):
       objectOfAttention.append(['IP', someCMD])      
     #we set a new target or we did not.. we don't want to continue.
     debug(objectOfAttention)
+    updateDisplay()
     return
 
   #run command from imported file
@@ -832,10 +852,12 @@ def main():
       if len(objectOfAttention) == 0:
         if commandText.startswith("/") or commandText.startswith("./") or commandText.startswith("~"):
           #lets autocomplete a file Yo
-          autocomplete = findFiles(commandText)
+          cleanCommand = "".join(commandText.split("\n"))
+          debug("Clean: " + cleanCommand) 
+          autocomplete = findFiles(cleanCommand)
       #find autocompleGrids 
       else:
-        typeName = objectOfAttention[-1][0]
+        typeName = objectOfAttention[0][0]
         for completeGrid in autocompleteInfo:
           if completeGrid[0] == typeName:
             relevantCompleteGrid.append(completeGrid[1:])
@@ -887,33 +909,9 @@ def main():
 
 
       
-      #write autocomplete options :D
-      #clear old autocompletes
-      emptyLine = ""
-      for jojo in range(0, termSize[1]):
-        emptyLine = emptyLine + " "
-      for catfish in range(1, 4):
-        stdscr.move(inputline-catfish,0)
-        stdscr.addstr(emptyLine,curses.color_pair(completeColor))
-        
-      #write new stuff
-      level = 1
-      maxLevel = 3
-      for autocomp in canComplete:
-        index = autocomp[0]
-        text = autocomp[1]
-        if text == "":
-          debug("text in empty")
-        debug("Text is '" + str(text) + "'")
-        stdscr.move(inputline-level,index)
-        stdscr.addstr(text,curses.color_pair(completeColor))
-        level = level + 1
-        if level > maxLevel:
-          break
-      
-      
+
     
-      #write sentence/update user input line
+      #write sentence/update user input line TODO this needs moved
       if commandSentence != "":
         stdscr.addstr(inputline-3, 1, commandSentence,curses.color_pair(completeColor))
       
@@ -948,8 +946,38 @@ def main():
         
         
         
-      #adjust inputline
+      #adjust inputline (if we have a long input line)
       adjustedInputLine = inputline - len(commandText.split("\n")) + 1
+      
+      
+      #write autocomplete options :D
+      #clear old autocompletes
+      emptyLine = ""
+      for jojo in range(0, termSize[1]):
+        emptyLine = emptyLine + " "
+      for catfish in range(1, 4):
+        stdscr.move(adjustedInputLine-catfish,0)
+        stdscr.addstr(emptyLine,curses.color_pair(completeColor))
+        
+      #write new stuff
+      level = 1
+      maxLevel = 3
+      for autocomp in canComplete:
+        index = autocomp[0]
+        text = autocomp[1]
+        if text == "":
+          debug("text in empty")
+        debug("Text is '" + str(text) + "'")
+        stdscr.move(adjustedInputLine-level,index)
+        stdscr.addstr(text,curses.color_pair(completeColor))
+        level = level + 1
+        if level > maxLevel:
+          break
+      
+      
+      
+      
+      
       #write command to prompt
       for line in commandText.split("\n"):
         stdscr.move(adjustedInputLine, promptIndex)
@@ -959,6 +987,9 @@ def main():
       
       #stdscr.move(inputline, promptIndex)
       #stdscr.addstr(commandText.split("\n")[-1] + deadSpaceText,curses.color_pair(promptColor))
+      
+      
+      
       #move prompt back to where it needs to be :)
       stdscr.move(inputline, promptIndex + len(commandText.split("\n")[-1]) + inputOffset)
       debug("prompt: " + str(promptIndex + len(commandText.split("\n")[-1]) + inputOffset))
