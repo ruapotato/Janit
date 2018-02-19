@@ -149,6 +149,14 @@ def bashRun(cmd):
     #os.write(master, bytes(byte, 'utf-8'))
 
 
+def getMimeType(fileName):
+  command = "file --mime-type " + fileName
+  output = subprocess.getoutput(command)
+  if ": " in output:
+    return output.split(": ")[-1]
+  else:
+    return ""
+
 def debug(error):
   global debugging
   
@@ -202,10 +210,16 @@ def loadDesktopEntrys():
               else:
                 if nameFixed not in applicationCategories[cat]:
                   applicationCategories[cat].append(nameFixed)
-          #add command if available
+          #add comment if available
           if 'Comment' in keys:
             desktopApplications[nameFixed]['Comment'] = tmpEntry['Comment']
-
+          
+          #setup MimeType per app
+          if 'MimeType' in keys:
+            desktopApplications[nameFixed]['MimeType'] = tmpEntry['MimeType'].strip(";").split(";")
+          else:
+            desktopApplications[nameFixed]['MimeType'] = []
+            
   #we hand a list of all desktop entrys... Lets load them in mem
   debug(desktopApplications)
   debug(applicationCategories)
@@ -245,6 +259,19 @@ def initCon():
       
       exec(autocompleteString)
       
+  #setup COLOR
+  curses.start_color()
+  curses.use_default_colors()
+  #black text
+  for i in range(0, curses.COLORS):
+    #if color is light we want black text
+    if i in [7,6,3]:
+      curses.init_pair(i, 0, i);
+    else:
+      curses.init_pair(i, 7, i);
+    #curses.init_pair(i, i, -1); #with default backgound
+
+
 
 def print(text, std='out', append=False):
   global outputData
@@ -264,20 +291,6 @@ def print(text, std='out', append=False):
   updateDisplay(std=std)
 
     
-    
-def janitSay(whatToSay):
-  termSize = stdscr.getmaxyx()
-  
-  #setup size
-  janitSize = int(termSize[0]/2), int(termSize[1]/2)
-  line = 1
-  
-  for lineText in whatToSay.split('\n'):
-
-    stdscr.addstr(line, janitSize[1], lineText,curses.color_pair(outputColor))
-    debug(lineText)
-    line = line + 1
-
 
 def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   global outputData
@@ -560,7 +573,14 @@ def understand(someCMD):
   if objectOfAttention == []:
     #find if this is a file
     if someCMD.startswith("/") or someCMD.startswith("./") or someCMD.startswith("~"):
-      objectOfAttention.append(['FILE', someCMD])
+      #looks like we have a path or file... lets check
+      if os.path.isfile(someCMD):
+        objectOfAttention.append(['FILE', someCMD])
+        objectOfAttention.append([getMimeType(someCMD), someCMD])
+        debug(objectOfAttention)
+        #it's a file but what kind? TODO
+      if os.path.isdir(someCMD):
+        objectOfAttention.append(['DIR', comeCMD])
     #IPV4
     if re.match("^(\d{0,3})\.(\d{0,3})\.(\d{0,3})\.(\d{0,3})$", someCMD):
       objectOfAttention.append(['IP', someCMD])      
@@ -598,26 +618,14 @@ def main():
   global autocomplete
   global menuShowing
   global menuFilter
+
   
   termSize = stdscr.getmaxyx()
   TryAutocomplete = False
   MENU_CAN_RUN = ""
-
-  
-  #setup COLOR
-  curses.start_color()
-  curses.use_default_colors()
-  #black text
-  for i in range(0, curses.COLORS):
-    #if color is light we want black text
-    if i in [7,6,3]:
-      curses.init_pair(i, 0, i);
-    else:
-      curses.init_pair(i, 7, i);
-    #curses.init_pair(i, i, -1); #with default backgound
-
-
-      
+  #TODO update maxInputSize on resize...
+  maxInputSize = 5
+  maxInputSize = termSize[1] - 5
   inputline = termSize[0] - 1
   
   
@@ -629,6 +637,8 @@ def main():
   for jojo in range(0, termSize[1]):
     emptyLine = emptyLine + " "
   
+  
+  """
   #prompt color setup
   stdscr.move(inputline, 0)
   stdscr.addstr(emptyLine[-1],curses.color_pair(promptColor))
@@ -641,6 +651,8 @@ def main():
   for outPutLine in range(0, outputStart):
     stdscr.move(outPutLine, 0)
     stdscr.addstr(emptyLine,curses.color_pair(outputColor))
+  """
+  
   
   #setup input prompt
   stdscr.move(inputline, 0)
@@ -648,10 +660,6 @@ def main():
   stdscr.refresh()
 
   
-  janitText = "i'm janit.\nI dO stuff\n"
-
-  janitSay(janitText)
-
 
   #set input focus (bash or janit) 
   InputFocus = "janit"
@@ -663,16 +671,26 @@ def main():
   canComplete = []
   inputOffset = 0
   level = 1
-  #######TODO remove indent (this is a removed idea) TODO#######
-  indent = 0
+  forceWhileLoop = True
+  
+  
   #kick off shell thread (the top blue part)
   bashAbout = threading.Thread(target=bashScreenRef, args=(stdscr,))
   bashAbout.start()
+  
+  
+  
   #done setting shit up. This is the main loop
   while True:
     debug('tick')
+    
     # get keyboard input, returns -1 if none available
-    c = stdscr.getkey()
+    if not forceWhileLoop:
+      c = stdscr.getkey()
+    else:
+      c = ""
+      forceWhileLoop = False
+      
     TryAutocomplete = False #only set to try when space is pressed
 
     #change input focus
@@ -703,8 +721,8 @@ def main():
           debug("running Menu cmd " + MENU_CAN_RUN)
           bashRun(MENU_CAN_RUN.split("%")[0])
         else:
-          understand(commandText)
-          debug("command: " + commandText)
+          understand(commandText.replace("\n", ""))
+          debug("command: " + commandText.replace("\n", ""))
         commandText = ""
         c = ""
 
@@ -731,7 +749,7 @@ def main():
         
         #update dispaly on multi line input
         if deletedKey == "\n":
-          updateDisplay(pop=True)
+          updateDisplay()
         #reset c so we don't add it to the command
         c = ""
       
@@ -763,8 +781,15 @@ def main():
       #rename ~ to real path
       if commandText == "~":
         commandText = os.path.expanduser("~") + "/"
+      if commandText == "./":
+        commandText = os.getcwd() + "/"
         
-        
+
+
+      
+      ###comandText is setup####
+      
+      
       #check if we have a valid categorie in buffer
       knownCat = ""
       foundCommands = ""
@@ -859,12 +884,7 @@ def main():
             commandText = commandText[:inputOffset] + text + commandText[inputOffset:]
       
       
-      #find len to end of prompt from command
-      deadSpace = termSize[1] - promptIndex - len(commandText.split("\n")[-1]) - 1
-      #create spaces to dispaly for empty space to the end of the prompt
-      deadSpaceText = ""
-      for yoyoGEEEE in range(0, deadSpace):
-        deadSpaceText = deadSpaceText + " "
+
 
       
       #write autocomplete options :D
@@ -897,11 +917,52 @@ def main():
       if commandSentence != "":
         stdscr.addstr(inputline-3, 1, commandSentence,curses.color_pair(completeColor))
       
+
+
+      #add new lines in commandText every time we get to the end of a line.
+      if '\n' in commandText:
+        cutCommand = commandText.split("\n")[-1]
+        donePart = "\n".join(commandText.split("\n")[:-1]) + "\n"
+      else:
+        cutCommand = commandText
+        donePart = ""
+
+      if len(cutCommand) > maxInputSize:
+        newText = ""
+        debug("info on shit: " + str( range(1, int(len(cutCommand) / maxInputSize))))
+        for i in range(1, int(len(cutCommand) / maxInputSize) + 1):
+          newText = newText + cutCommand[(i-1)*maxInputSize:i*maxInputSize + 1] + "\n"
+        cutCommand = newText
+        commandText = donePart + cutCommand
+        #commandText = commandText.strip('\n')
+
+      
+      
+      
+      #find len to end of prompt from command
+      deadSpace = termSize[1] - promptIndex - len(commandText.split("\n")[-1]) - 1
+      #create spaces to dispaly for empty space to the end of the prompt
+      deadSpaceText = ""
+      for yoyoGEEEE in range(0, deadSpace):
+        deadSpaceText = deadSpaceText + " "
+        
+        
+        
+      #adjust inputline
+      adjustedInputLine = inputline - len(commandText.split("\n")) + 1
       #write command to prompt
-      stdscr.move(inputline, promptIndex)
-      stdscr.addstr(commandText.split("\n")[-1] + deadSpaceText,curses.color_pair(promptColor))
+      for line in commandText.split("\n"):
+        stdscr.move(adjustedInputLine, promptIndex)
+        stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
+        adjustedInputLine = adjustedInputLine + 1
+        
+      
+      #stdscr.move(inputline, promptIndex)
+      #stdscr.addstr(commandText.split("\n")[-1] + deadSpaceText,curses.color_pair(promptColor))
       #move prompt back to where it needs to be :)
       stdscr.move(inputline, promptIndex + len(commandText.split("\n")[-1]) + inputOffset)
+      debug("prompt: " + str(promptIndex + len(commandText.split("\n")[-1]) + inputOffset))
+      debug(commandText.split('\n'))
       stdscr.refresh()
       
 
@@ -919,7 +980,9 @@ if __name__ == '__main__':
   #setupCommands
   initCon()
   
+  #don't exit nice :)
   main()
+  
   try:
     main()
   except BaseException as e:
