@@ -234,7 +234,7 @@ def initCon():
     #TODO this makes my eyes bleed... fix it
     #lol... builds somthing like: {'files': ['rename', 'tell'], 'always': ['switch']} by reading ./brain/*
     initModules[brainFolder[0].split("/")[-1]] =[i.split('/')[-1].split('.py')[0] for i in brainFolder[-1]]
-    debug(initModules) 
+    #debug(initModules) 
   
   for modType in list(initModules.keys()):
     sys.path.insert(0, scriptPath + '/brain/' + modType + "/")
@@ -357,6 +357,9 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
     lineIndex = newLineIndex
   
   #display top bar
+  focusName = ""
+  secondaryAtribute = ""
+  topbarDisplay = ""
   if len(objectOfAttention) > 1:
     #first target
     focusName = objectOfAttention[0][1]
@@ -365,12 +368,27 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
       if obj[1] == focusName:
         secondaryAtribute = secondaryAtribute + obj[0] + ' '
     
-    topbarDisplay = "Target: " + focusName + " " + secondaryAtribute
+
     #TODO limit stringToDisplay to term size
   else:
-    topbarDisplay = "bob"
-    
+    focusName = "none"
+    secondaryAtribute = ""
+  
+  rawTopbar = "Target: " + focusName + " " + secondaryAtribute
+  #find number of unused spaces (for nice clean output) 
+  numberFree = termSize[1] - len(rawTopbar)
+  debug("#free: " + str(numberFree))
+  emptyPart = ""
+  if numberFree < 0:
+    focusName = focusName[abs(numberFree):]
+    emptyPart = ""
+  else:
+    for fishMan in range(0, numberFree):
+      emptyPart = emptyPart + " "
+  
+  topbarDisplay = "Target: " + focusName + " " + emptyPart + secondaryAtribute
 
+  #draw bar
   stdscr.move(0, 0)
   stdscr.addstr(topbarDisplay,curses.color_pair(topColor))
   
@@ -392,14 +410,14 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
           #draw text
           stdscr.move(greenPotato, 0)
           adjustedIndex = abs((outputStart - menuSize) - greenPotato)
-          debug(adjustedIndex)
+          #debug(adjustedIndex)
           stdscr.addstr(list(mainMenuCategories[adjustedIndex].keys())[0],curses.color_pair(menuColor))
       elif menuFilter[1] in mainMenuCatList:
         categoriesToShow = []
         appList = []
         for tmpCat in mainMenuCategories:
           if list(tmpCat.keys())[0] == menuFilter[1]:
-            debug("Yo: " + str(tmpCat[menuFilter[1]]))
+            #debug("Yo: " + str(tmpCat[menuFilter[1]]))
             categoriesToShow = categoriesToShow + (tmpCat[menuFilter[1]])
             
         for knownCategorie in categoriesToShow: 
@@ -453,7 +471,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
           #draw text
           stdscr.move(imAPotato, 0)
           
-          debug(adjustedIndex)
+          #debug(adjustedIndex)
 
           
           if adjustedIndex == rootMenuLine:
@@ -471,7 +489,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
           #draw text
           stdscr.move(sourPotato, 0)
           adjustedIndex = abs((outputStart - menuSize) - sourPotato)
-          debug(adjustedIndex)
+          #debug(adjustedIndex)
           stdscr.addstr("potato",curses.color_pair(menuColor))
   #move back and update
   stdscr.move(yx[0], yx[1])
@@ -904,6 +922,30 @@ def main():
         else:
           if c != "":
             commandText = commandText[:inputOffset] + text + commandText[inputOffset:]
+      #try a part autoComplete
+      elif TryAutocomplete and len(canComplete) > 1:
+        sameness = ""
+        for char in canComplete[0][1].split(commandText.split("\n")[-1])[-1]:
+          charInAll = True
+          testingFor = sameness + char
+          for completeOption in canComplete:
+            thisOptionsText = completeOption[1]
+            thisOptionsText = thisOptionsText.split(commandText.split("\n")[-1])[-1]
+            if not thisOptionsText.startswith(testingFor):
+              debug("Failed: " + thisOptionsText)
+              debug("cuz: " + testingFor)
+              charInAll = False
+              break
+          if charInAll:
+            sameness = sameness + char
+        #we have sameness setup now...
+        if sameness != "":
+          if inputOffset == 0:
+            commandText = commandText + sameness
+          else:
+            if c != "":
+              commandText = commandText[:inputOffset] + sameness + commandText[inputOffset:]
+          debug("GOOD STUFF: " + sameness)
       
       
 
@@ -992,8 +1034,8 @@ def main():
       
       #move prompt back to where it needs to be :)
       stdscr.move(inputline, promptIndex + len(commandText.split("\n")[-1]) + inputOffset)
-      debug("prompt: " + str(promptIndex + len(commandText.split("\n")[-1]) + inputOffset))
-      debug(commandText.split('\n'))
+      #debug("prompt: " + str(promptIndex + len(commandText.split("\n")[-1]) + inputOffset))
+      #debug(commandText.split('\n'))
       stdscr.refresh()
       
 
