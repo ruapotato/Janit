@@ -51,7 +51,7 @@ initModules = {}
 
 desktopApplications = {}
 applicationCategories = {}
-
+applicationByType = {}
 
 menuShowing = False
 #default menu: syntax {'MENUENTRY': ['categorie1', 'categorie2']}
@@ -261,14 +261,21 @@ def loadDesktopEntrys():
           
           #setup MimeType per app
           if 'MimeType' in keys:
-            desktopApplications[nameFixed]['MimeType'] = tmpEntry['MimeType'].strip(";").split(";")
+            foundMimes = tmpEntry['MimeType'].strip(";").split(";")
+            desktopApplications[nameFixed]['MimeType'] = foundMimes
+            for mime in foundMimes:
+              if mime not in list(applicationByType.keys()):
+                applicationByType[mime] = [nameFixed]
+              elif nameFixed not in applicationByType[mime]:
+                applicationByType[mime].append(nameFixed)
           else:
             desktopApplications[nameFixed]['MimeType'] = []
             
   #we hand a list of all desktop entrys... Lets load them in mem
-  debug(desktopApplications)
-  debug(applicationCategories)
-  #exit()
+  #debug(desktopApplications)
+  debug(applicationByType)
+  #debug(applicationCategories)
+
 
 def initCon():
   global initModules
@@ -335,7 +342,85 @@ def print(text, std='out', append=False):
       inputData[-1] = inputData[-1] + text
   updateDisplay(std=std)
 
+  
+def drawMenuPart(leftSide, rightSide, leftSideLine=0):
+  global outputData
+  global outputStart
+  global inputData
+  global menuShowing
+  global menuFilter
+  global objectOfAttention
+  
+  termSize = stdscr.getmaxyx()
+  yx = stdscr.getyx()
+  
+
+
+  maxLen = outputStart
+  appList = rightSide
+  
+  placeHolder = ""
+  
+  if len(leftSide) == 1:
+    for shitIDontNeed in leftSide[0]:
+      placeHolder = placeHolder + " "
+
+
+  #setup size of menu
+  if len(appList) >  maxLen:
+    menuSize = maxLen
+  else:
+    menuSize = len(appList) 
+
+  #find place to print categorie
+  rootMenuLine = leftSideLine
+
+
+  #find longest word
+  longest = 0
+  for menuItem in appList:
+    if len(menuItem) > longest:
+      longest = len(menuItem) 
+
+  #find longest left Side thing
+  leftSideSize = 0
+  leftSideBigName = ""
+  for item in leftSide:
+    if len(item) > leftSideSize:
+      leftSideSize = len(item)
+      debug("HOHO: " + str(item))
+      leftSideBigName = item
     
+  menuBase = ""
+  minSize = len(leftSideBigName + " ") + longest
+  #don't shrink menu pash 1/2
+  if int(termSize[1]/2) > minSize:
+    minSize = int(termSize[1]/2)
+    
+  for i in range(0, len(leftSideBigName + " ") + minSize):
+    menuBase = menuBase + " "
+
+  #menuFilter[1]
+  drawMainMenu = ""
+  adjustedIndex = 0
+  for imAPotato in range(outputStart - menuSize , outputStart):
+    stdscr.move(imAPotato, 0)
+    #draw base
+    stdscr.addstr(menuBase,curses.color_pair(menuColor))
+    #draw text
+    stdscr.move(imAPotato, 0)
+    
+    if len(leftSide) == 1:
+      if adjustedIndex == rootMenuLine:
+        drawMainMenu = leftSideBigName
+      else:
+        drawMainMenu = placeHolder
+    elif adjustedIndex < len(leftSide):
+      drawMainMenu = leftSide[adjustedIndex]
+    stdscr.addstr(drawMainMenu + " " + appList[adjustedIndex],curses.color_pair(menuColor))
+    adjustedIndex = adjustedIndex + 1
+
+
 
 def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   global outputData
@@ -475,17 +560,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
             appList = appList + applicationCategories[knownCategorie]
         #appList "should" have a list of apps of type Application. and be of a categorie in categoriesToShow
         maxLen = outputStart
-        placeHolder = ""
-        for shitIDontNeed in menuFilter[1]:
-          placeHolder = placeHolder + " "
         
-        #setup size of menu
-        if len(appList) >  maxLen:
-          menuSize = maxLen
-        else:
-          menuSize = len(appList) 
-        
-        #find place to print categorie
         x = 0
         rootMenuLine = 0
         for findLineIndex in mainMenuCategories:
@@ -496,40 +571,9 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
         rootMenuLine = len(mainMenuCategories) - rootMenuLine
         rootMenuLine = outputStart - rootMenuLine
         
-        #find longest word
-        longest = 0
-        for menuItem in appList:
-          if len(menuItem) > longest:
-            longest = len(menuItem) 
-        
-        menuBase = ""
-        minSize = len(menuFilter[1] + " ") + longest
-        #don't shrink menu pash 1/2
-        if int(termSize[1]/2) > minSize:
-          minSize = int(termSize[1]/2)
-          
-        for i in range(0, len(menuFilter[1] + " ") + minSize):
-          menuBase = menuBase + " "
-        
-        #menuFilter[1]
-        drawMainMenu = ""
-        adjustedIndex = 0
-        for imAPotato in range(outputStart - menuSize , outputStart):
-          stdscr.move(imAPotato, 0)
-          #draw base
-          stdscr.addstr(menuBase,curses.color_pair(menuColor))
-          #draw text
-          stdscr.move(imAPotato, 0)
-          
-          #debug(adjustedIndex)
+        drawMenuPart([menuFilter[1]],appList, leftSideLine=rootMenuLine)
 
-          
-          if adjustedIndex == rootMenuLine:
-            drawMainMenu = menuFilter[1]
-          else:
-            drawMainMenu = placeHolder
-          stdscr.addstr(drawMainMenu + " " + appList[adjustedIndex],curses.color_pair(menuColor))
-          adjustedIndex = adjustedIndex + 1
+        
       elif menuFilter[1] in list(desktopApplications.keys()):
         menuSize = len(mainMenuCategories)
         for sourPotato in range(outputStart - menuSize , outputStart):
@@ -541,6 +585,15 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
           adjustedIndex = abs((outputStart - menuSize) - sourPotato)
           #debug(adjustedIndex)
           stdscr.addstr("potato",curses.color_pair(menuColor))
+    
+    elif menuFilter[0] == 'Type':
+      #check if we have a app that can handle whatever type.
+      if menuFilter[1] in list(applicationByType.keys()):
+        appList = applicationByType[menuFilter[1]]
+        name = [menuFilter[1]]
+      
+      drawMenuPart(name, appList)
+  
   #move back and update
   stdscr.move(yx[0], yx[1])
   stdscr.refresh()
@@ -656,15 +709,20 @@ def findFiles(path):
   
 
 def understand(someCMD):
+  global objectOfAttention
+  global menuFilter
+  
   #no target yet.. lets check for some now and return
   if objectOfAttention == []:
     #find if this is a file
     if someCMD.startswith("/") or someCMD.startswith("./") or someCMD.startswith("~"):
       #looks like we have a path or file... lets check
       if os.path.isfile(someCMD):
+        tmpType = getMimeType(someCMD)
         objectOfAttention.append(['FILE', someCMD])
-        objectOfAttention.append([getMimeType(someCMD), someCMD])
-        debug(objectOfAttention)
+        objectOfAttention.append([tmpType, someCMD])
+        menuFilter[0] = 'Type'
+        menuFilter[1] = tmpType
         #it's a file but what kind? TODO
       if os.path.isdir(someCMD):
         objectOfAttention.append(['DIR', comeCMD])
@@ -922,8 +980,10 @@ def main():
         MENU_CAN_RUN = desktopApplications[foundCommands]['Exec']
         debug("Found menu Command: " + MENU_CAN_RUN)
         updateDisplay()
-      elif (menuShowing):
+      elif menuShowing and menuFilter[0] == 'Applications':
         menuFilter = ["Applications", ""]
+        updateDisplay()
+      elif menuShowing and menuFilter[0] == 'Type':
         updateDisplay()
         
       #find what to autocomplete
