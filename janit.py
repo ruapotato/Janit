@@ -765,6 +765,7 @@ def main():
   global menuShowing
   global menuFilter
   global releaseTheFish
+  global objectOfAttention
   
   termSize = stdscr.getmaxyx()
   TryAutocomplete = False
@@ -783,21 +784,6 @@ def main():
   for jojo in range(0, termSize[1]):
     emptyLine = emptyLine + " "
   
-  
-  """
-  #prompt color setup
-  stdscr.move(inputline, 0)
-  stdscr.addstr(emptyLine[-1],curses.color_pair(promptColor))
-  
-  #autocomplete color
-  stdscr.move(inputline-1, 0)
-  stdscr.addstr(emptyLine,curses.color_pair(completeColor))
-  
-  #setup outputSpace
-  for outPutLine in range(0, outputStart):
-    stdscr.move(outPutLine, 0)
-    stdscr.addstr(emptyLine,curses.color_pair(outputColor))
-  """
   
   
   #setup input prompt
@@ -820,7 +806,7 @@ def main():
   forceWhileLoop = True
   
   
-  #kick off shell thread (the top blue part)
+  #kick off shell thread (the middle bash part)
   bashAbout = threading.Thread(target=bashScreenRef, args=(stdscr,))
   bashAbout.start()
   
@@ -863,9 +849,29 @@ def main():
         if commandText.strip() == "":
           print(" ")
           continue
+        #if we enter done... reset shit
+        if commandText == 'done':
+          objectOfAttention = []
+          menuFilter = menuFilter = ["Applications", ""]
+          updateDisplay()
         if MENU_CAN_RUN:
+          #parse options
+          #Hack support for %U and %u (treat like %f)
+          MENU_CAN_RUN = MENU_CAN_RUN.replace('%U', '%f')
+          MENU_CAN_RUN = MENU_CAN_RUN.replace('%u', '%f')
+          MENU_CAN_RUN = MENU_CAN_RUN.replace('%F', '%f')
+          
+          #%f (single file)
+          if '%f' in MENU_CAN_RUN:
+            for attention in objectOfAttention:
+              if attention[0] == "FILE":
+                MENU_CAN_RUN = MENU_CAN_RUN.replace("%f", attention[1])
+          
           debug("running Menu cmd " + MENU_CAN_RUN)
-          bashRun(MENU_CAN_RUN.split("%")[0])
+          #cut off unhandled % things
+          MENU_CAN_RUN = MENU_CAN_RUN.split("%")[0]
+          print("# " + MENU_CAN_RUN)
+          bashRun(MENU_CAN_RUN)
         else:
           understand(commandText.replace("\n", ""))
           debug("command: " + commandText.replace("\n", ""))
@@ -949,6 +955,7 @@ def main():
       ###comandText is setup####
       
       
+      
       #check if we have a valid categorie in buffer
       knownCat = ""
       foundCommands = ""
@@ -1005,14 +1012,7 @@ def main():
         if len(relevantCompleteGrid) > 0:
           #get autocomplete data!!!!! :)
           commandSentence, autocomplete = readCompleteGrid(relevantCompleteGrid, commandText)
-      """elif objectOfAttention[-1][0] == "FILE":
-        #handle file types
-        for completeGrid in autocompleteInfo:
-          if completeGrid[0] == "FILE":
-            relevantCompleteGrid.append(completeGrid[1:])
-          if len(relevantCompleteGrid) > 0:
-            #get autocomplete data!!!!! :)
-            commandSentence, autocomplete = readCompleteGrid(relevantCompleteGrid, commandText)"""
+
       
       #find autocomplete options
       #reset stuff
@@ -1022,7 +1022,7 @@ def main():
       
       #TODO add categories to auto complete
       autocomplete = autocomplete + mainMenuCatList
-      
+      outputStart
       #loop what we can autocomplete
       for possibility in autocomplete:
         if possibility.startswith(lastWord) and lastWord != "": 
@@ -1055,8 +1055,6 @@ def main():
             thisOptionsText = completeOption[1]
             thisOptionsText = thisOptionsText.split(commandText.split("\n")[-1])[-1]
             if not thisOptionsText.startswith(testingFor):
-              debug("Failed: " + thisOptionsText)
-              debug("cuz: " + testingFor)
               charInAll = False
               break
           if charInAll:
@@ -1115,18 +1113,30 @@ def main():
       adjustedInputLine = inputline - len(commandText.split("\n")) + 1
       
       
-      #write autocomplete options :D
+      ###write autocomplete options :D ###
+      
+      #find autocompleSize
+      if len(canComplete) > termSize[0]:
+        maxLevel = termSize[0] - 1
+      else: 
+        maxLevel = len(canComplete)
+        outputStart = termSize[0] - maxLevel - 1
+        updateDisplay()
+        
+      
+        
       #clear old autocompletes
       emptyLine = ""
       for jojo in range(0, termSize[1]):
         emptyLine = emptyLine + " "
-      for catfish in range(1, 4):
+      for catfish in range(1, maxLevel):
         stdscr.move(adjustedInputLine-catfish,0)
         stdscr.addstr(emptyLine,curses.color_pair(completeColor))
         
       #write new stuff
       level = 1
-      maxLevel = 3
+      maxLevel = maxLevel - 1
+      #maxLevel = 3
       for autocomp in canComplete:
         index = autocomp[0]
         text = autocomp[1]
