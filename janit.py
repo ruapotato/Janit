@@ -20,6 +20,9 @@ global inputData
 outputData = []
 inputData = []
 
+global menuAutoComp
+menuAutoComp = []
+
 #prompt/color settings
 #
 # 0:white or black(default term color), 1:red, 2:green, 3:yellow, 4:blue, 5:magenta, 6:cyan, and 7:offWhite
@@ -350,7 +353,12 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
   global menuShowing
   global menuFilter
   global objectOfAttention
+  global menuAutoComp
   
+  
+  menuAutoComp = rightSide
+  debug("Filter: " + str(menuFilter))
+  #debug("menuAutoComp: " + str(menuAutoComp))
   termSize = stdscr.getmaxyx()
   yx = stdscr.getyx()
   
@@ -429,6 +437,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   global menuShowing
   global menuFilter
   global objectOfAttention
+  global MENU_CAN_RUN
   
   if toggleMenu:
     menuShowing = not menuShowing #menuShowing gets not menuShowing... okay... so menuShowing gets what? haha... :)
@@ -580,11 +589,14 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
           stdscr.move(sourPotato, 0)
           #draw base
           stdscr.addstr(menuBase,curses.color_pair(menuColor))
-          #draw text
-          stdscr.move(sourPotato, 0)
-          adjustedIndex = abs((outputStart - menuSize) - sourPotato)
-          #debug(adjustedIndex)
-          stdscr.addstr("potato",curses.color_pair(menuColor))
+          
+          #draw line one
+          if sourPotato == outputStart - menuSize:
+            if MENU_CAN_RUN != "":
+              stdscr.move(sourPotato, 0)
+              #draw text
+              stdscr.move(sourPotato, 0)
+              stdscr.addstr(MENU_CAN_RUN,curses.color_pair(menuColor))
     
     elif menuFilter[0] == 'Type':
       #check if we have a app that can handle whatever type.
@@ -766,6 +778,8 @@ def main():
   global menuFilter
   global releaseTheFish
   global objectOfAttention
+  global menuAutoComp
+  global MENU_CAN_RUN
   
   termSize = stdscr.getmaxyx()
   TryAutocomplete = False
@@ -962,34 +976,64 @@ def main():
       desktopApplications
       applicationCategories
       
+      
+      #check for a valid command
+      #strip off categories
+      tmpText = commandText
+      for cat in list(applicationCategories.keys()):
+        if tmpText.startswith(cat):
+          tmpText = tmpText[len(cat)+1:]
+          break
+      tmpText = tmpText.strip()
+      debug("TmpText: " + str(tmpText))
+      #tmpText has the categorie removed
+      for appName in list(desktopApplications.keys()):
+        if tmpText == appName:
+          foundCommands = tmpText
+          debug("FOUND CMD")
+      
+      if not foundCommands:
+        debug("FAILD TO FIND CMD")
+      
+      """
+      #shit old way
       #check for menu commands in commandText
       for appName in list(desktopApplications.keys()):
         if appName in commandText:
           foundCommands = appName
           #TODO what if two commands match... I hope the last one was the needed one. :)
+      
+      """
+      
       #reset MENU_CAN_RUN if it was set before
       if not foundCommands and MENU_CAN_RUN:
         MENU_CAN_RUN = ""
-        
+      
+      
+      """
       for superCat10000 in list(applicationCategories.keys()):
         if superCat10000 in commandText:
           knownCat = superCat10000
-          
-      
-      if commandText.strip() in mainMenuCatList and foundCommands == "":
+      """
+
+      #show menu filtered by a categorie
+      if commandText.split(" ")[0].strip() in mainMenuCatList and not foundCommands:
         debug("Found menu categorie")
-        menuFilter = ["Applications", commandText.strip()]
+        menuFilter = ["Applications", commandText.split(" ")[0].strip()]
         menuShowing = True
         updateDisplay()
+      #show menu for found command
       elif foundCommands:
         menuFilter = ["Applications", foundCommands]
         menuShowing = True
         MENU_CAN_RUN = desktopApplications[foundCommands]['Exec']
         debug("Found menu Command: " + MENU_CAN_RUN)
         updateDisplay()
+      #show apps menu
       elif menuShowing and menuFilter[0] == 'Applications':
         menuFilter = ["Applications", ""]
         updateDisplay()
+      #hell if I know
       elif menuShowing and menuFilter[0] == 'Type':
         updateDisplay()
         
@@ -1020,10 +1064,13 @@ def main():
       #find word we are entering atm
       lastWord = commandText.split(" ")[-1]
       
+      
+      autocomplete = autocomplete + menuAutoComp 
       #TODO add categories to auto complete
       autocomplete = autocomplete + mainMenuCatList
       outputStart
-      #loop what we can autocomplete
+      
+      #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
       for possibility in autocomplete:
         if possibility.startswith(lastWord) and lastWord != "": 
           thisThing = [promptIndex + len(commandText.split("\n")[-1]) - len(lastWord), possibility]
@@ -1035,18 +1082,23 @@ def main():
           else:
             canComplete.append([promptIndex + len(commandText + " ".split("\n")[-1]), possibility])
       debug(canComplete)
+      
+      """
       #do autocomplete
       if len(canComplete) == 1 and TryAutocomplete:
         text = canComplete[0][1]
         text = text.split(commandText.split("\n")[-1])[-1]
         debug("trying autocomplete")
         if inputOffset == 0:
-          commandText = commandText + text
+          commandText = commandText.split(lastWord)[0] + text
         else:
           if c != "":
             commandText = commandText[:inputOffset] + text + commandText[inputOffset:]
+      """
+      
+      ##READ canComplete and append to command Text
       #try a part autoComplete
-      elif TryAutocomplete and len(canComplete) > 1:
+      if TryAutocomplete and len(canComplete) >= 1:
         sameness = ""
         for char in canComplete[0][1].split(commandText.split("\n")[-1])[-1]:
           charInAll = True
@@ -1062,9 +1114,13 @@ def main():
         #we have sameness setup now...
         if sameness != "":
           if inputOffset == 0:
-            commandText = commandText + sameness
+            if len(commandText.split(" ")) > 1:
+              commandText = commandText.split(lastWord)[0] + sameness
+            else:
+              commandText = commandText + sameness
           else:
             if c != "":
+              #TODO having an inputOffset will not work for tab-complete
               commandText = commandText[:inputOffset] + sameness + commandText[inputOffset:]
           debug("GOOD STUFF: " + sameness)
       
@@ -1114,10 +1170,10 @@ def main():
       
       
       ###write autocomplete options :D ###
-      
+      debug(canComplete)
       #find autocompleSize
       if len(canComplete) > termSize[0]:
-        maxLevel = termSize[0] - 1
+        maxLevel = termSize[0] - 2
       else: 
         maxLevel = len(canComplete)
         outputStart = termSize[0] - maxLevel - 1
@@ -1129,20 +1185,23 @@ def main():
       emptyLine = ""
       for jojo in range(0, termSize[1]):
         emptyLine = emptyLine + " "
-      for catfish in range(1, maxLevel):
+      for catfish in range(1, maxLevel +1):
         stdscr.move(adjustedInputLine-catfish,0)
         stdscr.addstr(emptyLine,curses.color_pair(completeColor))
         
       #write new stuff
       level = 1
-      maxLevel = maxLevel - 1
+      #maxLevel = maxLevel - 1
       #maxLevel = 3
       for autocomp in canComplete:
         index = autocomp[0]
         text = autocomp[1]
+        ###DEBUG shit
+        """
         if text == "":
           debug("text in empty")
-        debug("Text is '" + str(text) + "'")
+        debug("Text is '" + str(text) + "' " + str(maxLevel) + " " + str(canComplete))
+        """
         stdscr.move(adjustedInputLine-level,index)
         stdscr.addstr(text,curses.color_pair(completeColor))
         level = level + 1
