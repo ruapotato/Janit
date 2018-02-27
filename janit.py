@@ -811,6 +811,8 @@ def main():
   InputFocus = "janit"
   
   commandText = ""
+  displayText = ""
+  
   commandSentence = ""
   curses.noecho()
   promptIndex = 0
@@ -829,7 +831,6 @@ def main():
   #done setting shit up. This is the main loop
   while True:
     debug('tick')
-    
     # get keyboard input, returns -1 if none available
     if not forceWhileLoop:
       c = stdscr.getkey()
@@ -887,7 +888,7 @@ def main():
           print("# " + MENU_CAN_RUN)
           bashRun(MENU_CAN_RUN)
         else:
-          understand(commandText.replace("\n", ""))
+          understand(commandText)
           debug("command: " + commandText.replace("\n", ""))
         commandText = ""
         c = ""
@@ -991,9 +992,7 @@ def main():
         if tmpText == appName:
           foundCommands = tmpText
           debug("FOUND CMD")
-      
-      if not foundCommands:
-        debug("FAILD TO FIND CMD")
+
       
       """
       #shit old way
@@ -1044,9 +1043,7 @@ def main():
       if len(objectOfAttention) == 0:
         if commandText.startswith("/") or commandText.startswith("./") or commandText.startswith("~"):
           #lets autocomplete a file Yo
-          cleanCommand = "".join(commandText.split("\n"))
-          debug("Clean: " + cleanCommand) 
-          autocomplete = findFiles(cleanCommand)
+          autocomplete = findFiles(commandText)
       #find autocompleGrids 
       else:
         typeName = objectOfAttention[0][0]
@@ -1073,14 +1070,14 @@ def main():
       #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
       for possibility in autocomplete:
         if possibility.startswith(lastWord) and lastWord != "": 
-          thisThing = [promptIndex + len(commandText.split("\n")[-1]) - len(lastWord), possibility]
+          thisThing = [promptIndex + len(commandText) - len(lastWord), possibility]
           if thisThing not in canComplete:
             canComplete.append(thisThing)
         if commandSentence != "":
           if possibility.startswith(lastWord):
-            canComplete.append([promptIndex + len(commandText.split("\n")[-1]) - len(lastWord), possibility])
+            canComplete.append([promptIndex + len(commandText) - len(lastWord), possibility])
           else:
-            canComplete.append([promptIndex + len(commandText + " ".split("\n")[-1]), possibility])
+            canComplete.append([promptIndex + len(commandText + " "), possibility])
       debug(canComplete)
       
       """
@@ -1100,12 +1097,12 @@ def main():
       #try a part autoComplete
       if TryAutocomplete and len(canComplete) >= 1:
         sameness = ""
-        for char in canComplete[0][1].split(commandText.split("\n")[-1])[-1]:
+        for char in canComplete[0][1].split(commandText)[-1]:
           charInAll = True
           testingFor = sameness + char
           for completeOption in canComplete:
             thisOptionsText = completeOption[1]
-            thisOptionsText = thisOptionsText.split(commandText.split("\n")[-1])[-1]
+            thisOptionsText = thisOptionsText.split(commandText)[-1]
             if not thisOptionsText.startswith(testingFor):
               charInAll = False
               break
@@ -1135,29 +1132,21 @@ def main():
         stdscr.addstr(inputline-3, 1, commandSentence,curses.color_pair(completeColor))
       
 
+      #lets find what to display
+      #add new lines in commandText every time we get to the end of a line. (Store in displayTest)
 
-      #add new lines in commandText every time we get to the end of a line.
-      if '\n' in commandText:
-        cutCommand = commandText.split("\n")[-1]
-        donePart = "\n".join(commandText.split("\n")[:-1]) + "\n"
-      else:
-        cutCommand = commandText
-        donePart = ""
-
-      if len(cutCommand) > maxInputSize:
-        newText = ""
-        debug("info on shit: " + str( range(1, int(len(cutCommand) / maxInputSize))))
-        for i in range(1, int(len(cutCommand) / maxInputSize) + 1):
-          newText = newText + cutCommand[(i-1)*maxInputSize:i*maxInputSize + 1] + "\n"
-        cutCommand = newText
-        commandText = donePart + cutCommand
-        #commandText = commandText.strip('\n')
-
+      displayText = ""
+      for lineIndex in range(0, int(len(commandText) / maxInputSize) + 1):
+        debug("Index: " + str(lineIndex))
+        displayText = displayText + commandText[(lineIndex -1 )* maxInputSize:lineIndex * maxInputSize] + "\n"
       
-      
+      displayText = displayText + commandText[lineIndex* maxInputSize:]
+      displayText = displayText.strip()
+
+
       
       #find len to end of prompt from command
-      deadSpace = termSize[1] - promptIndex - len(commandText.split("\n")[-1]) - 1
+      deadSpace = termSize[1] - promptIndex - len(displayText.split("\n")[-1]) - 1
       #create spaces to dispaly for empty space to the end of the prompt
       deadSpaceText = ""
       for yoyoGEEEE in range(0, deadSpace):
@@ -1166,7 +1155,7 @@ def main():
         
         
       #adjust inputline (if we have a long input line)
-      adjustedInputLine = inputline - len(commandText.split("\n")) + 1
+      adjustedInputLine = inputline - len(displayText.split("\n")) + 1
       
       
       ###write autocomplete options :D ###
@@ -1213,7 +1202,7 @@ def main():
       
       
       #write command to prompt
-      for line in commandText.split("\n"):
+      for line in displayText.split("\n"):
         stdscr.move(adjustedInputLine, promptIndex)
         stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
         adjustedInputLine = adjustedInputLine + 1
@@ -1225,7 +1214,7 @@ def main():
       
       
       #move prompt back to where it needs to be :)
-      stdscr.move(inputline, promptIndex + len(commandText.split("\n")[-1]) + inputOffset)
+      stdscr.move(inputline, promptIndex + len(displayText.split("\n")[-1]) + inputOffset)
       #debug("prompt: " + str(promptIndex + len(commandText.split("\n")[-1]) + inputOffset))
       #debug(commandText.split('\n'))
       stdscr.refresh()
