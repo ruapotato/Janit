@@ -59,6 +59,13 @@ applicationByType = {}
 menuShowing = False
 #default menu: syntax {'MENUENTRY': ['categorie1', 'categorie2']}
 mainMenuCategories = [{'Utility': ['Accessibility', 'System']}, {'Development': ['Development']}, {'Games': ['Games', 'Game']}, {'Graphics': ['Graphics']}, {'Internet': ['Network']}, {'Multimedia': ['AudioVideo']}, {'Office': ['Office']}, {'System': ['System', 'Settings']}, {'Other': ['Core', 'Settings', 'Screensaver']}]
+
+#(just a list of the keys from mainMenuCategories) more readable... :/
+mainMenuCategoriesNameArr = []
+for categorie in mainMenuCategories:
+  mainMenuCategoriesNameArr.append(list(categorie.keys())[0])
+
+#init filter
 menuFilter = ["Applications", ""]
 
 #setup a list of categories based on the above
@@ -396,7 +403,6 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
   for item in leftSide:
     if len(item) > leftSideSize:
       leftSideSize = len(item)
-      debug("HOHO: " + str(item))
       leftSideBigName = item
     
   menuBase = ""
@@ -521,7 +527,6 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   rawTopbar = "Target: " + focusName + " " + secondaryAtribute
   #find number of unused spaces (for nice clean output) 
   numberFree = termSize[1] - len(rawTopbar)
-  debug("#free: " + str(numberFree))
   emptyPart = ""
   if numberFree < 0:
     focusName = focusName[abs(numberFree):]
@@ -967,75 +972,8 @@ def main():
         Wanda = threading.Thread(target=longLiveTheFish, args=(stdscr,))
         Wanda.start()
       
-      ###comandText is setup####
+      #command text is half setup... 
       
-      
-      
-      #check if we have a valid categorie in buffer
-      knownCat = ""
-      foundCommands = ""
-      desktopApplications
-      applicationCategories
-      
-      
-      #check for a valid command
-      #strip off categories
-      tmpText = commandText
-      for cat in list(applicationCategories.keys()):
-        if tmpText.startswith(cat):
-          tmpText = tmpText[len(cat)+1:]
-          break
-      tmpText = tmpText.strip()
-      debug("TmpText: " + str(tmpText))
-      #tmpText has the categorie removed
-      for appName in list(desktopApplications.keys()):
-        if tmpText == appName:
-          foundCommands = tmpText
-          debug("FOUND CMD")
-
-      
-      """
-      #shit old way
-      #check for menu commands in commandText
-      for appName in list(desktopApplications.keys()):
-        if appName in commandText:
-          foundCommands = appName
-          #TODO what if two commands match... I hope the last one was the needed one. :)
-      
-      """
-      
-      #reset MENU_CAN_RUN if it was set before
-      if not foundCommands and MENU_CAN_RUN:
-        MENU_CAN_RUN = ""
-      
-      
-      """
-      for superCat10000 in list(applicationCategories.keys()):
-        if superCat10000 in commandText:
-          knownCat = superCat10000
-      """
-
-      #show menu filtered by a categorie
-      if commandText.split(" ")[0].strip() in mainMenuCatList and not foundCommands:
-        debug("Found menu categorie")
-        menuFilter = ["Applications", commandText.split(" ")[0].strip()]
-        menuShowing = True
-        updateDisplay()
-      #show menu for found command
-      elif foundCommands:
-        menuFilter = ["Applications", foundCommands]
-        menuShowing = True
-        MENU_CAN_RUN = desktopApplications[foundCommands]['Exec']
-        debug("Found menu Command: " + MENU_CAN_RUN)
-        updateDisplay()
-      #show apps menu
-      elif menuShowing and menuFilter[0] == 'Applications':
-        menuFilter = ["Applications", ""]
-        updateDisplay()
-      #hell if I know
-      elif menuShowing and menuFilter[0] == 'Type':
-        updateDisplay()
-        
       #find what to autocomplete
       #if no target yet
       relevantCompleteGrid = []
@@ -1123,7 +1061,57 @@ def main():
       
       
 
+      #commandText is setup and tabbed...
 
+      
+      #update menu display
+      #check if we have a valid categorie in buffer
+      knownCat = ""
+      foundCommands = ""
+      desktopApplications
+      applicationCategories
+      
+      
+      #check for a valid command
+      #strip off categories
+      tmpText = commandText
+      for cat in mainMenuCategoriesNameArr:
+        if tmpText.startswith(cat):
+          tmpText = tmpText[len(cat)+1:]
+          break
+      tmpText = tmpText.strip()
+      #tmpText has the categorie removed
+      for appName in list(desktopApplications.keys()):
+        if tmpText == appName:
+          foundCommands = tmpText
+
+      
+      #reset MENU_CAN_RUN if it was set before
+      if not foundCommands and MENU_CAN_RUN:
+        MENU_CAN_RUN = ""
+      
+
+      #show menu filtered by a categorie
+      if commandText.split(" ")[0].strip() in mainMenuCatList and not foundCommands:
+        debug("Found menu categorie")
+        menuFilter = ["Applications", commandText.split(" ")[0].strip()]
+        menuShowing = True
+        updateDisplay()
+      #show menu for found command
+      elif foundCommands:
+        menuFilter = ["Applications", foundCommands]
+        menuShowing = True
+        MENU_CAN_RUN = desktopApplications[foundCommands]['Exec']
+        debug("Found menu Command: " + MENU_CAN_RUN)
+        updateDisplay()
+      #show apps menu
+      elif menuShowing and menuFilter[0] == 'Applications':
+        menuFilter = ["Applications", ""]
+        updateDisplay()
+      #hell if I know
+      elif menuShowing and menuFilter[0] == 'Type':
+        updateDisplay()
+        
       
 
     
@@ -1141,9 +1129,11 @@ def main():
         displayText = displayText + commandText[(lineIndex -1 )* maxInputSize:lineIndex * maxInputSize] + "\n"
       
       displayText = displayText + commandText[lineIndex* maxInputSize:]
-      displayText = displayText.strip()
+      displayText = displayText.strip('\n')
 
+      
 
+      
       
       #find len to end of prompt from command
       deadSpace = termSize[1] - promptIndex - len(displayText.split("\n")[-1]) - 1
