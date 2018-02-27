@@ -205,7 +205,7 @@ def bashRun(cmd):
 
 
 def getMimeType(fileName):
-  command = "file --mime-type " + fileName
+  command = "file --mime-type '" + fileName + "'"
   output = subprocess.getoutput(command)
   if ": " in output:
     return output.split(": ")[-1]
@@ -519,7 +519,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
         secondaryAtribute = secondaryAtribute + obj[0] + ' '
     
 
-    #TODO limit stringToDisplay to term size
+  #TODO limit stringToDisplay to term size
   else:
     focusName = "none"
     secondaryAtribute = ""
@@ -605,6 +605,8 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
     
     elif menuFilter[0] == 'Type':
       #check if we have a app that can handle whatever type.
+      name = "Error: "
+      appList = [menuFilter[1]]
       if menuFilter[1] in list(applicationByType.keys()):
         appList = applicationByType[menuFilter[1]]
         name = [menuFilter[1]]
@@ -885,7 +887,7 @@ def main():
           if '%f' in MENU_CAN_RUN:
             for attention in objectOfAttention:
               if attention[0] == "FILE":
-                MENU_CAN_RUN = MENU_CAN_RUN.replace("%f", attention[1])
+                MENU_CAN_RUN = MENU_CAN_RUN.replace("%f", "'" + attention[1] + "'")
           
           debug("running Menu cmd " + MENU_CAN_RUN)
           #cut off unhandled % things
@@ -996,14 +998,24 @@ def main():
       #find autocomplete options
       #reset stuff
       canComplete = []
+      
       #find word we are entering atm
-      lastWord = commandText.split(" ")[-1]
-      
-      
+      #for files just autocomp all of commandText
+      if commandText.startswith("/"):
+        lastWord = commandText
+      #for other commands... strip off categories and autocomp what is left. 
+      else:
+        lastWord = commandText
+        for cat in mainMenuCategoriesNameArr:
+          if lastWord.startswith(cat):
+            lastWord = lastWord[len(cat)+1:]
+            break
+        
+      debug("lastWord: " + lastWord)
       autocomplete = autocomplete + menuAutoComp 
       #TODO add categories to auto complete
       autocomplete = autocomplete + mainMenuCatList
-      outputStart
+      
       
       #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
       for possibility in autocomplete:
@@ -1049,10 +1061,10 @@ def main():
         #we have sameness setup now...
         if sameness != "":
           if inputOffset == 0:
-            if len(commandText.split(" ")) > 1:
-              commandText = commandText.split(lastWord)[0] + sameness
-            else:
+            if commandText == lastWord:
               commandText = commandText + sameness
+            else:
+              commandText = commandText[:len(lastWord)*-1] + sameness 
           else:
             if c != "":
               #TODO having an inputOffset will not work for tab-complete
