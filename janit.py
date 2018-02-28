@@ -334,6 +334,57 @@ def initCon():
     #curses.init_pair(i, i, -1); #with default backgound
 
 
+#return
+def findAlike(filePath, direction='next'):
+  """
+  recursively walk directory to specified depth
+  :param path: (str) the base path to start walking from
+  :param depth: (None or int) max. recursive depth, None = no limit
+  :yields: (str) filename, including path
+  """
+  
+  #find type:
+  if "." in filePath:
+    fileType = filePath.split(".")[-1]
+  else:
+    fileType = "unknown"
+  debug(fileType)
+  
+  depth = 2
+  path = os.path.dirname(filePath)
+  top_pathlen = len(path) + len(os.path.sep)
+  foundFiles = []
+  for dirpath, dirnames, filenames in os.walk(path):
+    dirlevel = dirpath[top_pathlen:].count(os.path.sep)
+    if depth and dirlevel >= depth:
+      dirnames[:] = []
+    else:
+      for filename in filenames:
+        fullPath = os.path.join(dirpath, filename)
+        #only match file with the same .whatever
+        if fullPath.endswith(fileType):
+          foundFiles.append(fullPath)
+  #sort files
+  foundFiles = sorted(foundFiles, key=str.lower)
+  #find current index
+  currentIndex = foundFiles.index(filePath)
+  if direction == "next":
+    #check if we have a next option...
+    if len(foundFiles) > currentIndex + 1:
+      return foundFiles[currentIndex + 1]
+    else:
+      #no next option... just return the input
+      return filePath
+  if direction == "back":
+    #check if we have a next option...
+    if 0 <= currentIndex - 1:
+      return foundFiles[currentIndex - 1]
+    else:
+      #no next option... just return the input
+      return filePath
+  
+  #failed
+  return filePath
 
 def print(text, std='out', append=False):
   global outputData
@@ -876,6 +927,37 @@ def main():
           objectOfAttention = []
           menuFilter = menuFilter = ["Applications", ""]
           updateDisplay()
+          
+        if commandText == 'next' or commandText == 'previous' or commandText == 'back':
+          
+          #find current target
+          currentFile = ""
+          for obj in objectOfAttention:
+            if obj[0] == "FILE":
+              currentFile = obj[1]
+          
+          
+          if currentFile != "":
+            #get new file
+            if commandText == 'previous' or commandText == 'back':
+              newFile = findAlike(currentFile, direction='back')
+            else:
+              newFile = findAlike(currentFile)
+            debug(newFile)
+            
+          #update target
+          for obj in objectOfAttention:
+            if obj[1] == currentFile:
+              obj[1] = newFile
+              
+          #reset stuff and fouce update
+          commandText = ""
+          updateDisplay()
+          c = ""
+          forceWhileLoop = True
+          continue
+        
+        
         if MENU_CAN_RUN:
           #parse options
           #Hack support for %U and %u (treat like %f)
