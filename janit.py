@@ -975,7 +975,7 @@ def main():
           #cut off unhandled % things
           MENU_CAN_RUN = MENU_CAN_RUN.split("%")[0]
           print("# " + MENU_CAN_RUN)
-          bashRun(MENU_CAN_RUN)
+          bashRun(MENU_CAN_RUN + ' &')
         else:
           understand(commandText)
           debug("command: " + commandText.replace("\n", ""))
