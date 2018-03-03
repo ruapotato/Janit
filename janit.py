@@ -1269,12 +1269,14 @@ def main():
       for autocomp in canComplete:
         index = autocomp[0]
         text = autocomp[1]
-        ###DEBUG shit
-        """
-        if text == "":
-          debug("text in empty")
-        debug("Text is '" + str(text) + "' " + str(maxLevel) + " " + str(canComplete))
-        """
+        
+        #trim text if it is too big 
+        if len(text) > termSize[1]:
+          #cut down to term size
+          text = text[-termSize[1] + promptIndex:]
+          #add ... to start
+          text = "..." + text[3:]
+          
         stdscr.move(adjustedInputLine-level,index)
         stdscr.addstr(text,curses.color_pair(completeColor))
         level = level + 1
