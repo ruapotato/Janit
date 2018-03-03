@@ -1,8 +1,9 @@
 #!/usr/bin/python3
-import curses,time,os,sys,threading, subprocess,tty, pty, re, random
+import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte
 
 
 releaseTheFish = False
+bashBuffSize = 500
 
 #debug settings
 global debugging
@@ -90,6 +91,9 @@ global objectOfAttention
 objectOfAttention = []
 
 
+
+
+
 def longLiveTheFish(stdscr):
   #TODO have fish exit screen clean, wait and re-enter.
   #TODO start fish in randint place
@@ -105,14 +109,14 @@ def longLiveTheFish(stdscr):
     
     if orgText != "":
       
-      debug("Moving to: " + str(oldFishyx))
+      #debug("Moving to: " + str(oldFishyx))
       stdscr.move(oldFishyx[0], oldFishyx[1])
       stdscr.addstr(orgText)
-      debug("added: " + str(orgText))
+      #debug("added: " + str(orgText))
 
     orgText = stdscr.instr(fishyx[0], fishyx[1], 3)
-    debug(orgText)
-    debug(fishyx)
+    #debug(orgText)
+    #debug(fishyx)
     
           
     stdscr.move(fishyx[0], fishyx[1])
@@ -133,21 +137,25 @@ def longLiveTheFish(stdscr):
       #time.sleep(2)
       fishyx = [int(termSize[0]/2),0]
     #update screen
-    debug(yx)
+    #debug(yx)
     stdscr.move(yx[0], yx[1])
     stdscr.refresh()
     #sleep
     time.sleep(.5)
 
-def startBash():
-  command =  "/bin/bash > " + bashStdOut + " 2> " + bashStdErr
-  subprocess.call(command, stdin=slave, shell=True)
+
+
 
 
 #this will run and yield the output of bash and will display its output in the top blue box
 def bashAttach():
   #run bash while piping it's ouput/err/in to new pts
   
+  
+  """ old way 
+  def startBash():
+    command =  "/bin/bash > " + bashStdOut + " 2> " + bashStdErr
+    subprocess.call(command, stdin=slave, stdout=slave, stderr=slave, shell=True)
   bashSubThread = threading.Thread(target=startBash)
   bashSubThread.start()
   
@@ -164,8 +172,8 @@ def bashAttach():
   for data in process.stdout:
     yield data
     
-    
-    
+  """
+
     
   bashCMD = "bash"
   #tailCMD="echo 1; sleep 1; echo 2"
@@ -173,6 +181,7 @@ def bashAttach():
   while bashProcess.poll() is None:
     data = os.read(master, 1026)
     yield data
+    #stream.feed(data)
     
 #  for data in process.stdout:
 #    yield data
@@ -180,8 +189,12 @@ def bashAttach():
 
   
 def bashScreenRef(stdscr):
+  global stream
+  global screen
+  global outputData
   for outputBit in bashAttach():
     #filter out all non ascii chars
+    """
     outputBit = str(outputBit).encode("ascii", errors="ignore").decode()
     
     #fix newlines and retruns
@@ -191,11 +204,21 @@ def bashScreenRef(stdscr):
     outputBit = outputBit.replace('\\r', '')
     outputBit = outputBit.replace('\\t', '\t')
     
+    """
+    #debug("outputBit: " + str(outputBit))
+    stream.feed(outputBit)
+    tmpData = screen.display
+    if tmpData != "":
+      for line in reversed(tmpData):
+        outputData.append(line)
+      #debug("display: " + str(screen.display))
+      updateDisplay(std="out")
+      
+    #append backwards list outputdata...
 
     #apped and update output
-    outputData.append(outputBit)
-    updateDisplay(std="out")
-
+    #outputData.append(outputBit)
+    #updateDisplay(std="out")
 
 def bashRun(cmd):
   cmd = cmd + "\n"
@@ -289,6 +312,8 @@ def loadDesktopEntrys():
 
 def initCon():
   global initModules
+
+  
   scriptPath = os.path.dirname(os.path.realpath(__file__))
   
   loadDesktopEntrys()
@@ -496,6 +521,11 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   global objectOfAttention
   global MENU_CAN_RUN
   
+  #don't let outputData get to big:
+  if len(outputData) > bashBuffSize:
+    outputData = outputData[-bashBuffSize:]
+  
+  
   if toggleMenu:
     menuShowing = not menuShowing #menuShowing gets not menuShowing... okay... so menuShowing gets what? haha... :)
     
@@ -516,7 +546,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   
   
     #setup outputSpace
-    for outputLine in range(0, outputStart):
+    for outputLine in range(1, outputStart):
       stdscr.move(outputLine, 0)
       stdscr.addstr(emptyLine,curses.color_pair(outputColor))
     
@@ -528,12 +558,15 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   inputDataMaxIndex = lineIndex - len(inputData)
   while printing:
     #get line to print
-    try:
-      thisLine = (outputData + inputData)[textIndex]
+    thisLine = outputData + inputData
+    if len(thisLine) > abs(textIndex):
+      thisLine = thisLine[textIndex]
+      #debug(thisLine)
       textIndex = textIndex -1
-    except BaseException:
+    else:
       printing = False
       break
+
     #split up line to fit 
     lineLines = []
     while thisLine:
@@ -543,7 +576,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
     newLineIndex = lineIndex - len(lineLines)
 
     for printIndex in range(lineIndex - len(lineLines), lineIndex):
-      if printIndex < 0:
+      if printIndex < 1:
         continue
       #write new stuff and move back to wherever we were before.
       if printIndex >= inputDataMaxIndex:
@@ -838,6 +871,10 @@ def main():
   global objectOfAttention
   global menuAutoComp
   global MENU_CAN_RUN
+  global screen
+  global stream
+  
+
   
   termSize = stdscr.getmaxyx()
   TryAutocomplete = False
@@ -850,6 +887,11 @@ def main():
   
   #setup outputSpace
   outputStart = termSize[0] - 4
+  
+  #setup V-term
+  screen = pyte.Screen(termSize[1], termSize[0] - 2)
+  #debug("80 : " + str(termSize[1]))
+  stream = pyte.ByteStream(screen)
   
   #setup colors n stuff
   emptyLine = ""
@@ -884,7 +926,8 @@ def main():
   bashAbout = threading.Thread(target=bashScreenRef, args=(stdscr,))
   bashAbout.start()
   
-  
+  #test the bash shit..
+  bashRun("ll")
   
   #done setting shit up. This is the main loop
   while True:
@@ -909,10 +952,22 @@ def main():
 
     ##############bash mode.. pipe shit to bash########################
     if InputFocus == "bash":
+      char = ""
+      if len(c) == 1:
+        char = c
+      elif c == 'KEY_BACKSPACE':
+        c = '\b'
+      elif c == 'KEY_TAB':
+        c = '\t'
+      else:
+        debug("unhandled bash event: " + c)
+        
       os.write(master, c.encode())
+      
+      
       #TODO handle backspace
-      if c not in ['\n', '\r', 'KEY_BACKSPACE']:
-        print(c,append=True)
+      #if c not in ['\n', '\r', 'KEY_BACKSPACE']:
+        #print(c,append=True)
       
     #################################time for janit#########################
     if InputFocus == "janit":

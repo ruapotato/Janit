@@ -6,6 +6,14 @@ By David Hamner
 Want it?
 git clone https://hackersgametoo@bitbucket.org/hackersgametoo/janit.git
 
+
+Install
+The only dependency is pyte
+  pip install pyte
+  https://github.com/selectel/pyte
+  you may also want to link janit.py to /usr/bin/janit (sudo ln -s /path/to/janit.py /usr/bin/janit)
+
+
 Todo:
 
   add display for command being run
