@@ -6,22 +6,17 @@ releaseTheFish = False
 bashBuffSize = 500
 
 #debug settings
-global debugging
 debugging = True
 
 #prompt settings
-global promptTxt
 promptTxt = "ॐ "
 
 
 #var used for data display
-global outputData
-global outputStart
-global inputData
-outputData = []
+outputData = [[]]
+outPutScreen = 0
 inputData = []
 
-global menuAutoComp
 menuAutoComp = []
 
 #prompt/color settings
@@ -30,9 +25,6 @@ menuAutoComp = []
 # black is white... I don't care why.
 
 
-global colors
-global promptColor
-global completeColor
 colors = {'red':1, 'green':2, 'yellow':3, 'blue':4, 'magenta':5, 'cyan':6, 'offWhite':7, 'black':0}
 promptColor = colors['offWhite']
 completeColor = colors['magenta']
@@ -43,12 +35,8 @@ topColor = colors['offWhite']
 #bash settings
 runDir = "/tmp/"
 master, slave = pty.openpty()
-bashStdErr = runDir + "err_" + str(os.getpid())  + ".txt"
-bashStdIN =  runDir + "in_" + str(os.getpid())  + ".txt"
-bashStdOut =  runDir + "out_" + str(os.getpid())  + ".txt"
-#make stdin file
-#OSX issues... This call needs root on MAC... Lol
-os.mknod(bashStdIN)
+masters = [master]
+slaves = [slave]
 
 #modules for command 0_o
 initModules = {}
@@ -87,7 +75,6 @@ autocomplete = ['testing', 'fishSticks', "time"]
 
 
 #what we are running command for
-global objectOfAttention
 objectOfAttention = []
 
 
@@ -149,37 +136,23 @@ def longLiveTheFish(stdscr):
 
 #this will run and yield the output of bash and will display its output in the top blue box
 def bashAttach():
+  global outputData
+  global outPutScreen
+  global bashProcessList
   #run bash while piping it's ouput/err/in to new pts
   
-  
-  """ old way 
-  def startBash():
-    command =  "/bin/bash > " + bashStdOut + " 2> " + bashStdErr
-    subprocess.call(command, stdin=slave, stdout=slave, stderr=slave, shell=True)
-  bashSubThread = threading.Thread(target=startBash)
-  bashSubThread.start()
-  
-  #command =  "/bin/bash > " + bashStdOut + " 2> " + bashStdErr + ""
-  #ran bash in background
-  
-
-  os.write(master, "ls -al\n".encode())
-  
-  tailCMD = "tail -f " + bashStdOut + " " + bashStdErr
-  debug(tailCMD)
-  #tailCMD="echo 1; sleep 1; echo 2"
-  process = subprocess.Popen(tailCMD, stdout=subprocess.PIPE, shell=True)
-  for data in process.stdout:
-    yield data
-    
-  """
-
-    
+  #init process list if needed
+  if 'bashProcessList' not in list(globals().keys()):
+    bashProcessList = []
+  #attach to current screen
+  myScreen = outPutScreen
   bashCMD = "bash"
   #tailCMD="echo 1; sleep 1; echo 2"
-  bashProcess = subprocess.Popen(bashCMD, preexec_fn=os.setsid, stdin=slave, stdout=slave, stderr=slave, universal_newlines=True, shell=True)
-  while bashProcess.poll() is None:
-    data = os.read(master, 1026)
+  
+  bashProcessList.append( subprocess.Popen(bashCMD, preexec_fn=os.setsid, stdin=slaves[myScreen], stdout=slaves[myScreen], stderr=slaves[myScreen], universal_newlines=True, shell=True) )
+  while bashProcessList[myScreen].poll() is None:
+    data = os.read(masters[myScreen], 1026)
+    debug(str(myScreen) + " new data " + str(data))
     yield data
     #stream.feed(data)
     
@@ -187,11 +160,16 @@ def bashAttach():
 #    yield data
 
 
-  
+#will Attach to current screen
 def bashScreenRef(stdscr):
   global stream
   global screen
   global outputData
+  global outPutScreen
+  
+  #store current output screen
+  debug("OPENING SCREEN WITH DIPSLAY: " + str(outPutScreen))
+  thisOutputScreen = outPutScreen
   for outputBit in bashAttach():
     #filter out all non ascii chars
     """
@@ -210,7 +188,8 @@ def bashScreenRef(stdscr):
     tmpData = screen.display
     if tmpData != "":
       for line in reversed(tmpData):
-        outputData.append(line)
+        #debug("addeding to: " + str(thisOutputScreen) + str(tmpData)) 
+        outputData[thisOutputScreen].append(line)
       #debug("display: " + str(screen.display))
       updateDisplay(std="out")
       
@@ -222,7 +201,7 @@ def bashScreenRef(stdscr):
 
 def bashRun(cmd):
   cmd = cmd + "\n"
-  os.write(master, cmd.encode())
+  os.write(masters[outPutScreen], cmd.encode())
   #for byte in cmd + "\n":
     #os.write(master, bytes(byte, 'utf-8'))
 
@@ -411,26 +390,30 @@ def findAlike(filePath, direction='next'):
   #failed
   return filePath
 
-def print(text, std='out', append=False):
+def print(text, std='out', append=False, screen='current'):
   global outputData
+  global outPutScreen
   global outputStart
   global inputData
-
+  
+  if screen == 'current':
+    screen = outPutScreen
+    
+    
   if not append:
     if std == 'out':
-      outputData.append(text)
+      outputData[screen].append(text)
     elif std == 'in':
       inputData.append(text)
   else:
     if std == 'out':
-      outputData[-1] = outputData[-1] + text
+      outputData[screen][-1] = outputData[screen][-1] + text
     elif std == 'in':
       inputData[-1] = inputData[-1] + text
   updateDisplay(std=std)
 
   
 def drawMenuPart(leftSide, rightSide, leftSideLine=0):
-  global outputData
   global outputStart
   global inputData
   global menuShowing
@@ -514,6 +497,7 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
 
 def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   global outputData
+  global outPutScreen
   global outputStart
   global inputData
   global menuShowing
@@ -522,8 +506,9 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   global MENU_CAN_RUN
   
   #don't let outputData get to big:
-  if len(outputData) > bashBuffSize:
-    outputData = outputData[-bashBuffSize:]
+  for screenIndex in range(0, len(outputData)):
+    if len(outputData[screenIndex]) > bashBuffSize:
+      outputData[screenIndex] = outputData[screenIndex][-bashBuffSize:]
   
   
   if toggleMenu:
@@ -558,7 +543,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   inputDataMaxIndex = lineIndex - len(inputData)
   while printing:
     #get line to print
-    thisLine = outputData + inputData
+    thisLine = outputData[outPutScreen] + inputData
     if len(thisLine) > abs(textIndex):
       thisLine = thisLine[textIndex]
       #debug(thisLine)
@@ -864,6 +849,10 @@ def understand(someCMD):
 def main():
 
   global outputStart
+  global outPutScreen #used to ctrl which screen is active
+  global outputData # only used to init new bash session
+  global slaves #bash std out err
+  global masters #bash sessions input
   global autocomplete
   global menuShowing
   global menuFilter
@@ -923,8 +912,9 @@ def main():
   
   
   #kick off shell thread (the middle bash part)
-  bashAbout = threading.Thread(target=bashScreenRef, args=(stdscr,))
-  bashAbout.start()
+  bashThreads = []
+  bashThreads.append(threading.Thread(target=bashScreenRef, args=(stdscr,)))
+  bashThreads[-1].start()
   
   #test the bash shit..
   bashRun("ll")
@@ -949,7 +939,32 @@ def main():
         InputFocus = "bash"
       continue
 
+    #kRIT5 = ctrl + right
+    #switch input screens
+    if c == 'kRIT5':
+      c = ""
+      outPutScreen = outPutScreen + 1
+    if c == 'kLFT5':
+      c = ""
+      if outPutScreen > 0:
+        outPutScreen = outPutScreen - 1
+    
+    
+    #init new bash session
+    if len(outputData) <= outPutScreen:
+      debug("NEW bash session")
+      outputData.append([])
+      #kick off shell thread (the middle bash part)
+      masterNew, slaveNew = pty.openpty()
+      masters.append(masterNew)
+      slaves.append(slaveNew)
+      
+      bashThreads.append(threading.Thread(target=bashScreenRef, args=(stdscr,)))
+      bashThreads[-1].start()
 
+    debug("screen: " + str(outPutScreen))
+        
+        
     ##############bash mode.. pipe shit to bash########################
     if InputFocus == "bash":
       char = ""
@@ -961,8 +976,9 @@ def main():
         c = '\t'
       else:
         debug("unhandled bash event: " + c)
-        
-      os.write(master, c.encode())
+       
+      debug(str(outPutScreen) + "new INPUT: " + c)
+      os.write(masters[outPutScreen], c.encode())
       
       
       #TODO handle backspace
