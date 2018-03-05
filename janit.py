@@ -11,6 +11,9 @@ debugging = True
 #prompt settings
 promptTxt = "ॐ "
 
+#vars used to hold pyte objs
+streams = []
+screens = []
 
 #var used for data display
 outputData = [[]]
@@ -162,32 +165,26 @@ def bashAttach():
 
 #will Attach to current screen
 def bashScreenRef(stdscr):
-  global stream
-  global screen
+  global streams
+  global screens
   global outputData
   global outPutScreen
+  global InputFocus
   
   #store current output screen
   debug("OPENING SCREEN WITH DIPSLAY: " + str(outPutScreen))
   thisOutputScreen = outPutScreen
   for outputBit in bashAttach():
-    #filter out all non ascii chars
-    """
-    outputBit = str(outputBit).encode("ascii", errors="ignore").decode()
-    
-    #fix newlines and retruns
-    outputBit = outputBit[2: -3]
-    #outputBit = outputBit.replace('\\r', '\r')
-    #if found it better to not have random \\r in output. :)
-    outputBit = outputBit.replace('\\r', '')
-    outputBit = outputBit.replace('\\t', '\t')
-    
-    """
+
     #debug("outputBit: " + str(outputBit))
-    stream.feed(outputBit)
-    tmpData = screen.display
+    streams[thisOutputScreen].feed(outputBit)
+    tmpData = screens[thisOutputScreen].display
+    
+    #update cursor
+    if thisOutputScreen == outPutScreen and InputFocus == "bash":
+      stdscr.move(screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x)
     if tmpData != "":
-      for line in reversed(tmpData):
+      for line in tmpData:
         #debug("addeding to: " + str(thisOutputScreen) + str(tmpData)) 
         outputData[thisOutputScreen].append(line)
       #debug("display: " + str(screen.display))
@@ -504,6 +501,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   global menuFilter
   global objectOfAttention
   global MENU_CAN_RUN
+  global screens
   
   #don't let outputData get to big:
   for screenIndex in range(0, len(outputData)):
@@ -588,12 +586,14 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
         secondaryAtribute = secondaryAtribute + obj[0] + ' '
     
 
+
   #TODO limit stringToDisplay to term size
   else:
     focusName = "none"
     secondaryAtribute = ""
   
-  rawTopbar = "Target: " + focusName + " " + secondaryAtribute
+  debug("###############: " + str(screens[outPutScreen].report_device_attributes()))
+  rawTopbar = " + Target: " + focusName + " " + secondaryAtribute
   #find number of unused spaces (for nice clean output) 
   numberFree = termSize[1] - len(rawTopbar)
   emptyPart = ""
@@ -604,7 +604,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
     for fishMan in range(0, numberFree):
       emptyPart = emptyPart + " "
   
-  topbarDisplay = "Target: " + focusName + " " + emptyPart + secondaryAtribute
+  topbarDisplay = str(outPutScreen) + "| " + "Target: " + focusName + " " + emptyPart + secondaryAtribute
 
   #draw bar
   stdscr.move(0, 0)
@@ -860,9 +860,9 @@ def main():
   global objectOfAttention
   global menuAutoComp
   global MENU_CAN_RUN
-  global screen
-  global stream
-  
+  global screens
+  global streams
+  global InputFocus
 
   
   termSize = stdscr.getmaxyx()
@@ -877,10 +877,14 @@ def main():
   #setup outputSpace
   outputStart = termSize[0] - 4
   
-  #setup V-term
-  screen = pyte.Screen(termSize[1], termSize[0] - 2)
+  
+  #setup init V-term
+  newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
   #debug("80 : " + str(termSize[1]))
-  stream = pyte.ByteStream(screen)
+  
+  screens.append(newScreen)
+  streams.append(pyte.ByteStream(screens[-1]))
+  
   
   #setup colors n stuff
   emptyLine = ""
@@ -935,19 +939,27 @@ def main():
     if c == 'KEY_BTAB':
       if InputFocus == "bash":
         InputFocus = "janit"
+        #force janit to update
+        forceWhileLoop = True
       elif(InputFocus == "janit"):
         InputFocus = "bash"
+        #force update
+        os.write(masters[outPutScreen], " \b".encode())
       continue
 
     #kRIT5 = ctrl + right
     #switch input screens
+    switched = False
     if c == 'kRIT5':
       c = ""
       outPutScreen = outPutScreen + 1
+      switched = True
     if c == 'kLFT5':
       c = ""
       if outPutScreen > 0:
         outPutScreen = outPutScreen - 1
+        switched = True
+
     
     
     #init new bash session
@@ -958,15 +970,28 @@ def main():
       masterNew, slaveNew = pty.openpty()
       masters.append(masterNew)
       slaves.append(slaveNew)
+      #open new virt term
+      newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
+      #debug("80 : " + str(termSize[1]))
+      screens.append(newScreen)
+      streams.append(pyte.ByteStream(screens[-1]))
       
       bashThreads.append(threading.Thread(target=bashScreenRef, args=(stdscr,)))
       bashThreads[-1].start()
+      
+
+    if switched:
+      #force update
+      os.write(masters[outPutScreen], " \b".encode())
+      updateDisplay()
 
     debug("screen: " + str(outPutScreen))
         
         
     ##############bash mode.. pipe shit to bash########################
     if InputFocus == "bash":
+      #update cursor
+      
       char = ""
       if len(c) == 1:
         char = c
@@ -980,6 +1005,8 @@ def main():
       debug(str(outPutScreen) + "new INPUT: " + c)
       os.write(masters[outPutScreen], c.encode())
       
+
+      #screens[outPutScreen].cursor.y
       
       #TODO handle backspace
       #if c not in ['\n', '\r', 'KEY_BACKSPACE']:
