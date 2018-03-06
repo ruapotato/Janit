@@ -6,7 +6,7 @@ releaseTheFish = False
 bashBuffSize = 500
 
 #debug settings
-debugging = True
+debugging = False
 
 #prompt settings
 promptTxt = "ॐ "
@@ -157,10 +157,7 @@ def bashAttach():
     data = os.read(masters[myScreen], 1026)
     debug(str(myScreen) + " new data " + str(data))
     yield data
-    #stream.feed(data)
-    
-#  for data in process.stdout:
-#    yield data
+
 
 
 #will Attach to current screen
@@ -172,7 +169,7 @@ def bashScreenRef(stdscr):
   global InputFocus
   
   #store current output screen
-  debug("OPENING SCREEN WITH DIPSLAY: " + str(outPutScreen))
+  debug("OPENING SCREEN WITH DISPLAY: " + str(outPutScreen))
   thisOutputScreen = outPutScreen
   for outputBit in bashAttach():
 
@@ -185,10 +182,11 @@ def bashScreenRef(stdscr):
       stdscr.move(screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x)
     if tmpData != "":
       for line in tmpData:
-        #debug("addeding to: " + str(thisOutputScreen) + str(tmpData)) 
+        #add data to outputData for this screen
         outputData[thisOutputScreen].append(line)
-      #debug("display: " + str(screen.display))
-      updateDisplay(std="out")
+      #only push update if this is the active screen.
+      if outPutScreen == thisOutputScreen:
+        updateDisplay(std="out")
       
     #append backwards list outputdata...
 
