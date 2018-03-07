@@ -179,7 +179,10 @@ def bashScreenRef(stdscr):
     
     #update cursor
     if thisOutputScreen == outPutScreen and InputFocus == "bash":
-      stdscr.move(screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x)
+      try:
+        stdscr.move(screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x)
+      except Exception:
+        debug("Critical Error updating cursor.", Level=2)
     if tmpData != "":
       for line in tmpData:
         #add data to outputData for this screen
@@ -209,7 +212,7 @@ def getMimeType(fileName):
   else:
     return ""
 
-def debug(error):
+def debug(error, Level=1):
   global debugging
   
   if debugging:
@@ -490,7 +493,7 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
 
 
 
-def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
+def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceOnly=False):
   global outputData
   global outPutScreen
   global outputStart
@@ -526,10 +529,11 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
       emptyLine = emptyLine + " "
   
   
-    #setup outputSpace
+    #clear outputSpace
     for outputLine in range(1, outputStart):
       stdscr.move(outputLine, 0)
       stdscr.addstr(emptyLine,curses.color_pair(outputColor))
+      ##we might need to reset screen data too
     
     
     
@@ -537,7 +541,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False):
   textIndex = -1
   lineIndex = outputStart
   inputDataMaxIndex = lineIndex - len(inputData)
-  while printing:
+  while printing and not interfaceOnly:
     #get line to print
     thisLine = outputData[outPutScreen] + inputData
     if len(thisLine) > abs(textIndex):
@@ -817,7 +821,7 @@ def understand(someCMD):
       objectOfAttention.append(['IP', someCMD])      
     #we set a new target or we did not.. we don't want to continue.
     debug(objectOfAttention)
-    updateDisplay()
+    updateDisplay(interfaceOnly=True)
     return
 
   #run command from imported file
@@ -997,10 +1001,28 @@ def main():
         c = '\b'
       elif c == 'KEY_TAB':
         c = '\t'
+      elif c == "KEY_DOWN":
+        for i in '\x1b[B':
+          os.write(masters[outPutScreen], i.encode())
+        c = ""
+      elif c == "KEY_UP":
+        for i in '\x1b[A':
+          os.write(masters[outPutScreen], i.encode())
+        c = ""
+      elif c == "KEY_RIGHT":
+        for i in '\x1b[C':
+          os.write(masters[outPutScreen], i.encode())
+        c = ""
+      elif c == "KEY_LEFT":
+        for i in '\x1b[D':
+          os.write(masters[outPutScreen], i.encode())
+        c = ''
+      elif c == "kUP5":
+        c = '\v'
       else:
-        debug("unhandled bash event: " + c)
+        debug("unhandled bash event: " + str(c))
        
-      debug(str(outPutScreen) + "new INPUT: " + c)
+      debug(str(outPutScreen) + "new INPUT: " + str(c))
       os.write(masters[outPutScreen], c.encode())
       
 
@@ -1022,7 +1044,7 @@ def main():
         if commandText == 'done':
           objectOfAttention = []
           menuFilter = menuFilter = ["Applications", ""]
-          updateDisplay()
+          updateDisplay(interfaceOnly=True)
           
         if commandText == 'next' or commandText == 'previous' or commandText == 'back':
           
@@ -1048,7 +1070,7 @@ def main():
               
           #reset stuff and fouce update
           commandText = ""
-          updateDisplay()
+          updateDisplay(interfaceOnly=True)
           c = ""
           forceWhileLoop = True
           continue
@@ -1082,7 +1104,7 @@ def main():
       #catch tab (for autocompleteInfo)
       if c == "\t":
         if commandText == "":
-          updateDisplay(toggleMenu=True)
+          updateDisplay(toggleMenu=True, interfaceOnly=True)
           debug('menu toggled')
         TryAutocomplete = True
         c = ''
@@ -1101,7 +1123,8 @@ def main():
         
         #update dispaly on multi line input
         if deletedKey == "\n":
-          updateDisplay()
+          #we need to update the middle text as well..
+          updateDisplay(interfaceOnly=False)
         #reset c so we don't add it to the command
         c = ""
       
@@ -1191,9 +1214,10 @@ def main():
         
       debug("lastWord: " + lastWord)
       autocomplete = autocomplete + menuAutoComp 
-      #TODO add categories to auto complete
-      autocomplete = autocomplete + mainMenuCatList
       
+      #add categories/Desktop Entrys to auto complete
+      autocomplete = autocomplete + mainMenuCatList
+      autocomplete = autocomplete + list(desktopApplications.keys())
       
       #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
       for possibility in autocomplete:
@@ -1286,21 +1310,21 @@ def main():
         debug("Found menu categorie")
         menuFilter = ["Applications", commandText.split(" ")[0].strip()]
         menuShowing = True
-        updateDisplay()
+        updateDisplay(interfaceOnly=True)
       #show menu for found command
       elif foundCommands:
         menuFilter = ["Applications", foundCommands]
         menuShowing = True
         MENU_CAN_RUN = desktopApplications[foundCommands]['Exec']
         debug("Found menu Command: " + MENU_CAN_RUN)
-        updateDisplay()
+        updateDisplay(interfaceOnly=True)
       #show apps menu
       elif menuShowing and menuFilter[0] == 'Applications':
         menuFilter = ["Applications", ""]
-        updateDisplay()
+        updateDisplay(interfaceOnly=True)
       #hell if I know
       elif menuShowing and menuFilter[0] == 'Type':
-        updateDisplay()
+        updateDisplay(interfaceOnly=True)
         
       
 
@@ -1346,7 +1370,8 @@ def main():
       else: 
         maxLevel = len(canComplete)
         outputStart = termSize[0] - maxLevel - 1
-        updateDisplay()
+        #we canged the ouputStart reRender
+        updateDisplay(interfaceOnly=False)
         
       
         

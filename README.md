@@ -9,8 +9,7 @@ git clone https://hackersgametoo@bitbucket.org/hackersgametoo/janit.git
 
 Install
 The only dependency is pyte
-  pip install pyte
-  https://github.com/selectel/pyte
+  pip install pyte # Or install my patched version (better support for w3m) https://github.com/ruapotato/pyte 
   you may also want to link janit.py to /usr/bin/janit (sudo ln -s /path/to/janit.py /usr/bin/janit)
 
 
