@@ -3,10 +3,10 @@ import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte
 
 
 releaseTheFish = False
-bashBuffSize = 500
+bashBuffSize = 400
 
 #debug settings
-debugging = False
+debugging = True
 
 #prompt settings
 promptTxt = "ॐ "
@@ -155,7 +155,7 @@ def bashAttach():
   bashProcessList.append( subprocess.Popen(bashCMD, preexec_fn=os.setsid, stdin=slaves[myScreen], stdout=slaves[myScreen], stderr=slaves[myScreen], universal_newlines=True, shell=True) )
   while bashProcessList[myScreen].poll() is None:
     data = os.read(masters[myScreen], 1026)
-    debug(str(myScreen) + " new data " + str(data))
+    #debug(str(myScreen) + " new data " + str(data))
     yield data
 
 
@@ -171,6 +171,7 @@ def bashScreenRef(stdscr):
   #store current output screen
   debug("OPENING SCREEN WITH DISPLAY: " + str(outPutScreen))
   thisOutputScreen = outPutScreen
+  outputIndex = 0
   for outputBit in bashAttach():
 
     #debug("outputBit: " + str(outputBit))
@@ -187,8 +188,19 @@ def bashScreenRef(stdscr):
       for line in tmpData:
         #add data to outputData for this screen
         outputData[thisOutputScreen].append(line)
+        outputIndex = outputIndex + 1
+        
+      #trim data (so we don't end up with really big lists. 2X bashBuffSize is max size)
+      if outputIndex/2 > bashBuffSize:
+        debug("buff clear")
+        outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
+        #don't let it go too far over the limit
+        #outputData[thisOutputScreen].pop()
+      
+      #outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
       #only push update if this is the active screen.
       if outPutScreen == thisOutputScreen:
+        debug("Run full screen update")
         updateDisplay(std="out")
       
     #append backwards list outputdata...
@@ -204,6 +216,7 @@ def bashRun(cmd):
     #os.write(master, bytes(byte, 'utf-8'))
 
 
+  
 def getMimeType(fileName):
   command = "file --mime-type '" + fileName + "'"
   output = subprocess.getoutput(command)
@@ -408,6 +421,7 @@ def print(text, std='out', append=False, screen='current'):
       outputData[screen][-1] = outputData[screen][-1] + text
     elif std == 'in':
       inputData[-1] = inputData[-1] + text
+  debug("Run full screen update")
   updateDisplay(std=std)
 
   
@@ -505,11 +519,9 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
   global screens
   
   #don't let outputData get to big:
-  for screenIndex in range(0, len(outputData)):
-    if len(outputData[screenIndex]) > bashBuffSize:
-      outputData[screenIndex] = outputData[screenIndex][-bashBuffSize:]
   
-  
+  debug("CALLED UPDATE")
+
   if toggleMenu:
     menuShowing = not menuShowing #menuShowing gets not menuShowing... okay... so menuShowing gets what? haha... :)
     
@@ -557,6 +569,7 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
     while thisLine:
       lineLines.append(thisLine[:termSize[1]])
       thisLine = thisLine[termSize[1]:]
+    
     #we now have a line splitup to fit in the term
     newLineIndex = lineIndex - len(lineLines)
 
@@ -564,14 +577,12 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
       if printIndex < 1:
         continue
       #write new stuff and move back to wherever we were before.
-      if printIndex >= inputDataMaxIndex:
+      ###orgText = stdscr.instr(fishyx[0], fishyx[1], 3)
+      screenText = stdscr.instr(printIndex, 0, len(lineLines[0]))
+      #don't write shit if this is the same:
+      if screenText != lineLines[0]:
         stdscr.addstr(printIndex, 0, lineLines[0],curses.color_pair(outputColor))
         stdscr.move(yx[0], yx[1])
-        stdscr.refresh()
-      else:
-        stdscr.addstr(printIndex, 0, lineLines[0],curses.color_pair(outputColor))
-        stdscr.move(yx[0], yx[1])
-        stdscr.refresh()
       lineLines.pop(0)
     lineIndex = newLineIndex
   
@@ -852,7 +863,7 @@ def main():
 
   global outputStart
   global outPutScreen #used to ctrl which screen is active
-  global outputData # only used to init new bash session
+  global outputData #   only used to init new bash session
   global slaves #bash std out err
   global masters #bash sessions input
   global autocomplete
