@@ -1,12 +1,13 @@
 #!/usr/bin/python3
 import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte
 
+RUNNING = True
 
 releaseTheFish = False
 bashBuffSize = 400
 
 #debug settings
-debugging = True
+debugging = False
 
 #prompt settings
 promptTxt = "ॐ "
@@ -94,7 +95,7 @@ def longLiveTheFish(stdscr):
   orgText = ""
   fishRest = False
   
-  while True:
+  while RUNNING:
     yx = stdscr.getyx()
     
     if orgText != "":
@@ -173,7 +174,10 @@ def bashScreenRef(stdscr):
   thisOutputScreen = outPutScreen
   outputIndex = 0
   for outputBit in bashAttach():
-
+    
+    if not RUNNING:
+      debug("end bash")
+      exit()
     #debug("outputBit: " + str(outputBit))
     streams[thisOutputScreen].feed(outputBit)
     tmpData = screens[thisOutputScreen].display
@@ -876,7 +880,7 @@ def main():
   global screens
   global streams
   global InputFocus
-
+  global RUNNING
   
   termSize = stdscr.getmaxyx()
   TryAutocomplete = False
@@ -926,7 +930,7 @@ def main():
   inputOffset = 0
   level = 1
   forceWhileLoop = True
-  
+  c = ""
   
   #kick off shell thread (the middle bash part)
   bashThreads = []
@@ -937,506 +941,529 @@ def main():
   bashRun("ll")
   
   #done setting shit up. This is the main loop
-  while True:
-    debug('tick')
-    # get keyboard input, returns -1 if none available
-    if not forceWhileLoop:
-      c = stdscr.getkey()
-    else:
-      c = ""
-      forceWhileLoop = False
+  while RUNNING:
+    try:
+      debug('tick')
       
-    TryAutocomplete = False #only set to try when space is pressed
+      # get keyboard input, returns -1 if none available (forceWhileLoop set to true will let you set c manually) 
+      if not forceWhileLoop:
+        try:
+          c = stdscr.getkey()
+        except Exception:
+          debug("Error reading from term")
+          #try again
+          continue
+      else:
+        forceWhileLoop = False
+        
+      TryAutocomplete = False #only set to try when space is pressed
 
-    #change input focus
-    if c == 'KEY_BTAB':
-      if InputFocus == "bash":
-        InputFocus = "janit"
-        #force janit to update
-        forceWhileLoop = True
-      elif(InputFocus == "janit"):
-        InputFocus = "bash"
+      #change input focus
+      if c == 'KEY_BTAB':
+        if InputFocus == "bash":
+          InputFocus = "janit"
+          #force janit to update
+          forceWhileLoop = True
+          c = ""
+        elif(InputFocus == "janit"):
+          InputFocus = "bash"
+          #force update
+          os.write(masters[outPutScreen], " \b".encode())
+        continue
+
+      #kRIT5 = ctrl + right
+      #switch input screens
+      switched = False
+      if c == 'kRIT5':
+        c = ""
+        outPutScreen = outPutScreen + 1
+        switched = True
+      if c == 'kLFT5':
+        c = ""
+        if outPutScreen > 0:
+          outPutScreen = outPutScreen - 1
+          switched = True
+
+      
+      
+      #init new bash session
+      if len(outputData) <= outPutScreen:
+        debug("NEW bash session")
+        outputData.append([])
+        #kick off shell thread (the middle bash part)
+        masterNew, slaveNew = pty.openpty()
+        masters.append(masterNew)
+        slaves.append(slaveNew)
+        #open new virt term
+        newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
+        #debug("80 : " + str(termSize[1]))
+        screens.append(newScreen)
+        streams.append(pyte.ByteStream(screens[-1]))
+        
+        bashThreads.append(threading.Thread(target=bashScreenRef, args=(stdscr,)))
+        bashThreads[-1].start()
+        
+
+      if switched:
         #force update
         os.write(masters[outPutScreen], " \b".encode())
-      continue
+        updateDisplay()
 
-    #kRIT5 = ctrl + right
-    #switch input screens
-    switched = False
-    if c == 'kRIT5':
-      c = ""
-      outPutScreen = outPutScreen + 1
-      switched = True
-    if c == 'kLFT5':
-      c = ""
-      if outPutScreen > 0:
-        outPutScreen = outPutScreen - 1
-        switched = True
-
-    
-    
-    #init new bash session
-    if len(outputData) <= outPutScreen:
-      debug("NEW bash session")
-      outputData.append([])
-      #kick off shell thread (the middle bash part)
-      masterNew, slaveNew = pty.openpty()
-      masters.append(masterNew)
-      slaves.append(slaveNew)
-      #open new virt term
-      newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
-      #debug("80 : " + str(termSize[1]))
-      screens.append(newScreen)
-      streams.append(pyte.ByteStream(screens[-1]))
-      
-      bashThreads.append(threading.Thread(target=bashScreenRef, args=(stdscr,)))
-      bashThreads[-1].start()
-      
-
-    if switched:
-      #force update
-      os.write(masters[outPutScreen], " \b".encode())
-      updateDisplay()
-
-    debug("screen: " + str(outPutScreen))
+      debug("screen: " + str(outPutScreen))
+          
+          
+      ##############bash mode.. pipe shit to bash########################
+      if InputFocus == "bash":
+        #update cursor
         
-        
-    ##############bash mode.. pipe shit to bash########################
-    if InputFocus == "bash":
-      #update cursor
-      
-      char = ""
-      if len(c) == 1:
-        char = c
-      elif c == 'KEY_BACKSPACE':
-        c = '\b'
-      elif c == 'KEY_TAB':
-        c = '\t'
-      elif c == "KEY_DOWN":
-        for i in '\x1b[B':
-          os.write(masters[outPutScreen], i.encode())
-        c = ""
-      elif c == "KEY_UP":
-        for i in '\x1b[A':
-          os.write(masters[outPutScreen], i.encode())
-        c = ""
-      elif c == "KEY_RIGHT":
-        for i in '\x1b[C':
-          os.write(masters[outPutScreen], i.encode())
-        c = ""
-      elif c == "KEY_LEFT":
-        for i in '\x1b[D':
-          os.write(masters[outPutScreen], i.encode())
-        c = ''
-      elif c == "kUP5":
-        c = '\v'
-      else:
-        debug("unhandled bash event: " + str(c))
-       
-      debug(str(outPutScreen) + "new INPUT: " + str(c))
-      os.write(masters[outPutScreen], c.encode())
-      
-
-      #screens[outPutScreen].cursor.y
-      
-      #TODO handle backspace
-      #if c not in ['\n', '\r', 'KEY_BACKSPACE']:
-        #print(c,append=True)
-      
-    #################################time for janit#########################
-    if InputFocus == "janit":
-      #run command on new line!! :)
-      if c == "\n":
-        #add new line to ouput if no text was entered
-        if commandText.strip() == "":
-          print(" ")
-          continue
-        #if we enter done... reset shit
-        if commandText == 'done':
-          objectOfAttention = []
-          menuFilter = menuFilter = ["Applications", ""]
-          updateDisplay(interfaceOnly=True)
-          
-        if commandText == 'next' or commandText == 'previous' or commandText == 'back':
-          
-          #find current target
-          currentFile = ""
-          for obj in objectOfAttention:
-            if obj[0] == "FILE":
-              currentFile = obj[1]
-          
-          
-          if currentFile != "":
-            #get new file
-            if commandText == 'previous' or commandText == 'back':
-              newFile = findAlike(currentFile, direction='back')
-            else:
-              newFile = findAlike(currentFile)
-            debug(newFile)
-            
-          #update target
-          for obj in objectOfAttention:
-            if obj[1] == currentFile:
-              obj[1] = newFile
-              
-          #reset stuff and fouce update
-          commandText = ""
-          updateDisplay(interfaceOnly=True)
+        char = ""
+        if len(c) == 1:
+          char = c
+        elif c == 'KEY_BACKSPACE':
+          c = '\b'
+        elif c == 'KEY_TAB':
+          c = '\t'
+        elif c == "KEY_DOWN":
+          for i in '\x1b[B':
+            os.write(masters[outPutScreen], i.encode())
           c = ""
-          forceWhileLoop = True
-          continue
-        
-        
-        if MENU_CAN_RUN:
-          #parse options
-          #Hack support for %U and %u (treat like %f)
-          MENU_CAN_RUN = MENU_CAN_RUN.replace('%U', '%f')
-          MENU_CAN_RUN = MENU_CAN_RUN.replace('%u', '%f')
-          MENU_CAN_RUN = MENU_CAN_RUN.replace('%F', '%f')
-          
-          #%f (single file)
-          if '%f' in MENU_CAN_RUN:
-            for attention in objectOfAttention:
-              if attention[0] == "FILE":
-                MENU_CAN_RUN = MENU_CAN_RUN.replace("%f", "'" + attention[1] + "'")
-          
-          debug("running Menu cmd " + MENU_CAN_RUN)
-          #cut off unhandled % things
-          MENU_CAN_RUN = MENU_CAN_RUN.split("%")[0]
-          print("# " + MENU_CAN_RUN)
-          bashRun(MENU_CAN_RUN + ' &')
+        elif c == "KEY_UP":
+          for i in '\x1b[A':
+            os.write(masters[outPutScreen], i.encode())
+          c = ""
+        elif c == "KEY_RIGHT":
+          for i in '\x1b[C':
+            os.write(masters[outPutScreen], i.encode())
+          c = ""
+        elif c == "KEY_LEFT":
+          for i in '\x1b[D':
+            os.write(masters[outPutScreen], i.encode())
+          c = ''
+        elif c == "kUP5":
+          c = '\v'
+        elif c == "CTRL_C":
+          c = '\003'
         else:
-          understand(commandText)
-          debug("command: " + commandText.replace("\n", ""))
-        commandText = ""
-        c = ""
+          debug("unhandled bash event: " + str(c))
+        
+        debug(str(outPutScreen) + "new INPUT: " + str(c))
+        os.write(masters[outPutScreen], c.encode())
+        
+
+        #screens[outPutScreen].cursor.y
+        
+        #TODO handle backspace
+        #if c not in ['\n', '\r', 'KEY_BACKSPACE']:
+          #print(c,append=True)
+        
+      #################################time for janit#########################
+      if InputFocus == "janit":
+        #run command on new line!! :)
+        if c == "\n":
+          #add new line to ouput if no text was entered
+          if commandText.strip() == "":
+            print(" ")
+            continue
+          
+          #check if we should exit
+          if commandText == "exit":
+            #this will let the threads kill themselfs. 
+            RUNNING = False
+            for bash in masters:
+              os.write(bash, "exit\n".encode())
 
           
-      #catch tab (for autocompleteInfo)
-      if c == "\t":
-        if commandText == "":
-          updateDisplay(toggleMenu=True, interfaceOnly=True)
-          debug('menu toggled')
-        TryAutocomplete = True
-        c = ''
-      #handle backspace
-      if c == "KEY_BACKSPACE":
-        deletedKey = ""
-        #don't delete the prompt :)
-        if commandText == "":
-          continue
-        if inputOffset == 0:
-          deletedKey = commandText[-1]
-          commandText = commandText[:-1]
-        else:
-          deletedKey = commandText[inputOffset -1]
-          commandText = commandText[:inputOffset-1] + commandText[inputOffset:]
-        
-        #update dispaly on multi line input
-        if deletedKey == "\n":
-          #we need to update the middle text as well..
-          updateDisplay(interfaceOnly=False)
-        #reset c so we don't add it to the command
-        c = ""
-      
-      #handle left
-      if c == "KEY_LEFT":
-        #don't let you left key off the screen :)
-        if abs(inputOffset) < len(commandText) and inputOffset <= 0:
-          inputOffset = inputOffset - 1
-        c = ""
-
-      #handle key right   
-      if c == "KEY_RIGHT":
-        #only alow moving right if we have already moved left :)
-        if inputOffset < 0:
-          inputOffset = inputOffset + 1
-        c = ""
-        
-      #find index to write this to the screen:
-      promptIndex = len(promptTxt)
-
-      #add command to commandText 
-      if inputOffset == 0:
-        commandText = commandText + c
-      else:
-        if c != "":
-          commandText = commandText[:inputOffset] + c + commandText[inputOffset:]
-      
-      
-      #rename ~ to real path
-      if commandText == "~":
-        commandText = os.path.expanduser("~") + "/"
-      if commandText == "./":
-        commandText = os.getcwd() + "/"
-        
-
-      ###Is the fish FREE???
-      if commandText == "freethefish":
-        #move prompt back to where it needs to be :)
-        stdscr.move(inputline, 0)
-        stdscr.addstr(promptTxt,curses.color_pair(promptColor))
-        stdscr.refresh()
-        commandText = ""
-        releaseTheFish = True
-      
-      if releaseTheFish:
-        releaseTheFish = False
-        #kick off shell thread (the top blue part)
-        Wanda = threading.Thread(target=longLiveTheFish, args=(stdscr,))
-        Wanda.start()
-      
-      #command text is half setup... 
-      
-      #find what to autocomplete
-      #if no target yet
-      relevantCompleteGrid = []
-      
-      if len(objectOfAttention) == 0:
-        if commandText.startswith("/") or commandText.startswith("./") or commandText.startswith("~"):
-          #lets autocomplete a file Yo
-          autocomplete = findFiles(commandText)
-      #find autocompleGrids 
-      else:
-        typeName = objectOfAttention[0][0]
-        for completeGrid in autocompleteInfo:
-          if completeGrid[0] == typeName:
-            relevantCompleteGrid.append(completeGrid[1:])
-        if len(relevantCompleteGrid) > 0:
-          #get autocomplete data!!!!! :)
-          commandSentence, autocomplete = readCompleteGrid(relevantCompleteGrid, commandText)
-
-      
-      #find autocomplete options
-      #reset stuff
-      canComplete = []
-      
-      #find word we are entering atm
-      #for files just autocomp all of commandText
-      if commandText.startswith("/"):
-        lastWord = commandText
-      #for other commands... strip off categories and autocomp what is left. 
-      else:
-        lastWord = commandText
-        for cat in mainMenuCategoriesNameArr:
-          if lastWord.startswith(cat):
-            lastWord = lastWord[len(cat)+1:]
-            break
-        
-      debug("lastWord: " + lastWord)
-      autocomplete = autocomplete + menuAutoComp 
-      
-      #add categories/Desktop Entrys to auto complete
-      autocomplete = autocomplete + mainMenuCatList
-      autocomplete = autocomplete + list(desktopApplications.keys())
-      
-      #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
-      for possibility in autocomplete:
-        if possibility.startswith(lastWord) and lastWord != "": 
-          thisThing = [promptIndex + len(commandText) - len(lastWord), possibility]
-          if thisThing not in canComplete:
-            canComplete.append(thisThing)
-        if commandSentence != "":
-          if possibility.startswith(lastWord):
-            canComplete.append([promptIndex + len(commandText) - len(lastWord), possibility])
+          
+          #if we enter done... reset target shit
+          if commandText == 'done':
+            objectOfAttention = []
+            menuFilter = menuFilter = ["Applications", ""]
+            updateDisplay(interfaceOnly=True)
+          
+          if commandText == 'next' or commandText == 'previous' or commandText == 'back':
+            
+            #find current target
+            currentFile = ""
+            for obj in objectOfAttention:
+              if obj[0] == "FILE":
+                currentFile = obj[1]
+            
+            
+            if currentFile != "":
+              #get new file
+              if commandText == 'previous' or commandText == 'back':
+                newFile = findAlike(currentFile, direction='back')
+              else:
+                newFile = findAlike(currentFile)
+              debug(newFile)
+              
+            #update target
+            for obj in objectOfAttention:
+              if obj[1] == currentFile:
+                obj[1] = newFile
+                
+            #reset stuff and fouce update
+            commandText = ""
+            updateDisplay(interfaceOnly=True)
+            c = ""
+            forceWhileLoop = True
+            continue
+          
+          
+          if MENU_CAN_RUN:
+            #parse options
+            #Hack support for %U and %u (treat like %f)
+            MENU_CAN_RUN = MENU_CAN_RUN.replace('%U', '%f')
+            MENU_CAN_RUN = MENU_CAN_RUN.replace('%u', '%f')
+            MENU_CAN_RUN = MENU_CAN_RUN.replace('%F', '%f')
+            
+            #%f (single file)
+            if '%f' in MENU_CAN_RUN:
+              for attention in objectOfAttention:
+                if attention[0] == "FILE":
+                  MENU_CAN_RUN = MENU_CAN_RUN.replace("%f", "'" + attention[1] + "'")
+            
+            debug("running Menu cmd " + MENU_CAN_RUN)
+            #cut off unhandled % things
+            MENU_CAN_RUN = MENU_CAN_RUN.split("%")[0]
+            print("# " + MENU_CAN_RUN)
+            bashRun(MENU_CAN_RUN + ' &')
           else:
-            canComplete.append([promptIndex + len(commandText + " "), possibility])
-      debug(canComplete)
-      
-      """
-      #do autocomplete
-      if len(canComplete) == 1 and TryAutocomplete:
-        text = canComplete[0][1]
-        text = text.split(commandText.split("\n")[-1])[-1]
-        debug("trying autocomplete")
+            understand(commandText)
+            debug("command: " + commandText.replace("\n", ""))
+          commandText = ""
+          c = ""
+
+            
+        #catch tab (for autocompleteInfo)
+        if c == "\t":
+          if commandText == "":
+            updateDisplay(toggleMenu=True, interfaceOnly=True)
+            debug('menu toggled')
+          TryAutocomplete = True
+          c = ''
+        #handle backspace
+        if c == "KEY_BACKSPACE":
+          deletedKey = ""
+          #don't delete the prompt :)
+          if commandText == "":
+            continue
+          if inputOffset == 0:
+            deletedKey = commandText[-1]
+            commandText = commandText[:-1]
+          else:
+            deletedKey = commandText[inputOffset -1]
+            commandText = commandText[:inputOffset-1] + commandText[inputOffset:]
+          
+          #update dispaly on multi line input
+          if deletedKey == "\n":
+            #we need to update the middle text as well..
+            updateDisplay(interfaceOnly=False)
+          #reset c so we don't add it to the command
+          c = ""
+        
+        #handle left
+        if c == "KEY_LEFT":
+          #don't let you left key off the screen :)
+          if abs(inputOffset) < len(commandText) and inputOffset <= 0:
+            inputOffset = inputOffset - 1
+          c = ""
+
+        #handle key right   
+        if c == "KEY_RIGHT":
+          #only alow moving right if we have already moved left :)
+          if inputOffset < 0:
+            inputOffset = inputOffset + 1
+          c = ""
+          
+        #find index to write this to the screen:
+        promptIndex = len(promptTxt)
+
+        #add command to commandText 
         if inputOffset == 0:
-          commandText = commandText.split(lastWord)[0] + text
+          commandText = commandText + c
         else:
           if c != "":
-            commandText = commandText[:inputOffset] + text + commandText[inputOffset:]
-      """
-      
-      ##READ canComplete and append to command Text
-      #try a part autoComplete
-      if TryAutocomplete and len(canComplete) >= 1:
-        sameness = ""
-        for char in canComplete[0][1].split(commandText)[-1]:
-          charInAll = True
-          testingFor = sameness + char
-          for completeOption in canComplete:
-            thisOptionsText = completeOption[1]
-            thisOptionsText = thisOptionsText.split(commandText)[-1]
-            if not thisOptionsText.startswith(testingFor):
-              charInAll = False
+            commandText = commandText[:inputOffset] + c + commandText[inputOffset:]
+        
+        
+        #rename ~ to real path
+        if commandText == "~":
+          commandText = os.path.expanduser("~") + "/"
+        if commandText == "./":
+          commandText = os.getcwd() + "/"
+          
+
+        ###Is the fish FREE???
+        if commandText == "freethefish":
+          #move prompt back to where it needs to be :)
+          stdscr.move(inputline, 0)
+          stdscr.addstr(promptTxt,curses.color_pair(promptColor))
+          stdscr.refresh()
+          commandText = ""
+          releaseTheFish = True
+        
+        if releaseTheFish:
+          releaseTheFish = False
+          #kick off shell thread (the top blue part)
+          Wanda = threading.Thread(target=longLiveTheFish, args=(stdscr,))
+          Wanda.start()
+        
+        #command text is half setup... 
+        
+        #find what to autocomplete
+        #if no target yet
+        relevantCompleteGrid = []
+        
+        if len(objectOfAttention) == 0:
+          if commandText.startswith("/") or commandText.startswith("./") or commandText.startswith("~"):
+            #lets autocomplete a file Yo
+            autocomplete = findFiles(commandText)
+        #find autocompleGrids 
+        else:
+          typeName = objectOfAttention[0][0]
+          for completeGrid in autocompleteInfo:
+            if completeGrid[0] == typeName:
+              relevantCompleteGrid.append(completeGrid[1:])
+          if len(relevantCompleteGrid) > 0:
+            #get autocomplete data!!!!! :)
+            commandSentence, autocomplete = readCompleteGrid(relevantCompleteGrid, commandText)
+
+        
+        #find autocomplete options
+        #reset stuff
+        canComplete = []
+        
+        #find word we are entering atm
+        #for files just autocomp all of commandText
+        if commandText.startswith("/"):
+          lastWord = commandText
+        #for other commands... strip off categories and autocomp what is left. 
+        else:
+          lastWord = commandText
+          for cat in mainMenuCategoriesNameArr:
+            if lastWord.startswith(cat):
+              lastWord = lastWord[len(cat)+1:]
               break
-          if charInAll:
-            sameness = sameness + char
-        #we have sameness setup now...
-        if sameness != "":
-          if inputOffset == 0:
-            if commandText == lastWord:
-              commandText = commandText + sameness
+          
+        debug("lastWord: " + lastWord)
+        autocomplete = autocomplete + menuAutoComp 
+        
+        #add categories/Desktop Entrys to auto complete
+        autocomplete = autocomplete + mainMenuCatList
+        autocomplete = autocomplete + list(desktopApplications.keys())
+        
+        #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
+        for possibility in autocomplete:
+          if possibility.startswith(lastWord) and lastWord != "": 
+            thisThing = [promptIndex + len(commandText) - len(lastWord), possibility]
+            if thisThing not in canComplete:
+              canComplete.append(thisThing)
+          if commandSentence != "":
+            if possibility.startswith(lastWord):
+              canComplete.append([promptIndex + len(commandText) - len(lastWord), possibility])
             else:
-              commandText = commandText[:len(lastWord)*-1] + sameness 
+              canComplete.append([promptIndex + len(commandText + " "), possibility])
+        debug(canComplete)
+        
+        """
+        #do autocomplete
+        if len(canComplete) == 1 and TryAutocomplete:
+          text = canComplete[0][1]
+          text = text.split(commandText.split("\n")[-1])[-1]
+          debug("trying autocomplete")
+          if inputOffset == 0:
+            commandText = commandText.split(lastWord)[0] + text
           else:
             if c != "":
-              #TODO having an inputOffset will not work for tab-complete
-              commandText = commandText[:inputOffset] + sameness + commandText[inputOffset:]
-          debug("GOOD STUFF: " + sameness)
-      
-      
-
-      #commandText is setup and tabbed...
-
-      
-      #update menu display
-      #check if we have a valid categorie in buffer
-      knownCat = ""
-      foundCommands = ""
-      desktopApplications
-      applicationCategories
-      
-      
-      #check for a valid command
-      #strip off categories
-      tmpText = commandText
-      for cat in mainMenuCategoriesNameArr:
-        if tmpText.startswith(cat):
-          tmpText = tmpText[len(cat)+1:]
-          break
-      tmpText = tmpText.strip()
-      #tmpText has the categorie removed
-      for appName in list(desktopApplications.keys()):
-        if tmpText == appName:
-          foundCommands = tmpText
-
-      
-      #reset MENU_CAN_RUN if it was set before
-      if not foundCommands and MENU_CAN_RUN:
-        MENU_CAN_RUN = ""
-      
-
-      #show menu filtered by a categorie
-      if commandText.split(" ")[0].strip() in mainMenuCatList and not foundCommands:
-        debug("Found menu categorie")
-        menuFilter = ["Applications", commandText.split(" ")[0].strip()]
-        menuShowing = True
-        updateDisplay(interfaceOnly=True)
-      #show menu for found command
-      elif foundCommands:
-        menuFilter = ["Applications", foundCommands]
-        menuShowing = True
-        MENU_CAN_RUN = desktopApplications[foundCommands]['Exec']
-        debug("Found menu Command: " + MENU_CAN_RUN)
-        updateDisplay(interfaceOnly=True)
-      #show apps menu
-      elif menuShowing and menuFilter[0] == 'Applications':
-        menuFilter = ["Applications", ""]
-        updateDisplay(interfaceOnly=True)
-      #hell if I know
-      elif menuShowing and menuFilter[0] == 'Type':
-        updateDisplay(interfaceOnly=True)
+              commandText = commandText[:inputOffset] + text + commandText[inputOffset:]
+        """
         
-      
-
-    
-      #write sentence/update user input line TODO this needs moved
-      if commandSentence != "":
-        stdscr.addstr(inputline-3, 1, commandSentence,curses.color_pair(completeColor))
-      
-
-      #lets find what to display
-      #add new lines in commandText every time we get to the end of a line. (Store in displayTest)
-
-      displayText = ""
-      for lineIndex in range(0, int(len(commandText) / maxInputSize) + 1):
-        debug("Index: " + str(lineIndex))
-        displayText = displayText + commandText[(lineIndex -1 )* maxInputSize:lineIndex * maxInputSize] + "\n"
-      
-      displayText = displayText + commandText[lineIndex* maxInputSize:]
-      displayText = displayText.strip('\n')
-
-      
-
-      
-      
-      #find len to end of prompt from command
-      deadSpace = termSize[1] - promptIndex - len(displayText.split("\n")[-1]) - 1
-      #create spaces to dispaly for empty space to the end of the prompt
-      deadSpaceText = ""
-      for yoyoGEEEE in range(0, deadSpace):
-        deadSpaceText = deadSpaceText + " "
+        ##READ canComplete and append to command Text
+        #try a part autoComplete
+        if TryAutocomplete and len(canComplete) >= 1:
+          sameness = ""
+          for char in canComplete[0][1].split(commandText)[-1]:
+            charInAll = True
+            testingFor = sameness + char
+            for completeOption in canComplete:
+              thisOptionsText = completeOption[1]
+              thisOptionsText = thisOptionsText.split(commandText)[-1]
+              if not thisOptionsText.startswith(testingFor):
+                charInAll = False
+                break
+            if charInAll:
+              sameness = sameness + char
+          #we have sameness setup now...
+          if sameness != "":
+            if inputOffset == 0:
+              if commandText == lastWord:
+                commandText = commandText + sameness
+              else:
+                commandText = commandText[:len(lastWord)*-1] + sameness 
+            else:
+              if c != "":
+                #TODO having an inputOffset will not work for tab-complete
+                commandText = commandText[:inputOffset] + sameness + commandText[inputOffset:]
+            debug("GOOD STUFF: " + sameness)
         
         
+
+        #commandText is setup and tabbed...
+
         
-      #adjust inputline (if we have a long input line)
-      adjustedInputLine = inputline - len(displayText.split("\n")) + 1
-      
-      
-      ###write autocomplete options :D ###
-      debug(canComplete)
-      #find autocompleSize
-      if len(canComplete) > termSize[0]:
-        maxLevel = termSize[0] - 2
-      else: 
-        maxLevel = len(canComplete)
-        outputStart = termSize[0] - maxLevel - 1
-        #we canged the ouputStart reRender
-        updateDisplay(interfaceOnly=False)
+        #update menu display
+        #check if we have a valid categorie in buffer
+        knownCat = ""
+        foundCommands = ""
+        desktopApplications
+        applicationCategories
         
-      
         
-      #clear old autocompletes
-      emptyLine = ""
-      for jojo in range(0, termSize[1]):
-        emptyLine = emptyLine + " "
-      for catfish in range(1, maxLevel +1):
-        stdscr.move(adjustedInputLine-catfish,0)
-        stdscr.addstr(emptyLine,curses.color_pair(completeColor))
+        #check for a valid command
+        #strip off categories
+        tmpText = commandText
+        for cat in mainMenuCategoriesNameArr:
+          if tmpText.startswith(cat):
+            tmpText = tmpText[len(cat)+1:]
+            break
+        tmpText = tmpText.strip()
+        #tmpText has the categorie removed
+        for appName in list(desktopApplications.keys()):
+          if tmpText == appName:
+            foundCommands = tmpText
+
         
-      #write new stuff
-      level = 1
-      #maxLevel = maxLevel - 1
-      #maxLevel = 3
-      for autocomp in canComplete:
-        index = autocomp[0]
-        text = autocomp[1]
+        #reset MENU_CAN_RUN if it was set before
+        if not foundCommands and MENU_CAN_RUN:
+          MENU_CAN_RUN = ""
         
-        #trim text if it is too big 
-        if len(text) > termSize[1]:
-          #cut down to term size
-          text = text[-termSize[1] + promptIndex:]
-          #add ... to start
-          text = "..." + text[3:]
+
+        #show menu filtered by a categorie
+        if commandText.split(" ")[0].strip() in mainMenuCatList and not foundCommands:
+          debug("Found menu categorie")
+          menuFilter = ["Applications", commandText.split(" ")[0].strip()]
+          menuShowing = True
+          updateDisplay(interfaceOnly=True)
+        #show menu for found command
+        elif foundCommands:
+          menuFilter = ["Applications", foundCommands]
+          menuShowing = True
+          MENU_CAN_RUN = desktopApplications[foundCommands]['Exec']
+          debug("Found menu Command: " + MENU_CAN_RUN)
+          updateDisplay(interfaceOnly=True)
+        #show apps menu
+        elif menuShowing and menuFilter[0] == 'Applications':
+          menuFilter = ["Applications", ""]
+          updateDisplay(interfaceOnly=True)
+        #hell if I know
+        elif menuShowing and menuFilter[0] == 'Type':
+          updateDisplay(interfaceOnly=True)
           
-        stdscr.move(adjustedInputLine-level,index)
-        stdscr.addstr(text,curses.color_pair(completeColor))
-        level = level + 1
-        if level > maxLevel:
-          break
-      
-      
-      
-      
-      
-      #write command to prompt
-      for line in displayText.split("\n"):
-        stdscr.move(adjustedInputLine, promptIndex)
-        stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
-        adjustedInputLine = adjustedInputLine + 1
         
+
       
-      #stdscr.move(inputline, promptIndex)
-      #stdscr.addstr(commandText.split("\n")[-1] + deadSpaceText,curses.color_pair(promptColor))
-      
-      
-      
-      #move prompt back to where it needs to be :)
-      stdscr.move(inputline, promptIndex + len(displayText.split("\n")[-1]) + inputOffset)
-      #debug("prompt: " + str(promptIndex + len(commandText.split("\n")[-1]) + inputOffset))
-      #debug(commandText.split('\n'))
-      stdscr.refresh()
-      
+        #write sentence/update user input line TODO this needs moved
+        if commandSentence != "":
+          stdscr.addstr(inputline-3, 1, commandSentence,curses.color_pair(completeColor))
+        
+
+        #lets find what to display
+        #add new lines in commandText every time we get to the end of a line. (Store in displayTest)
+
+        displayText = ""
+        for lineIndex in range(0, int(len(commandText) / maxInputSize) + 1):
+          debug("Index: " + str(lineIndex))
+          displayText = displayText + commandText[(lineIndex -1 )* maxInputSize:lineIndex * maxInputSize] + "\n"
+        
+        displayText = displayText + commandText[lineIndex* maxInputSize:]
+        displayText = displayText.strip('\n')
+
+        
+
+        
+        
+        #find len to end of prompt from command
+        deadSpace = termSize[1] - promptIndex - len(displayText.split("\n")[-1]) - 1
+        #create spaces to dispaly for empty space to the end of the prompt
+        deadSpaceText = ""
+        for yoyoGEEEE in range(0, deadSpace):
+          deadSpaceText = deadSpaceText + " "
+          
+          
+          
+        #adjust inputline (if we have a long input line)
+        adjustedInputLine = inputline - len(displayText.split("\n")) + 1
+        
+        
+        ###write autocomplete options :D ###
+        debug(canComplete)
+        #find autocompleSize
+        if len(canComplete) > termSize[0]:
+          maxLevel = termSize[0] - 2
+        else: 
+          maxLevel = len(canComplete)
+          outputStart = termSize[0] - maxLevel - 1
+          #we canged the ouputStart reRender
+          updateDisplay(interfaceOnly=False)
+          
+        
+          
+        #clear old autocompletes
+        emptyLine = ""
+        for jojo in range(0, termSize[1]):
+          emptyLine = emptyLine + " "
+        for catfish in range(1, maxLevel +1):
+          stdscr.move(adjustedInputLine-catfish,0)
+          stdscr.addstr(emptyLine,curses.color_pair(completeColor))
+          
+        #write new stuff
+        level = 1
+        #maxLevel = maxLevel - 1
+        #maxLevel = 3
+        for autocomp in canComplete:
+          index = autocomp[0]
+          text = autocomp[1]
+          
+          #trim text if it is too big 
+          if len(text) > termSize[1]:
+            #cut down to term size
+            text = text[-termSize[1] + promptIndex:]
+            #add ... to start
+            text = "..." + text[3:]
+            
+          stdscr.move(adjustedInputLine-level,index)
+          stdscr.addstr(text,curses.color_pair(completeColor))
+          level = level + 1
+          if level > maxLevel:
+            break
+        
+        
+        
+        
+        
+        #write command to prompt
+        for line in displayText.split("\n"):
+          stdscr.move(adjustedInputLine, promptIndex)
+          stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
+          adjustedInputLine = adjustedInputLine + 1
+          
+        
+        #stdscr.move(inputline, promptIndex)
+        #stdscr.addstr(commandText.split("\n")[-1] + deadSpaceText,curses.color_pair(promptColor))
+        
+        
+        
+        #move prompt back to where it needs to be :)
+        stdscr.move(inputline, promptIndex + len(displayText.split("\n")[-1]) + inputOffset)
+        #debug("prompt: " + str(promptIndex + len(commandText.split("\n")[-1]) + inputOffset))
+        #debug(commandText.split('\n'))
+        stdscr.refresh()
+    #hanle ctrl+c
+    except KeyboardInterrupt:
+      debug("ctrlc")
+      c = 'CTRL_C'
+      forceWhileLoop = True
 
 
 
@@ -1465,7 +1492,8 @@ if __name__ == '__main__':
     
     
     
-    
+curses.endwin()
+sys.exit()
     
     
     
