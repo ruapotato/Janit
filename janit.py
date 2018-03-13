@@ -8,6 +8,7 @@ bashBuffSize = 400
 
 #debug settings
 debugging = False
+CriticalDebug = True
 
 #prompt settings
 promptTxt = "ॐ "
@@ -232,7 +233,7 @@ def getMimeType(fileName):
 def debug(error, Level=1):
   global debugging
   
-  if debugging:
+  if debugging or (Level > 1 and CriticalDebug):
     debugLog = open('./debug.txt', 'a+')
     debugLog.write(str(error) + "\n")
     debugLog.close()
@@ -639,7 +640,12 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
       if menuFilter[1] == "":
         menuSize = len(mainMenuCategories)
         for greenPotato in range(outputStart - menuSize , outputStart):
-          stdscr.move(greenPotato, 0)
+          #TODO fix this crash right...
+          try:
+            stdscr.move(greenPotato, 0)
+          except Exception:
+            debug("Critical Error debug info <greenPotato>: " + str(greenPotato), Level=2)
+            continue
           #draw base
           stdscr.addstr(menuBase,curses.color_pair(menuColor))
           #draw text
@@ -967,6 +973,7 @@ def main():
           c = ""
         elif(InputFocus == "janit"):
           InputFocus = "bash"
+          menuShowing = False
           #force update
           os.write(masters[outPutScreen], " \b".encode())
         continue
@@ -1015,7 +1022,6 @@ def main():
       ##############bash mode.. pipe shit to bash########################
       if InputFocus == "bash":
         #update cursor
-        
         char = ""
         if len(c) == 1:
           char = c
