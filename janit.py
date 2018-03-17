@@ -189,6 +189,7 @@ def bashScreenRef(stdscr):
         stdscr.move(screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x)
       except Exception:
         debug("Critical Error updating cursor.", Level=2)
+        debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)
     if tmpData != "":
       for line in tmpData:
         #add data to outputData for this screen
@@ -232,9 +233,13 @@ def getMimeType(fileName):
 
 def debug(error, Level=1):
   global debugging
+  global CriticalDebug
   
-  if debugging or (Level > 1 and CriticalDebug):
-    debugLog = open('./debug.txt', 'a+')
+  critBug = Level > 1
+  critBug = critBug and CriticalDebug
+  
+  if debugging or critBug:
+    debugLog = open('/tmp/janitDebug.txt', 'a+')
     debugLog.write(str(error) + "\n")
     debugLog.close()
 
@@ -892,7 +897,6 @@ def main():
   TryAutocomplete = False
   MENU_CAN_RUN = ""
   #TODO update maxInputSize on resize...
-  maxInputSize = 5
   maxInputSize = termSize[1] - 5
   inputline = termSize[0] - 1
   
@@ -902,7 +906,11 @@ def main():
   
   
   #setup init V-term
+  debug(str((termSize[1], termSize[0] - 2)))
   newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
+  #newScreen.set_margins(termSize[0] - 2, termSize[1])
+  newScreen.set_margins(termSize[0] - 2, termSize[1]/2)
+  #newScreen.alignment_display()
   #debug("80 : " + str(termSize[1]))
   
   screens.append(newScreen)
@@ -962,8 +970,33 @@ def main():
       else:
         forceWhileLoop = False
         
-      TryAutocomplete = False #only set to try when space is pressed
+      TryAutocomplete = False #only set to try when tab is pressed
 
+
+      #Resize!
+      if c == 'KEY_RESIZE':
+        termSize = stdscr.getmaxyx()
+        #TODO update maxInputSize on resize...
+        maxInputSize = termSize[1] - 5
+        inputline = termSize[0] - 1
+        outputStart = termSize[0] - 4
+        #loop all screen and resize:
+        for screenIndex in range(0, len(screens)):
+          screens[screenIndex].resize(termSize[0] - 2, termSize[1])
+          screens[screenIndex].set_margins(termSize[0] - 2, termSize[1])
+
+        stdscr.move(inputline, 0)
+        stdscr.addstr(promptTxt,curses.color_pair(promptColor))
+        #force a rerender
+        #TODO bash needs cleared and tabbed into to work after resize.
+        InputFocus = "janit"
+        forceWhileLoop = True
+        c = ""
+        continue
+      #setup outputSpace
+      
+      
+      
       #change input focus
       if c == 'KEY_BTAB':
         if InputFocus == "bash":
@@ -1063,12 +1096,12 @@ def main():
           #print(c,append=True)
         
       #################################time for janit#########################
-      if InputFocus == "janit":
+      if InputFocus == "janit" or forceWhileLoop:
         #run command on new line!! :)
-        if c == "\n":
+        if c == '\n':
           #add new line to ouput if no text was entered
           if commandText.strip() == "":
-            print(" ")
+            os.write(masters[outPutScreen], "\n".encode())
             continue
           
           #check if we should exit
