@@ -6,6 +6,14 @@ RUNNING = True
 releaseTheFish = False
 bashBuffSize = 400
 
+
+#Types atm:
+#menu: loads .desktop apps
+#serial: parse commands for serial switch interface
+role = ["menu", "serial"]
+initCMD = ""
+
+
 #debug settings
 debugging = False
 CriticalDebug = True
@@ -209,11 +217,6 @@ def bashScreenRef(stdscr):
         debug("Run full screen update")
         updateDisplay(std="out")
       
-    #append backwards list outputdata...
-
-    #apped and update output
-    #outputData.append(outputBit)
-    #updateDisplay(std="out")
 
 def bashRun(cmd):
   cmd = cmd + "\n"
@@ -309,13 +312,65 @@ def loadDesktopEntrys():
   debug(applicationByType)
   #debug(applicationCategories)
 
+def mkconfig():
+  configFolder = os.path.expanduser("~/.janit/")
+  
+  #make folder ~/.janit
+  if not os.path.isdir(configFolder):
+    os.makedirs(configFolder)
+  
+  #TODO chmod 600 this file (We don't want any user except current user to write to config) 
+  #write default config:
+  config = "initCMD=ls -al\nrole=menu\n"
+  with open(configFolder+"janit.cfg", "w+") as newConfigFile:
+    newConfigFile.write(config)
+    
+    
+  
 
+def loadUserConfig(Failed=False):
+  
+  #Shit we will load into 
+  global role
+  global initCMD
+  
+  
+  #get full path
+  configPath = os.path.expanduser("~/.janit/janit.cfg")
+  #check if we have a config file for this user
+  if os.path.exists(configPath):
+    configLines = open(configPath).readlines()
+    #load config
+    for configLine in configLines:
+      #load initCMD from config
+      if configLine.startswith("initCMD"):
+        initCMD = configLine.split("=")[-1].strip()
+        
+      #load role from config
+      elif configLine.startswith("role"):
+        role = configLine.split("=")[-1].strip()
+        
+        
+      debug(configLine)
+  else:
+    
+    #No config file... Let's make one
+    mkconfig()
+    #only try to make a config file one time.
+    if Failed:
+      print("Crit Error loading config")
+      debug("Crit Error loading config")
+      RUNNING = False
+      
+    loadUserConfig(Failed=True)
 def initCon():
   global initModules
 
   
   scriptPath = os.path.dirname(os.path.realpath(__file__))
   
+  
+  loadUserConfig()
   loadDesktopEntrys()
   #setup initModules
   for brainFolder in os.walk(scriptPath + "/brain/"):
@@ -934,6 +989,8 @@ def main():
   #set input focus (bash or janit) 
   InputFocus = "janit"
   
+  
+  #setup vars for main loop
   commandText = ""
   displayText = ""
   
@@ -951,8 +1008,9 @@ def main():
   bashThreads.append(threading.Thread(target=bashScreenRef, args=(stdscr,)))
   bashThreads[-1].start()
   
+  debug("INIT: " +initCMD)
   #test the bash shit..
-  bashRun("ll")
+  bashRun(initCMD)
   
   #done setting shit up. This is the main loop
   while RUNNING:
@@ -1043,7 +1101,9 @@ def main():
         bashThreads.append(threading.Thread(target=bashScreenRef, args=(stdscr,)))
         bashThreads[-1].start()
         
-
+        bashRun(initCMD)
+        
+        
       if switched:
         #force update
         os.write(masters[outPutScreen], " \b".encode())
@@ -1097,6 +1157,13 @@ def main():
         
       #################################time for janit#########################
       if InputFocus == "janit" or forceWhileLoop:
+        
+        #Catch/handle ctrl + ]
+        c_clean = str(c.encode("utf8"))[2:-1]
+        if c_clean == "\\x1d":
+          continue
+        
+        
         #run command on new line!! :)
         if c == '\n':
           #add new line to ouput if no text was entered
@@ -1111,7 +1178,14 @@ def main():
             for bash in masters:
               os.write(bash, "exit\n".encode())
 
-          
+          #check if we should parse serial command for the raspberry Pi
+          #also setup initCMD to ouput menu
+          #EX: initCMD=clear; echo -e 'Enter port#\nShift+Tab to switch between menu/console\nctrl + left/right to switch console session\n\n1: Switch1\n2: Switch2\n3: Switch3\n4: ...'
+
+          if role == "serial":
+            if commandText.isdigit():
+              bashCommand = "miniterm.py /dev/ttyUSB" + str(int(commandText) -1) + " 115200"
+              bashRun(bashCommand)
           
           #if we enter done... reset target shit
           if commandText == 'done':
