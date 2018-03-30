@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte
+import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl
 
 RUNNING = True
 
@@ -188,7 +188,10 @@ def bashScreenRef(stdscr):
       debug("end bash")
       exit()
     #debug("outputBit: " + str(outputBit))
+    
+    #feed vt100 into pyte
     streams[thisOutputScreen].feed(outputBit)
+    #read screen data
     tmpData = screens[thisOutputScreen].display
     
     #update cursor
@@ -1042,6 +1045,20 @@ def main():
         for screenIndex in range(0, len(screens)):
           screens[screenIndex].resize(termSize[0] - 2, termSize[1])
           screens[screenIndex].set_margins(termSize[0] - 2, termSize[1])
+          #build resize string
+        #resize ttys
+        vt100String = str.encode("\x1b[8;" + str(termSize[0] - 2) + ";" + str(termSize[1]) + "t")
+        #write resize to terms
+        #tput cols; tput lines
+        #I don't know if this helps at all....
+        for activeStream in streams:
+          activeStream.feed(vt100String)
+          
+        #send base resize CMD(bypassing the vt100String)
+        for stdInThing in masters:
+          winSize = struct.pack("HHHH", termSize[0] - 2, termSize[1], 0, 0)
+          fcntl.ioctl(stdInThing, termios.TIOCSWINSZ, winSize)
+          
 
         stdscr.move(inputline, 0)
         stdscr.addstr(promptTxt,curses.color_pair(promptColor))

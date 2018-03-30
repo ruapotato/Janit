@@ -1,1 +1,40 @@
 debug.txt moved to /tmp/janitDebug.txt
+blockSize (5, 2)
+move up
+blockSize (5, 2)
+move down
+blockSize (5, 2)
+move right (12, 74)
+blockSize (5, 2)
+move right (12, 74)
+blockSize (5, 2)
+move right (13, 74)
+blockSize (5, 2)
+move right (13, 74)
+blockSize (5, 2)
+move right (13, 74)
+blockSize (5, 2)
+move right (13, 74)
+blockSize (5, 2)
+blockSize (5, 2)
+move up
+blockSize (5, 2)
+move up
+blockSize (5, 2)
+move up
+blockSize (5, 2)
+move up
+blockSize (5, 2)
+move down
+blockSize (5, 2)
+move down
+blockSize (5, 2)
+move down
+blockSize (5, 2)
+move down
+blockSize (5, 2)
+move right (13, 74)
+blockSize (5, 2)
+move left (13, -1)
+(80, 22)
+blockSize (5, 2)
