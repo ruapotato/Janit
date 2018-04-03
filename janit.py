@@ -27,6 +27,8 @@ screens = []
 
 #var used for data display
 outputData = [[]]
+renderedData = [[]]
+
 outPutScreen = 0
 inputData = []
 
@@ -42,6 +44,7 @@ colors = {'red':1, 'green':2, 'yellow':3, 'blue':4, 'magenta':5, 'cyan':6, 'offW
 promptColor = colors['offWhite']
 completeColor = colors['magenta']
 outputColor = colors['black']
+errorColor = colors['red']
 menuColor = colors['blue']
 topColor = colors['offWhite']
 
@@ -192,7 +195,12 @@ def bashScreenRef(stdscr):
     #feed vt100 into pyte
     streams[thisOutputScreen].feed(outputBit)
     #read screen data
-    tmpData = screens[thisOutputScreen].display
+    tmpData = screens[thisOutputScreen].buffer
+    #for l in range(0, 24):
+      #for r in range(0,80):
+        #debug(str(l) + " " + str(r) + str(screens[thisOutputScreen].buffer[l][r]), Level=2)
+
+
     
     #update cursor
     if thisOutputScreen == outPutScreen and InputFocus == "bash":
@@ -202,6 +210,9 @@ def bashScreenRef(stdscr):
         debug("Critical Error updating cursor.", Level=2)
         debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)
     if tmpData != "":
+      outputData[thisOutputScreen] = tmpData
+      
+      """
       for line in tmpData:
         #add data to outputData for this screen
         outputData[thisOutputScreen].append(line)
@@ -213,7 +224,7 @@ def bashScreenRef(stdscr):
         outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
         #don't let it go too far over the limit
         #outputData[thisOutputScreen].pop()
-      
+      """
       #outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
       #only push update if this is the active screen.
       if outPutScreen == thisOutputScreen:
@@ -237,7 +248,7 @@ def getMimeType(fileName):
   else:
     return ""
 
-def debug(error, Level=1):
+def debug(error, newLine='\n', Level=1):
   global debugging
   global CriticalDebug
   
@@ -246,7 +257,7 @@ def debug(error, Level=1):
   
   if debugging or critBug:
     debugLog = open('/tmp/janitDebug.txt', 'a+')
-    debugLog.write(str(error) + "\n")
+    debugLog.write(str(error) + newLine)
     debugLog.close()
 
         
@@ -470,6 +481,8 @@ def findAlike(filePath, direction='next'):
   return filePath
 
 def print(text, std='out', append=False, screen='current'):
+  pass
+"""
   global outputData
   global outPutScreen
   global outputStart
@@ -491,7 +504,7 @@ def print(text, std='out', append=False, screen='current'):
       inputData[-1] = inputData[-1] + text
   debug("Run full screen update")
   updateDisplay(std=std)
-
+"""
   
 def drawMenuPart(leftSide, rightSide, leftSideLine=0):
   global outputStart
@@ -575,8 +588,10 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
 
 
 
+#setting interfaceOnly to true will only update the menu. Not the bash session.
 def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceOnly=False):
   global outputData
+  global renderedData
   global outPutScreen
   global outputStart
   global inputData
@@ -586,7 +601,6 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
   global MENU_CAN_RUN
   global screens
   
-  #don't let outputData get to big:
   
   debug("CALLED UPDATE")
 
@@ -610,17 +624,80 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
   
   
     #clear outputSpace
-    for outputLine in range(1, outputStart):
-      stdscr.move(outputLine, 0)
-      stdscr.addstr(emptyLine,curses.color_pair(outputColor))
+    #for outputLine in range(1, outputStart):
+      #stdscr.move(outputLine, 0)
+      #stdscr.addstr(emptyLine,curses.color_pair(outputColor))
       ##we might need to reset screen data too
     
     
     
   printing = True
   textIndex = -1
-  lineIndex = outputStart
-  inputDataMaxIndex = lineIndex - len(inputData)
+  #lineIndex = outputStart
+  screenOffset = outputStart
+  inputDataMaxIndex = outputStart - len(inputData)
+  
+  screenWeDisplayed = [[]]
+  #print bash stuff
+  #debug( str(len(outputData[outPutScreen][-1])), Level=2)
+  if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen]:
+    #oldData = readScreen()
+    #debug(oldData, Level=2)
+    for l in range(0, len(outputData[outPutScreen])):
+      screenWeDisplayed.append([])
+      r=0
+      for r in range(0,len(outputData[outPutScreen][l])):
+        #stdscr.move(l+1, r)
+        char = outputData[outPutScreen][l][r].data
+        bgColor = outputData[outPutScreen][l][r].bg ##TODO support this.. curses color_pairs kinda suck
+        fgColor = outputData[outPutScreen][l][r].fg
+        bold = outputData[outPutScreen][l][r].bold
+        
+        #build clean dispaly data
+        cleanDic = {}
+        cleanDic['char'] = char
+        cleanDic['bgColor'] = bgColor
+        cleanDic['fgColor'] = fgColor
+        cleanDic['bold'] = bold
+        
+        
+        screenWeDisplayed[l].append(cleanDic)
+        #list might be a diff size
+        try:
+          renderedChar = renderedData[outPutScreen][l][r]['char']
+          renderedBgColor = renderedData[outPutScreen][l][r]['bgColor']
+          renderedFgColor = renderedData[outPutScreen][l][r]['fgColor']
+          renderedBold = renderedData[outPutScreen][l][r]['bold']
+          
+          
+        except Exception:
+          renderedChar = ""
+        
+        #screenChar = stdscr.instr(1)
+        if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
+            
+          #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
+          continue
+        
+        if fgColor == 'default':
+          stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
+        elif fgColor in colors.keys():
+          charColor = colors[fgColor]
+          stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
+        else:
+          stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
+      #if just displayed last char
+      if r+1 < termSize[1]:
+        stdscr.addstr(l+1, r+1, "\n",curses.color_pair(outputColor))
+        #debug("Added newline", Level=2)
+      #else:
+        #debug("Long line?" + str(r+1) + ":" + str(termSize[1]), Level=2)
+    #rendering done... Update old data
+    
+    renderedData[outPutScreen] = screenWeDisplayed
+  
+  
+  """
   while printing and not interfaceOnly:
     #get line to print
     thisLine = outputData[outPutScreen] + inputData
@@ -653,6 +730,8 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
         stdscr.move(yx[0], yx[1])
       lineLines.pop(0)
     lineIndex = newLineIndex
+  """
+  
   
   #display top bar
   focusName = ""
@@ -937,6 +1016,7 @@ def main():
   global outputStart
   global outPutScreen #used to ctrl which screen is active
   global outputData #   only used to init new bash session
+  global renderedData #init as well...
   global slaves #bash std out err
   global masters #bash sessions input
   global autocomplete
@@ -1105,6 +1185,7 @@ def main():
       if len(outputData) <= outPutScreen:
         debug("NEW bash session")
         outputData.append([])
+        renderedData.append([])
         #kick off shell thread (the middle bash part)
         masterNew, slaveNew = pty.openpty()
         masters.append(masterNew)
