@@ -213,6 +213,7 @@ def bashScreenRef(stdscr):
       outputData[thisOutputScreen] = tmpData
       
       """
+      #I might reuse this code for history buffer. 
       for line in tmpData:
         #add data to outputData for this screen
         outputData[thisOutputScreen].append(line)
@@ -589,7 +590,7 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
 
 
 #setting interfaceOnly to true will only update the menu. Not the bash session.
-def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceOnly=False):
+def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=False, interfaceOnly=False):
   global outputData
   global renderedData
   global outPutScreen
@@ -615,6 +616,9 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
     inputData.pop(-1)
   
   
+  if rerender == True:
+    renderedData[outPutScreen] = []
+  
   
   if clear:
     #setup emptyLine
@@ -623,11 +627,11 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
       emptyLine = emptyLine + " "
   
   
-    #clear outputSpace
-    #for outputLine in range(1, outputStart):
-      #stdscr.move(outputLine, 0)
-      #stdscr.addstr(emptyLine,curses.color_pair(outputColor))
-      ##we might need to reset screen data too
+      #clear outputSpace
+      #for outputLine in range(1, outputStart):
+        #stdscr.move(outputLine, 0)
+        #stdscr.addstr(emptyLine,curses.color_pair(outputColor))
+
     
     
     
@@ -638,21 +642,37 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
   inputDataMaxIndex = outputStart - len(inputData)
   
   screenWeDisplayed = [[]]
+  useBlankSpace = False
+  lines = termSize[0] - 2
+  rows = termSize[1]
   #print bash stuff
   #debug( str(len(outputData[outPutScreen][-1])), Level=2)
   if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen]:
     #oldData = readScreen()
     #debug(oldData, Level=2)
-    for l in range(0, len(outputData[outPutScreen])):
+    for l in range(0, lines):
       screenWeDisplayed.append([])
+      useBlankSpace = False
+      #if screenSize passes buffer size
+      if l > len(outputData[outPutScreen]):
+        useBlankSpace = True
       r=0
-      for r in range(0,len(outputData[outPutScreen][l])):
+      for r in range(0,rows):
+        if r > len(outputData[outPutScreen][l]):
+          useBlankSpace = True
         #stdscr.move(l+1, r)
-        char = outputData[outPutScreen][l][r].data
-        bgColor = outputData[outPutScreen][l][r].bg ##TODO support this.. curses color_pairs kinda suck
-        fgColor = outputData[outPutScreen][l][r].fg
-        bold = outputData[outPutScreen][l][r].bold
         
+        if not useBlankSpace:
+          char = outputData[outPutScreen][l][r].data
+          bgColor = outputData[outPutScreen][l][r].bg ##TODO support this.. curses color_pairs kinda suck
+          fgColor = outputData[outPutScreen][l][r].fg
+          bold = outputData[outPutScreen][l][r].bold
+        else:
+          char = " "
+          bgColor = "default" ##TODO support this.. curses color_pairs kinda suck
+          fgColor = "default"
+          bold = False
+          
         #build clean dispaly data
         cleanDic = {}
         cleanDic['char'] = char
@@ -673,64 +693,27 @@ def updateDisplay(pop=False, clear=True, std='out', toggleMenu=False, interfaceO
         except Exception:
           renderedChar = ""
         
-        #screenChar = stdscr.instr(1)
+        #Skip if drawn before
         if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
             
           #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
           continue
+        try:
+          if fgColor == 'default':
+            stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
+          elif fgColor in colors.keys():
+            charColor = colors[fgColor]
+            stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
+          else:
+            stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
+        except Exception:
+          debug("Critical Error trying to draw screen", Level=2)
+          renderedData[outPutScreen] = []
+          
         
-        if fgColor == 'default':
-          stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
-        elif fgColor in colors.keys():
-          charColor = colors[fgColor]
-          stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
-        else:
-          stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
-      #if just displayed last char
-      if r+1 < termSize[1]:
-        stdscr.addstr(l+1, r+1, "\n",curses.color_pair(outputColor))
-        #debug("Added newline", Level=2)
-      #else:
-        #debug("Long line?" + str(r+1) + ":" + str(termSize[1]), Level=2)
-    #rendering done... Update old data
-    
+    #save updated display
     renderedData[outPutScreen] = screenWeDisplayed
   
-  
-  """
-  while printing and not interfaceOnly:
-    #get line to print
-    thisLine = outputData[outPutScreen] + inputData
-    if len(thisLine) > abs(textIndex):
-      thisLine = thisLine[textIndex]
-      #debug(thisLine)
-      textIndex = textIndex -1
-    else:
-      printing = False
-      break
-
-    #split up line to fit 
-    lineLines = []
-    while thisLine:
-      lineLines.append(thisLine[:termSize[1]])
-      thisLine = thisLine[termSize[1]:]
-    
-    #we now have a line splitup to fit in the term
-    newLineIndex = lineIndex - len(lineLines)
-
-    for printIndex in range(lineIndex - len(lineLines), lineIndex):
-      if printIndex < 1:
-        continue
-      #write new stuff and move back to wherever we were before.
-      ###orgText = stdscr.instr(fishyx[0], fishyx[1], 3)
-      screenText = stdscr.instr(printIndex, 0, len(lineLines[0]))
-      #don't write shit if this is the same:
-      if screenText != lineLines[0]:
-        stdscr.addstr(printIndex, 0, lineLines[0],curses.color_pair(outputColor))
-        stdscr.move(yx[0], yx[1])
-      lineLines.pop(0)
-    lineIndex = newLineIndex
-  """
   
   
   #display top bar
@@ -984,7 +967,7 @@ def understand(someCMD):
       objectOfAttention.append(['IP', someCMD])      
     #we set a new target or we did not.. we don't want to continue.
     debug(objectOfAttention)
-    updateDisplay(interfaceOnly=True)
+    updateDisplay(interfaceOnly=True,  rerender = True)
     return
 
   #run command from imported file
@@ -1139,11 +1122,12 @@ def main():
           winSize = struct.pack("HHHH", termSize[0] - 2, termSize[1], 0, 0)
           fcntl.ioctl(stdInThing, termios.TIOCSWINSZ, winSize)
           
-
+        updateDisplay(rerender=True)
         stdscr.move(inputline, 0)
         stdscr.addstr(promptTxt,curses.color_pair(promptColor))
         #force a rerender
         #TODO bash needs cleared and tabbed into to work after resize.
+        
         InputFocus = "janit"
         forceWhileLoop = True
         c = ""
@@ -1205,7 +1189,7 @@ def main():
       if switched:
         #force update
         os.write(masters[outPutScreen], " \b".encode())
-        updateDisplay()
+        updateDisplay(rerender = True)
 
       debug("screen: " + str(outPutScreen))
           
@@ -1247,11 +1231,7 @@ def main():
         os.write(masters[outPutScreen], c.encode())
         
 
-        #screens[outPutScreen].cursor.y
-        
-        #TODO handle backspace
-        #if c not in ['\n', '\r', 'KEY_BACKSPACE']:
-          #print(c,append=True)
+
         
       #################################time for janit#########################
       if InputFocus == "janit" or forceWhileLoop:
@@ -1289,7 +1269,7 @@ def main():
           if commandText == 'done':
             objectOfAttention = []
             menuFilter = menuFilter = ["Applications", ""]
-            updateDisplay(interfaceOnly=True)
+            updateDisplay(rerender = True, interfaceOnly=True)
           
           if commandText == 'next' or commandText == 'previous' or commandText == 'back':
             
@@ -1315,7 +1295,7 @@ def main():
                 
             #reset stuff and fouce update
             commandText = ""
-            updateDisplay(interfaceOnly=True)
+            updateDisplay(interfaceOnly=True, rerender = True)
             c = ""
             forceWhileLoop = True
             continue
@@ -1349,7 +1329,7 @@ def main():
         #catch tab (for autocompleteInfo)
         if c == "\t":
           if commandText == "":
-            updateDisplay(toggleMenu=True, interfaceOnly=True)
+            updateDisplay(toggleMenu=True, interfaceOnly=True, rerender = True)
             debug('menu toggled')
           TryAutocomplete = True
           c = ''
@@ -1477,18 +1457,7 @@ def main():
               canComplete.append([promptIndex + len(commandText + " "), possibility])
         debug(canComplete)
         
-        """
-        #do autocomplete
-        if len(canComplete) == 1 and TryAutocomplete:
-          text = canComplete[0][1]
-          text = text.split(commandText.split("\n")[-1])[-1]
-          debug("trying autocomplete")
-          if inputOffset == 0:
-            commandText = commandText.split(lastWord)[0] + text
-          else:
-            if c != "":
-              commandText = commandText[:inputOffset] + text + commandText[inputOffset:]
-        """
+
         
         ##READ canComplete and append to command Text
         #try a part autoComplete
@@ -1555,21 +1524,21 @@ def main():
           debug("Found menu categorie")
           menuFilter = ["Applications", commandText.split(" ")[0].strip()]
           menuShowing = True
-          updateDisplay(interfaceOnly=True)
+          updateDisplay(interfaceOnly=True, rerender = True)
         #show menu for found command
         elif foundCommands:
           menuFilter = ["Applications", foundCommands]
           menuShowing = True
           MENU_CAN_RUN = desktopApplications[foundCommands]['Exec']
           debug("Found menu Command: " + MENU_CAN_RUN)
-          updateDisplay(interfaceOnly=True)
+          updateDisplay(interfaceOnly=True, rerender = True)
         #show apps menu
         elif menuShowing and menuFilter[0] == 'Applications':
           menuFilter = ["Applications", ""]
-          updateDisplay(interfaceOnly=True)
+          updateDisplay(interfaceOnly=True, rerender = True)
         #hell if I know
         elif menuShowing and menuFilter[0] == 'Type':
-          updateDisplay(interfaceOnly=True)
+          updateDisplay(interfaceOnly=True, rerender = True)
           
         
 
@@ -1616,7 +1585,7 @@ def main():
           maxLevel = len(canComplete)
           outputStart = termSize[0] - maxLevel - 1
           #we canged the ouputStart reRender
-          updateDisplay(interfaceOnly=False)
+          updateDisplay(interfaceOnly=False, rerender = True)
           
         
           
