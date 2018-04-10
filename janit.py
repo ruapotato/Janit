@@ -282,7 +282,14 @@ def loadDesktopEntrys():
       continue
     fh = open(fullPath)
     tmpEntry = {}
-    for line in fh.readlines():
+    
+    #read lines from file into tmpEntry
+    desktopFileList = fh.readlines()
+    for line in desktopFileList:
+      #TODO add support for multi entry .desktop files
+      if line.startswith("[") and line != desktopFileList[0]:
+        debug("Failed to load: " + line)
+        break #before we overwrite the right values ;)
       #skip bad lines/first line
       if "=" in line:
         tmpEntry[line.split('=')[0]] = " ".join(line.split('=')[1:]).strip()
@@ -1014,6 +1021,7 @@ def main():
   global InputFocus
   global RUNNING
   
+  
   termSize = stdscr.getmaxyx()
   TryAutocomplete = False
   MENU_CAN_RUN = ""
@@ -1122,8 +1130,16 @@ def main():
           winSize = struct.pack("HHHH", termSize[0] - 2, termSize[1], 0, 0)
           fcntl.ioctl(stdInThing, termios.TIOCSWINSZ, winSize)
           
+        #check if resize has stopped
+        try:
+          stdscr.move(inputline, 0)
+        except Exception:
+          #term resized too fast, try again
+          c = 'KEY_RESIZE'
+          forceWhileLoop = True
+          continue
+        
         updateDisplay(rerender=True)
-        stdscr.move(inputline, 0)
         stdscr.addstr(promptTxt,curses.color_pair(promptColor))
         #force a rerender
         #TODO bash needs cleared and tabbed into to work after resize.
@@ -1137,17 +1153,17 @@ def main():
       
       
       #change input focus
-      if c == 'KEY_BTAB':
-        if InputFocus == "bash":
-          InputFocus = "janit"
-          #force janit to update
-          forceWhileLoop = True
-          c = ""
-        elif(InputFocus == "janit"):
-          InputFocus = "bash"
-          menuShowing = False
-          #force update
-          os.write(masters[outPutScreen], " \b".encode())
+      if c == 'kDN5':
+        InputFocus = "janit"
+        #force janit to update
+        forceWhileLoop = True
+        c = ""
+        continue
+      elif c == 'kUP5':
+        InputFocus = "bash"
+        menuShowing = False
+        #force bash up refresh
+        os.write(masters[outPutScreen], " \b".encode())
         continue
 
       #kRIT5 = ctrl + right
@@ -1202,6 +1218,16 @@ def main():
           char = c
         elif c == 'KEY_BACKSPACE':
           c = '\b'
+        #Delete key
+        elif c == 'KEY_DC':
+          for i in '\x1b[3~':
+            os.write(masters[outPutScreen], i.encode())
+          c =""
+        #Shift + tab
+        elif c == 'KEY_BTAB':
+          for i in '\x1b[Z':
+            os.write(masters[outPutScreen], i.encode())
+          c =""
         elif c == 'KEY_TAB':
           c = '\t'
         elif c == "KEY_DOWN":
@@ -1246,6 +1272,8 @@ def main():
         if c == '\n':
           #add new line to ouput if no text was entered
           if commandText.strip() == "":
+            InputFocus = "bash"
+            os.write(slaves[outPutScreen], "\nCtrl + ↓\n to swich back to menu".encode())
             os.write(masters[outPutScreen], "\n".encode())
             continue
           
@@ -1370,7 +1398,13 @@ def main():
         #find index to write this to the screen:
         promptIndex = len(promptTxt)
 
-        #add command to commandText 
+
+        #check if char in not a single char
+        if len(c) > 1:
+          debug("Warning: Unhandled curses string: '" + c + "'")
+          c = ""
+        
+        #add char to commandText 
         if inputOffset == 0:
           commandText = commandText + c
         else:
@@ -1621,12 +1655,15 @@ def main():
         
         
         
-        
         #write command to prompt
         for line in displayText.split("\n"):
-          stdscr.move(adjustedInputLine, promptIndex)
-          stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
-          adjustedInputLine = adjustedInputLine + 1
+          try:
+            stdscr.move(adjustedInputLine, promptIndex)
+            stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
+            adjustedInputLine = adjustedInputLine + 1
+          except Exception as e:
+            #something went wrong drawing
+            continue
           
         
         #stdscr.move(inputline, promptIndex)
@@ -1635,7 +1672,11 @@ def main():
         
         
         #move prompt back to where it needs to be :)
-        stdscr.move(inputline, promptIndex + len(displayText.split("\n")[-1]) + inputOffset)
+        try:
+          stdscr.move(inputline, promptIndex + len(displayText.split("\n")[-1]) + inputOffset)
+        except Exception as e:
+          #something went wrong drawing
+          continue
         #debug("prompt: " + str(promptIndex + len(commandText.split("\n")[-1]) + inputOffset))
         #debug(commandText.split('\n'))
         stdscr.refresh()
@@ -1645,7 +1686,12 @@ def main():
       c = 'CTRL_C'
       forceWhileLoop = True
 
-
+  #MAIN LOOP OVER
+  #cleanly exit
+  for bash in masters:
+    #TODO, encode <ctrl-a>#<end>\nexit
+    #for better bash exit
+    os.write(bash, "exit\n".encode())
 
 
     
