@@ -36,17 +36,14 @@ menuAutoComp = []
 
 #prompt/color settings
 #
-# 0:white or black(default term color), 1:red, 2:green, 3:yellow, 4:blue, 5:magenta, 6:cyan, and 7:offWhite
+# 0:white or black(default term color), 1:red, 2:green, 3:yellow, 4:blue, 5:magenta, 6:cyan, and 7:white
 # black is white... I don't care why.
 
 
-colors = {'red':1, 'green':2, 'yellow':3, 'blue':4, 'magenta':5, 'cyan':6, 'offWhite':7, 'black':0}
-promptColor = colors['offWhite']
-completeColor = colors['magenta']
-outputColor = colors['black']
-errorColor = colors['red']
-menuColor = colors['blue']
-topColor = colors['offWhite']
+colors = {'red':1, 'green':2, 'yellow':3, 'blue':4, 'magenta':5, 'cyan':6, 'white':7, 'default':0}
+
+colorMap = []
+
 
 #bash settings
 runDir = "/tmp/"
@@ -387,10 +384,17 @@ def loadUserConfig(Failed=False):
     loadUserConfig(Failed=True)
 def initCon():
   global initModules
-
   
+  global colorMap 
+  global promptColor
+  global completeColor
+  global outputColor
+  global errorColor 
+  global menuColor
+  global topColor
+  global scriptPath
   scriptPath = os.path.dirname(os.path.realpath(__file__))
-  
+
   
   loadUserConfig()
   loadDesktopEntrys()
@@ -426,13 +430,34 @@ def initCon():
   #setup COLOR
   curses.start_color()
   curses.use_default_colors()
+  
+  colorIndex = 0
   #black text
   for i in range(0, curses.COLORS):
+    colorMap.append([])
+    for i_again in range(0, curses.COLORS):
+      colorMap[-1].append([])
+      if i == 7:
+        curses.init_pair(colorIndex, i_again, -1)
+      else:
+        curses.init_pair(colorIndex, i_again, i)
+      #keep track of what the colorIndex is for this color
+      colorMap[-1][-1] = colorIndex
+      colorIndex = colorIndex + 1
+      
+  promptColor = colorMap[colors['default']][colors['white']]
+  completeColor = colorMap[colors['magenta']][colors['white']]
+  outputColor = colorMap[colors['white']][colors['default']]
+  errorColor = colorMap[colors['white']][colors['red']]
+  menuColor = colorMap[colors['blue']][colors['white']]
+  topColor = colorMap[colors['default']][colors['white']]
+  
+
     #if color is light we want black text
-    if i in [7,6,3]:
-      curses.init_pair(i, curses.COLOR_BLACK, i);
-    else:
-      curses.init_pair(i, curses.COLOR_WHITE, i);
+    #if i in [7,6,3]:
+      #curses.init_pair(i, curses.COLOR_BLACK, i);
+    #else:
+      #curses.init_pair(i, curses.COLOR_WHITE, i);
     #curses.init_pair(i, i, -1); #with default backgound
 
 
@@ -705,17 +730,30 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
             
           #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
           continue
-        try:
-          if fgColor == 'default':
-            stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
-          elif fgColor in colors.keys():
-            charColor = colors[fgColor]
-            stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
-          else:
-            stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
-        except Exception:
-          debug("Critical Error trying to draw screen", Level=2)
-          renderedData[outPutScreen] = []
+
+        #if fgColor == 'default':
+          #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
+          #fgColor = 'black'
+        if fgColor not in colors.keys():
+          fgColor = 'default'
+        if bgColor not in colors.keys():
+          bgColor = 'default'
+        if bgColor == 'default':
+          bgColor = 'white'
+
+        #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
+        #charColor = colorMap[0][4]
+        charColor = colorMap[colors[bgColor]][colors[fgColor]]
+        #charColor = 1
+        #if charColor != 0:
+          #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
+        stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
+        #else:
+          #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
+          #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
+        #except Exception:
+          #debug("Fucked up code" , Level=2)
+          #renderedData[outPutScreen] = []
           
         
     #save updated display
