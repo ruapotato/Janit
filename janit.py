@@ -1,6 +1,8 @@
 #!/usr/bin/python3
-import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl
+import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib
 
+
+###################Setup Global Vars#######################
 RUNNING = True
 
 releaseTheFish = False
@@ -52,7 +54,7 @@ masters = [master]
 slaves = [slave]
 
 #modules for command 0_o
-initModules = {}
+initModules = []
 
 desktopApplications = {}
 applicationCategories = {}
@@ -64,6 +66,9 @@ mainMenuCategories = [{'Utility': ['Accessibility', 'System']}, {'Development': 
 
 #(just a list of the keys from mainMenuCategories) more readable... :/
 mainMenuCategoriesNameArr = []
+
+
+
 for categorie in mainMenuCategories:
   mainMenuCategoriesNameArr.append(list(categorie.keys())[0])
 
@@ -83,7 +88,7 @@ for tmp in mainMenuCategories:
 autocompleteInfo = []
 
 #this will hold autocomplete atm suggestions
-autocomplete = ['testing', 'fishSticks', "time"]
+autocomplete = []
   
 
 
@@ -92,8 +97,23 @@ objectOfAttention = []
 
 
 
+#other global things...
+scriptPath = os.path.dirname(os.path.realpath(__file__))
 
 
+
+
+
+
+
+
+
+
+
+
+
+#####################Define function used by console##############################
+####################Starting with the most important##############################
 def longLiveTheFish(stdscr):
   #TODO have fish exit screen clean, wait and re-enter.
   #TODO start fish in randint place
@@ -382,6 +402,8 @@ def loadUserConfig(Failed=False):
       RUNNING = False
       
     loadUserConfig(Failed=True)
+    
+    
 def initCon():
   global initModules
   
@@ -393,39 +415,13 @@ def initCon():
   global menuColor
   global topColor
   global scriptPath
-  scriptPath = os.path.dirname(os.path.realpath(__file__))
 
-  
-  loadUserConfig()
-  loadDesktopEntrys()
-  #setup initModules
-  for brainFolder in os.walk(scriptPath + "/brain/"):
-    #filter shit
-    if brainFolder[0] == scriptPath + "/brain/" or brainFolder[0].endswith("/__pycache__"):
-      continue
-    
-    #TODO this makes my eyes bleed... fix it
-    #lol... builds somthing like: {'files': ['rename', 'tell'], 'always': ['switch']} by reading ./brain/*
-    initModules[brainFolder[0].split("/")[-1]] =[i.split('/')[-1].split('.py')[0] for i in brainFolder[-1]]
-    #debug(initModules) 
-  
-  for modType in list(initModules.keys()):
-    sys.path.insert(0, scriptPath + '/brain/' + modType + "/")
-    for mod in initModules[modType]:
-      importString = "import " + mod
-      globalString = "global " + mod
-      
-      setupString = globalString + "\n" + importString
-      #TODO
-      #add try catch.. or find better way of importing
-      #your mom shouldn't use exec :P
-      exec(setupString)
-      
       #getAutoComplete
-      autocompleteString = "autocompleteInfo.append(" + mod + ".autoComp)"
-      debug(autocompleteString)
+      #autocompleteString = "autocompleteInfo.append(" + mod + ".autoComp)"
       
-      exec(autocompleteString)
+      #debug(autocompleteString)
+      
+      #exec(autocompleteString)
       
   #setup COLOR
   curses.start_color()
@@ -987,7 +983,10 @@ def findFiles(path):
 
   return options
   
-  
+#read all runread ouput
+def readOut():
+  pass #TODO
+
 
 def understand(someCMD):
   global objectOfAttention
@@ -1006,7 +1005,7 @@ def understand(someCMD):
         menuFilter[1] = tmpType
         #it's a file but what kind? TODO
       if os.path.isdir(someCMD):
-        objectOfAttention.append(['DIR', comeCMD])
+        objectOfAttention.append(['DIR', someCMD])
     #IPV4
     if re.match("^(\d{0,3})\.(\d{0,3})\.(\d{0,3})\.(\d{0,3})$", someCMD):
       objectOfAttention.append(['IP', someCMD])      
@@ -1016,6 +1015,7 @@ def understand(someCMD):
     return
 
   #run command from imported file
+  """
   splitCMD = someCMD.split(" ")
   functionName = splitCMD[0]
   args = splitCMD[1:]
@@ -1029,6 +1029,7 @@ def understand(someCMD):
   #print(bashCode)
   bashRun(bashCode)
   debug("BASHCODE: " + str(bashCode))
+  
   return
 
   #deprecated
@@ -1036,7 +1037,7 @@ def understand(someCMD):
     exec(someCMD)
   except BaseException as e:
     debug(str(e))
-
+  """
 
 
 def main():
@@ -1058,7 +1059,7 @@ def main():
   global streams
   global InputFocus
   global RUNNING
-  
+  global importedCMD
   
   termSize = stdscr.getmaxyx()
   TryAutocomplete = False
@@ -1315,6 +1316,17 @@ def main():
             os.write(masters[outPutScreen], "\n".encode())
             continue
           
+          
+          if commandText.split(" ")[0] in importedCMD:
+            importedDef = commandText.split(" ")[0]
+            for bashOut in globals()[importedDef]():
+              #pipe bash commands to active bash session
+              bashOut = bashOut + '\n'
+              os.write(masters[outPutScreen], bashOut.encode())
+              debug("WOOOOWW" + str(bashOut), Level=2)
+            #exec(commandText.split(" ")[0] + "()")
+            
+            
           #check if we should exit
           if commandText == "exit":
             #this will let the threads kill themselfs. 
@@ -1515,6 +1527,9 @@ def main():
         #add categories/Desktop Entrys to auto complete
         autocomplete = autocomplete + mainMenuCatList
         autocomplete = autocomplete + list(desktopApplications.keys())
+        
+        #add importedCMD to auto complete
+        autocomplete = autocomplete + importedCMD
         
         #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
         for possibility in autocomplete:
@@ -1732,26 +1747,75 @@ def main():
     os.write(bash, "exit\n".encode())
 
 
-    
+def getImportedCMDs():
+  #18451541 thanks
+  l = []
+  for key, value in globals().items():
+    if callable(value) and not value.__module__ == __name__:
+      l.append(key)
+  return l
+
+#################Done Defining################
+#################Start console################
 
 
-if __name__ == '__main__':
-  global stdscr
-  stdscr = curses.initscr()
-  stdscr.keypad(1)
+
+loadUserConfig()
+loadDesktopEntrys()
+#setup initModules
+for fileWithCMDs in os.listdir(scriptPath + "/plugins/"):
   
-  #setupCommands
-  initCon()
+  #filter stuff
+  if "__pycache__" in fileWithCMDs:
+    continue
+  #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
+  initModules.append(fileWithCMDs.split('.py')[0])
+  debug(fileWithCMDs, Level=2)
+  #debug("audo comp:", Level=2)
+  #debug(initModules, Level=2) 
   
-  #don't exit nice :)
+
+sys.path.insert(0, scriptPath + '/plugins/')
+for mod in initModules:
+  tmp = __import__(mod, globals=globals(), locals=locals())
+  
+  #locals()['my_module'] = __import__(mod)
+  #tmp = importlib.import_module(mod)
+  #cmd = getattr(tmp, "test")
+
+  #for out in cmd():
+    #debug("info: " + str(dir(tmp)), Level=2)
+    #debug("info: " + str(out), Level=2)
+
+  #globals().update(module.__dict__)
+  #imported_module = __import__(mod + ".py")
+  importString = "from " + mod + " import *"
+  
+  setupString =  importString
+  #TODO
+  #add try catch.. or find better way of importing
+  #your mom shouldn't use exec :P
+  exec(setupString)
+  #for cmdOuput in test():
+    #debug(cmdOuput, Level=2)
+
+importedCMD = getImportedCMDs()
+stdscr = curses.initscr()
+stdscr.keypad(1)
+
+
+initCon()
+
+#don't exit nice :)
+main()
+
+#try to exit clean
+try:
   main()
-  
-  try:
-    main()
-  except BaseException as e:
-    debug(repr(e))
-    curses.endwin()
-  #curses.wrapper(main)
+except BaseException as e:
+  debug(repr(e))
+  curses.endwin()
+#curses.wrapper(main)
     
     
     
