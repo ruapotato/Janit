@@ -209,11 +209,14 @@ def bashRun(cmd):
 
 #run command in a thread
 def runInThread(function, args):
-  for bashOut in globals()[function](args):
-    #pipe bash commands to active bash session
-    bashOut = bashOut + '\n'
-    os.write(masters[outPutScreen], bashOut.encode())
-    debug("Piping: " + str(bashOut))
+  try:
+    for bashOut in globals()[function](args):
+      #pipe bash commands to active bash session
+      bashOut = bashOut + '\n'
+      os.write(masters[outPutScreen], bashOut.encode())
+      debug("Piping: " + str(bashOut))
+  except Exception as e:
+    debug("Error running: " + function + "(" + str(args) + ") " + str(repr(e)), Level=2)
 
   
 def getMimeType(fileName):
@@ -1472,6 +1475,29 @@ def main():
               break
           
         debug("lastWord: " + lastWord)
+        
+        #call external autocomplete
+        tmpCMD = commandText.split(" ")[0].strip()
+        tmpArgs = " ".join(commandText.split(" ")[1:])
+        #debug(str(tmpArgs), Level=2)
+        
+        if len(commandText.split(" ")) > 1 and tmpCMD in importedCMD:
+          #check if we have a tab function
+          mightHave = "tab_" + tmpCMD
+          if mightHave in importedCMD:
+            ###Add try
+            try:
+              tabData = globals()[mightHave](tmpArgs)
+            except Exception as e:
+              debug("Error running: " + mightHave + "(" + str(tmpArgs) + ") " + str(repr(e)), Level=2)
+              tabData = ""
+
+            debug("README: " + str(tabData), Level=2)
+            if isinstance(tabData, str):
+              autocomplete = autocomplete + [tabData]
+            elif isinstance(tabData, list):
+              autocomplete = autocomplete + tabData
+        ####################Setup what we can autoComp######################
         autocomplete = autocomplete + menuAutoComp 
         
         #add categories/Desktop Entrys to auto complete
