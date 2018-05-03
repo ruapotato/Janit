@@ -1,17 +1,13 @@
 #!/usr/bin/python3
 import time
 
-def test(*args):
-  if len(args) == 1 and args[0] != "":
-    pass
-  #clear output 
-  #readOut()
-  #debug("???", Level=2)
+def test(args):
+
+
   yield 'clear'
-  yield 'echo "fish"'
+  yield 'echo "' + str(args) + '"'
   time.sleep(1)
-  yield 'clear'
-  yield 'echo hi'
+  
   #lsOutput = readOut()
   
 def _thing():

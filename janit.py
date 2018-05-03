@@ -5,7 +5,6 @@ import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, term
 ###################Setup Global Vars#######################
 RUNNING = True
 
-releaseTheFish = False
 bashBuffSize = 400
 
 
@@ -15,6 +14,7 @@ bashBuffSize = 400
 role = ["menu", "serial"]
 initCMD = ""
 
+importedCMD = []
 
 #debug settings
 debugging = False
@@ -113,57 +113,6 @@ scriptPath = os.path.dirname(os.path.realpath(__file__))
 
 
 #####################Define function used by console##############################
-####################Starting with the most important##############################
-def longLiveTheFish(stdscr):
-  #TODO have fish exit screen clean, wait and re-enter.
-  #TODO start fish in randint place
-  termSize = stdscr.getmaxyx()
-  fishyx = [int(termSize[0]/2),0]
-  oldFishyx = fishyx
-  fishText = "><>"
-  orgText = ""
-  fishRest = False
-  
-  while RUNNING:
-    yx = stdscr.getyx()
-    
-    if orgText != "":
-      
-      #debug("Moving to: " + str(oldFishyx))
-      stdscr.move(oldFishyx[0], oldFishyx[1])
-      stdscr.addstr(orgText)
-      #debug("added: " + str(orgText))
-
-    orgText = stdscr.instr(fishyx[0], fishyx[1], 3)
-    #debug(orgText)
-    #debug(fishyx)
-    
-          
-    stdscr.move(fishyx[0], fishyx[1])
-    stdscr.addstr(fishText)
-    
-    oldFishyx = [fishyx[0], fishyx[1]] #Why The Fuck can't I put: oldFishyx = fishyx ???
-    ###move fish
-    direction = random.randint(1,3)
-    if direction == 2 and fishyx[0] < termSize[0] -5:
-      fishyx[0] = fishyx[0] + 1 
-    if direction == 3 and fishyx[0] > 2:
-      fishyx[0] = fishyx[0] - 1
-    #move forward
-    if fishyx[1] < termSize[1] - 2:
-      fishyx[1] = fishyx[1] + 1
-    #fish at end of screen.. sleep and reset.
-    else:
-      #time.sleep(2)
-      fishyx = [int(termSize[0]/2),0]
-    #update screen
-    #debug(yx)
-    stdscr.move(yx[0], yx[1])
-    stdscr.refresh()
-    #sleep
-    time.sleep(.5)
-
-
 
 
 
@@ -256,6 +205,15 @@ def bashRun(cmd):
   #for byte in cmd + "\n":
     #os.write(master, bytes(byte, 'utf-8'))
 
+
+
+#run command in a thread
+def runInThread(function, args):
+  for bashOut in globals()[function](args):
+    #pipe bash commands to active bash session
+    bashOut = bashOut + '\n'
+    os.write(masters[outPutScreen], bashOut.encode())
+    debug("Piping: " + str(bashOut))
 
   
 def getMimeType(fileName):
@@ -1051,7 +1009,6 @@ def main():
   global autocomplete
   global menuShowing
   global menuFilter
-  global releaseTheFish
   global objectOfAttention
   global menuAutoComp
   global MENU_CAN_RUN
@@ -1307,7 +1264,7 @@ def main():
           continue
         
         
-        #run command on new line!! :)
+        ##########################run command!! :) #############################
         if c == '\n':
           #add new line to ouput if no text was entered
           if commandText.strip() == "":
@@ -1319,13 +1276,19 @@ def main():
           
           if commandText.split(" ")[0] in importedCMD:
             importedDef = commandText.split(" ")[0]
-            for bashOut in globals()[importedDef]():
+            argz = commandText.split(" ")[1:]
+            debug("cmdDef: " + importedDef)
+            debug("argz: " +str(argz))
+            threading.Thread(target=runInThread, args=(importedDef,argz,)).start()
+            
+            """
+            for bashOut in globals()[importedDef](argz):
               #pipe bash commands to active bash session
               bashOut = bashOut + '\n'
               os.write(masters[outPutScreen], bashOut.encode())
               debug("WOOOOWW" + str(bashOut), Level=2)
             #exec(commandText.split(" ")[0] + "()")
-            
+            """
             
           #check if we should exit
           if commandText == "exit":
@@ -1469,21 +1432,8 @@ def main():
           commandText = os.getcwd() + "/"
           
 
-        ###Is the fish FREE???
-        if commandText == "freethefish":
-          #move prompt back to where it needs to be :)
-          stdscr.move(inputline, 0)
-          stdscr.addstr(promptTxt,curses.color_pair(promptColor))
-          stdscr.refresh()
-          commandText = ""
-          releaseTheFish = True
-        
-        if releaseTheFish:
-          releaseTheFish = False
-          #kick off shell thread (the top blue part)
-          Wanda = threading.Thread(target=longLiveTheFish, args=(stdscr,))
-          Wanda.start()
-        
+
+
         #command text is half setup... 
         
         #find what to autocomplete
@@ -1646,9 +1596,7 @@ def main():
         displayText = displayText + commandText[lineIndex* maxInputSize:]
         displayText = displayText.strip('\n')
 
-        
 
-        
         
         #find len to end of prompt from command
         deadSpace = termSize[1] - promptIndex - len(displayText.split("\n")[-1]) - 1
@@ -1747,13 +1695,7 @@ def main():
     os.write(bash, "exit\n".encode())
 
 
-def getImportedCMDs():
-  #18451541 thanks
-  l = []
-  for key, value in globals().items():
-    if callable(value) and not value.__module__ == __name__:
-      l.append(key)
-  return l
+
 
 #################Done Defining################
 #################Start console################
@@ -1770,36 +1712,26 @@ for fileWithCMDs in os.listdir(scriptPath + "/plugins/"):
     continue
   #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
   initModules.append(fileWithCMDs.split('.py')[0])
-  debug(fileWithCMDs, Level=2)
+  #debug(fileWithCMDs)
   #debug("audo comp:", Level=2)
   #debug(initModules, Level=2) 
   
 
 sys.path.insert(0, scriptPath + '/plugins/')
 for mod in initModules:
-  tmp = __import__(mod, globals=globals(), locals=locals())
+  modFile = scriptPath + '/plugins/' + mod + ".py"
+  script = ""
+  for pythonLine in open(modFile).readlines():
+    script = script + pythonLine
+    if pythonLine.strip().startswith('def'):
+      defName = pythonLine.split('def')[-1].split('(')[0].strip()
+      if defName.startswith("_"):
+        continue
+      importedCMD.append(defName)
+      debug('imported: ' + str(importedCMD))
+      
+  exec(script)
   
-  #locals()['my_module'] = __import__(mod)
-  #tmp = importlib.import_module(mod)
-  #cmd = getattr(tmp, "test")
-
-  #for out in cmd():
-    #debug("info: " + str(dir(tmp)), Level=2)
-    #debug("info: " + str(out), Level=2)
-
-  #globals().update(module.__dict__)
-  #imported_module = __import__(mod + ".py")
-  importString = "from " + mod + " import *"
-  
-  setupString =  importString
-  #TODO
-  #add try catch.. or find better way of importing
-  #your mom shouldn't use exec :P
-  exec(setupString)
-  #for cmdOuput in test():
-    #debug(cmdOuput, Level=2)
-
-importedCMD = getImportedCMDs()
 stdscr = curses.initscr()
 stdscr.keypad(1)
 
@@ -1822,24 +1754,4 @@ except BaseException as e:
     
 curses.endwin()
 sys.exit()
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
-    
+
