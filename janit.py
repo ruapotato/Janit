@@ -390,14 +390,20 @@ def initCon():
   
   colorIndex = 0
   #black text
-  for i in range(0, curses.COLORS):
+  for i in range(0, 8):
     colorMap.append([])
-    for i_again in range(0, curses.COLORS):
+    for i_again in range(0, 8):
       colorMap[-1].append([])
-      if i == 7:
-        curses.init_pair(colorIndex, i_again, -1)
-      else:
-        curses.init_pair(colorIndex, i_again, i)
+      try:
+        if i == 7:
+          curses.init_pair(colorIndex, i_again, -1)
+          #debug("added color: " + str([colorIndex, i_again, i]), Level=2)
+        else:
+          curses.init_pair(colorIndex, i_again, i)
+          #debug("added color: " + str([colorIndex, i_again, i]), Level=2)
+      except Exception:
+        debug("a adding color: " + str([colorIndex, i_again, i]), Level=2)
+          #curses.init_pair(colorIndex, 0, 0)
       #keep track of what the colorIndex is for this color
       colorMap[-1][-1] = colorIndex
       colorIndex = colorIndex + 1
