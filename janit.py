@@ -1,8 +1,10 @@
 #!/usr/bin/python3
 import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib
 
-#shit fix for black output
-BLACKTERM = True
+#shit fix for black terms
+#BLACKTERM = True
+#white terms
+BLACKTERM = False
 
 #check if we are running over ssh
 if 'SSH_CONNECTION' in os.environ.keys():
@@ -59,6 +61,7 @@ runDir = "/tmp/"
 master, slave = pty.openpty()
 masters = [master]
 slaves = [slave]
+TTYReady = False
 
 #modules for command 0_o
 initModules = []
@@ -153,6 +156,7 @@ def bashScreenRef(stdscr):
   global outputData
   global outPutScreen
   global InputFocus
+  global TTYReady
   
   #store current output screen
   debug("OPENING SCREEN WITH DISPLAY: " + str(outPutScreen))
@@ -201,7 +205,7 @@ def bashScreenRef(stdscr):
       """
       #outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
       #only push update if this is the active screen.
-      if outPutScreen == thisOutputScreen:
+      if outPutScreen == thisOutputScreen and TTYReady:
         debug("Run full screen update")
         updateDisplay(std="out")
       
@@ -610,6 +614,7 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
   global objectOfAttention
   global MENU_CAN_RUN
   global screens
+  global TTYReady
   
   
   debug("CALLED UPDATE")
@@ -656,7 +661,7 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
   rows = termSize[1]
   #print bash stuff
   #debug( str(len(outputData[outPutScreen][-1])), Level=2)
-  if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen]:
+  if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady:
     #oldData = readScreen()
     #debug(oldData, Level=2)
     for l in range(0, lines):
@@ -1042,6 +1047,9 @@ def main():
   global InputFocus
   global RUNNING
   global importedCMD
+  global TTYReady
+  global forceWhileLoop
+  global c
   
   termSize = stdscr.getmaxyx()
   TryAutocomplete = False
@@ -1096,7 +1104,7 @@ def main():
   inputOffset = 0
   level = 1
   forceWhileLoop = True
-  c = ""
+  c = "KEY_RESIZE"
   
   #kick off shell thread (the middle bash part)
   bashThreads = []
@@ -1115,6 +1123,7 @@ def main():
       # get keyboard input, returns -1 if none available (forceWhileLoop set to true will let you set c manually) 
       if not forceWhileLoop:
         try:
+          TTYReady = True
           c = stdscr.getkey()
         except Exception:
           debug("Error reading from term")
@@ -1128,6 +1137,7 @@ def main():
 
       #Resize!
       if c == 'KEY_RESIZE':
+        TTYReady = False
         termSize = stdscr.getmaxyx()
         #TODO update maxInputSize on resize...
         maxInputSize = termSize[1] - 5
@@ -1143,8 +1153,8 @@ def main():
         #write resize to terms
         #tput cols; tput lines
         #I don't know if this helps at all....
-        for activeStream in streams:
-          activeStream.feed(vt100String)
+        #for activeStream in streams:
+          #activeStream.feed(vt100String)
           
         #send base resize CMD(bypassing the vt100String)
         for stdInThing in masters:
@@ -1192,18 +1202,21 @@ def main():
       switched = False
       if c == 'kRIT5':
         c = ""
+        TTYReady = False
         outPutScreen = outPutScreen + 1
         switched = True
       if c == 'kLFT5':
         c = ""
+        TTYReady = False
         if outPutScreen > 0:
           outPutScreen = outPutScreen - 1
           switched = True
 
-      
+
       
       #init new bash session
       if len(outputData) <= outPutScreen:
+        termSize = stdscr.getmaxyx()
         debug("NEW bash session")
         outputData.append([])
         renderedData.append([])
@@ -1221,12 +1234,19 @@ def main():
         bashThreads[-1].start()
         
         bashRun(initCMD)
+        c = 'KEY_RESIZE' #force resize
+        forceWhileLoop = True
+        continue
         
         
       if switched:
         #force update
+
         os.write(masters[outPutScreen], " \b".encode())
-        updateDisplay(rerender = True)
+        #updateDisplay(rerender = True)
+        c = 'KEY_RESIZE' #force resize
+        forceWhileLoop = True
+        continue
 
       debug("screen: " + str(outPutScreen))
           
@@ -1314,7 +1334,7 @@ def main():
               debug("WOOOOWW" + str(bashOut), Level=2)
             #exec(commandText.split(" ")[0] + "()")
             """
-            
+          
           #check if we should exit
           if commandText == "exit":
             #this will let the threads kill themselfs. 
@@ -1326,10 +1346,10 @@ def main():
           #also setup initCMD to ouput menu
           #EX: initCMD=clear; echo -e 'Enter port#\nShift+Tab to switch between menu/console\nctrl + left/right to switch console session\n\n1: Switch1\n2: Switch2\n3: Switch3\n4: ...'
 
-          if role == "serial":
-            if commandText.isdigit():
-              bashCommand = "miniterm.py /dev/ttyUSB" + str(int(commandText) -1) + " 115200"
-              bashRun(bashCommand)
+          #if role == "serial":
+            #if commandText.isdigit():
+              #bashCommand = "miniterm.py /dev/ttyUSB" + str(int(commandText) -1) + " 115200"
+              #bashRun(bashCommand)
           
           #if we enter done... reset target shit
           if commandText == 'done':
@@ -1361,7 +1381,7 @@ def main():
                 
             #reset stuff and fouce update
             commandText = ""
-            updateDisplay(interfaceOnly=True, rerender = True)
+            #updateDisplay(interfaceOnly=True, rerender = True)
             c = ""
             forceWhileLoop = True
             continue
@@ -1677,8 +1697,15 @@ def main():
         for jojo in range(0, termSize[1]):
           emptyLine = emptyLine + " "
         for catfish in range(1, maxLevel +1):
-          stdscr.move(adjustedInputLine-catfish,0)
-          stdscr.addstr(emptyLine,curses.color_pair(completeColor))
+          try:
+            stdscr.move(adjustedInputLine-catfish,0)
+            stdscr.addstr(emptyLine,curses.color_pair(completeColor))
+          except Exception:
+            #TTY resized in a odd place... catch and continue
+            TTYReady = False
+            c = 'KEY_RESIZE'
+            forceWhileLoop = True
+            continue
           
         #write new stuff
         level = 1
