@@ -1,6 +1,13 @@
 #!/usr/bin/python3
 import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib
 
+#shit fix for black output
+BLACKTERM = True
+
+#check if we are running over ssh
+if 'SSH_CONNECTION' in os.environ.keys():
+  #remove ssh flag (so we can add an auto start to .bashrc without looping in ssh)
+  del os.environ['SSH_CONNECTION']
 
 ###################Setup Global Vars#######################
 RUNNING = True
@@ -407,7 +414,7 @@ def initCon():
       #keep track of what the colorIndex is for this color
       colorMap[-1][-1] = colorIndex
       colorIndex = colorIndex + 1
-      
+     
   promptColor = colorMap[colors['default']][colors['white']]
   completeColor = colorMap[colors['magenta']][colors['white']]
   outputColor = colorMap[colors['white']][colors['default']]
@@ -415,7 +422,14 @@ def initCon():
   menuColor = colorMap[colors['blue']][colors['white']]
   topColor = colorMap[colors['default']][colors['white']]
   
-
+  """
+  promptColor = colorMap[colors['default']][colors['white']]
+  completeColor = colorMap[colors['magenta']][colors['white']]
+  outputColor = colorMap[colors['default']][colors['white']]
+  errorColor = colorMap[colors['white']][colors['red']]
+  menuColor = colorMap[colors['blue']][colors['white']]
+  topColor = colorMap[colors['default']][colors['white']]
+  """
     #if color is light we want black text
     #if i in [7,6,3]:
       #curses.init_pair(i, curses.COLOR_BLACK, i);
@@ -664,7 +678,7 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
           bold = outputData[outPutScreen][l][r].bold
         else:
           char = " "
-          bgColor = "default" ##TODO support this.. curses color_pairs kinda suck
+          bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
           fgColor = "default"
           bold = False
           
@@ -698,11 +712,13 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
           #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
           #fgColor = 'black'
         if fgColor not in colors.keys():
-          fgColor = 'default'
+          fgColor = 'white'
         if bgColor not in colors.keys():
           bgColor = 'default'
         if bgColor == 'default':
           bgColor = 'white'
+        if fgColor == 'default' and BLACKTERM:
+          fgColor = 'white'
 
         #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
         #charColor = colorMap[0][4]
