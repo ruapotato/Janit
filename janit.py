@@ -54,6 +54,7 @@ menuAutoComp = []
 colors = {'red':1, 'green':2, 'yellow':3, 'blue':4, 'magenta':5, 'cyan':6, 'white':7, 'default':0}
 
 colorMap = []
+defaultColorMap = []
 
 
 #bash settings
@@ -380,6 +381,7 @@ def initCon():
   global initModules
   
   global colorMap 
+  global defaultColorMap
   global promptColor
   global completeColor
   global outputColor
@@ -413,15 +415,32 @@ def initCon():
           curses.init_pair(colorIndex, i_again, i)
           #debug("added color: " + str([colorIndex, i_again, i]), Level=2)
       except Exception:
-        debug("a adding color: " + str([colorIndex, i_again, i]), Level=2)
+        debug("Error adding color: " + str([colorIndex, i_again, i]), Level=2)
           #curses.init_pair(colorIndex, 0, 0)
       #keep track of what the colorIndex is for this color
       colorMap[-1][-1] = colorIndex
       colorIndex = colorIndex + 1
-     
+      
+    #setup defaultColorMap
+    yourmom = range(0, 8)
+    #but why bob...
+    for bob in yourmom:
+      try:
+        curses.init_pair(colorIndex, bob, -1)
+        defaultColorMap.append(colorIndex)
+      except Exception:
+        debug("Error adding color: " + str([colorIndex, bob, -1]), Level=2)
+      
+      
+      colorIndex = colorIndex + 1
+    #setup default default
+    curses.init_pair(colorIndex, -1, -1)
+    defaultColorMap.append(colorIndex)
+    
+    
   promptColor = colorMap[colors['default']][colors['white']]
   completeColor = colorMap[colors['magenta']][colors['white']]
-  outputColor = colorMap[colors['white']][colors['default']]
+  outputColor = colorMap[colors['default']][colors['white']]
   errorColor = colorMap[colors['white']][colors['red']]
   menuColor = colorMap[colors['blue']][colors['white']]
   topColor = colorMap[colors['default']][colors['white']]
@@ -717,17 +736,30 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
           #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
           #fgColor = 'black'
         if fgColor not in colors.keys():
-          fgColor = 'white'
+          fgColor = 'default'
         if bgColor not in colors.keys():
           bgColor = 'default'
-        if bgColor == 'default':
+        if bgColor == 'white':
+          bgColor = 'default'
+        #only let default + default get called 
+        if bgColor != 'default' and fgColor == 'default':
           bgColor = 'white'
-        if fgColor == 'default' and BLACKTERM:
-          fgColor = 'white'
+        #elif fgColor != 'default' and bgColor == 'default':
+          #fgColor = 'white'
+        #if bgColor == 'default':
+          #bgColor = 'white'
+        #if fgColor == 'default' and BLACKTERM:
+          #fgColor = 'white'
 
         #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
         #charColor = colorMap[0][4]
-        charColor = colorMap[colors[bgColor]][colors[fgColor]]
+        if fgColor != 'default' and bgColor == 'default':
+          charColor = defaultColorMap[colors[fgColor]]
+          debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
+        elif  bgColor == 'default' and fgColor == 'default':
+          charColor = defaultColorMap[-1]
+        else:
+          charColor = colorMap[colors[bgColor]][colors[fgColor]]
         #charColor = 1
         #if charColor != 0:
           #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
