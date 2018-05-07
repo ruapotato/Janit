@@ -402,6 +402,30 @@ def initCon():
   curses.use_default_colors()
   
   colorIndex = 0
+  
+  #setup defaultColorMap
+  #setup default default
+  try:
+    curses.init_pair(colorIndex, -1, -1)
+    defaultColorMap.append(colorIndex)
+  except Exception:
+    debug("Error adding color: " + str([colorIndex, -1, -1]), Level=2)
+    #curses.init_pair(colorIndex, 1, 0)
+    #defaultColorMap.append(colorIndex)
+  yourmom = range(0, 8)
+  #but why bob...
+  for bob in yourmom:
+    try:
+      curses.init_pair(colorIndex, bob, -1)
+      defaultColorMap.append(colorIndex)
+    except Exception:
+      debug("Error adding color: " + str([colorIndex, bob, -1]), Level=2)
+    
+    
+    colorIndex = colorIndex + 1
+
+  
+    
   #black text
   for i in range(0, 8):
     colorMap.append([])
@@ -421,21 +445,7 @@ def initCon():
       colorMap[-1][-1] = colorIndex
       colorIndex = colorIndex + 1
       
-    #setup defaultColorMap
-    yourmom = range(0, 8)
-    #but why bob...
-    for bob in yourmom:
-      try:
-        curses.init_pair(colorIndex, bob, -1)
-        defaultColorMap.append(colorIndex)
-      except Exception:
-        debug("Error adding color: " + str([colorIndex, bob, -1]), Level=2)
-      
-      
-      colorIndex = colorIndex + 1
-    #setup default default
-    curses.init_pair(colorIndex, -1, -1)
-    defaultColorMap.append(colorIndex)
+
     
     
   promptColor = colorMap[colors['default']][colors['white']]
@@ -754,10 +764,10 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
         #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
         #charColor = colorMap[0][4]
         if fgColor != 'default' and bgColor == 'default':
-          charColor = defaultColorMap[colors[fgColor]]
+          charColor = defaultColorMap[colors[fgColor] + 1]
           debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
         elif  bgColor == 'default' and fgColor == 'default':
-          charColor = defaultColorMap[-1]
+          charColor = defaultColorMap[0]
         else:
           charColor = colorMap[colors[bgColor]][colors[fgColor]]
         #charColor = 1
