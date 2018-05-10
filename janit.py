@@ -22,6 +22,8 @@ bashBuffSize = 400
 #serial: parse commands for serial switch interface
 role = ["menu", "serial"]
 initCMD = ""
+keyLayout = 'Linux'
+importedSerial = {}
 
 importedCMD = []
 
@@ -345,6 +347,8 @@ def loadUserConfig(Failed=False):
   #Shit we will load into 
   global role
   global initCMD
+  global keyLayout
+  global importedSerial
   
   
   #get full path
@@ -361,6 +365,19 @@ def loadUserConfig(Failed=False):
       #load role from config
       elif configLine.startswith("role"):
         role = configLine.split("=")[-1].strip()
+        
+      #load Key layout
+      elif configLine.startswith("windows_controles=True"):
+        keyLayout = "Windows"
+        
+      #load serial connections
+      #serial:Switch 1:1:115200
+      if configLine.startswith("serial"):
+        splitSerialConfig = configLine.split(":")
+        readableName = splitSerialConfig[1]
+        port = splitSerialConfig[2]
+        speed = splitSerialConfig[3]
+        importedSerial[readableName] = [port, speed]
         
         
       debug(configLine)
@@ -690,101 +707,104 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
   rows = termSize[1]
   #print bash stuff
   #debug( str(len(outputData[outPutScreen][-1])), Level=2)
-  if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady:
-    #oldData = readScreen()
-    #debug(oldData, Level=2)
-    for l in range(0, lines):
-      screenWeDisplayed.append([])
-      useBlankSpace = False
-      #if screenSize passes buffer size
-      if l > len(outputData[outPutScreen]):
-        useBlankSpace = True
-      r=0
-      for r in range(0,rows):
-        if r > len(outputData[outPutScreen][l]):
+  try:
+    if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady:
+      #oldData = readScreen()
+      #debug(oldData, Level=2)
+      for l in range(0, lines):
+        screenWeDisplayed.append([])
+        useBlankSpace = False
+        #if screenSize passes buffer size
+        if l > len(outputData[outPutScreen]):
           useBlankSpace = True
-        #stdscr.move(l+1, r)
-        
-        if not useBlankSpace:
-          char = outputData[outPutScreen][l][r].data
-          bgColor = outputData[outPutScreen][l][r].bg ##TODO support this.. curses color_pairs kinda suck
-          fgColor = outputData[outPutScreen][l][r].fg
-          bold = outputData[outPutScreen][l][r].bold
-        else:
-          char = " "
-          bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
-          fgColor = "default"
-          bold = False
+        r=0
+        for r in range(0,rows):
+          if r > len(outputData[outPutScreen][l]):
+            useBlankSpace = True
+          #stdscr.move(l+1, r)
           
-        #build clean dispaly data
-        cleanDic = {}
-        cleanDic['char'] = char
-        cleanDic['bgColor'] = bgColor
-        cleanDic['fgColor'] = fgColor
-        cleanDic['bold'] = bold
-        
-        
-        screenWeDisplayed[l].append(cleanDic)
-        #list might be a diff size
-        try:
-          renderedChar = renderedData[outPutScreen][l][r]['char']
-          renderedBgColor = renderedData[outPutScreen][l][r]['bgColor']
-          renderedFgColor = renderedData[outPutScreen][l][r]['fgColor']
-          renderedBold = renderedData[outPutScreen][l][r]['bold']
-          
-          
-        except Exception:
-          renderedChar = ""
-        
-        #Skip if drawn before
-        if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
+          if not useBlankSpace:
+            char = outputData[outPutScreen][l][r].data
+            bgColor = outputData[outPutScreen][l][r].bg ##TODO support this.. curses color_pairs kinda suck
+            fgColor = outputData[outPutScreen][l][r].fg
+            bold = outputData[outPutScreen][l][r].bold
+          else:
+            char = " "
+            bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
+            fgColor = "default"
+            bold = False
             
-          #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
-          continue
-
-        #if fgColor == 'default':
-          #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
-          #fgColor = 'black'
-        if fgColor not in colors.keys():
-          fgColor = 'default'
-        if bgColor not in colors.keys():
-          bgColor = 'default'
-        if bgColor == 'white':
-          bgColor = 'default'
-        #only let default + default get called 
-        if bgColor != 'default' and fgColor == 'default':
-          bgColor = 'white'
-        #elif fgColor != 'default' and bgColor == 'default':
-          #fgColor = 'white'
-        #if bgColor == 'default':
-          #bgColor = 'white'
-        #if fgColor == 'default' and BLACKTERM:
-          #fgColor = 'white'
-
-        #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
-        #charColor = colorMap[0][4]
-        if fgColor != 'default' and bgColor == 'default':
-          charColor = defaultColorMap[colors[fgColor] + 1]
-          debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
-        elif  bgColor == 'default' and fgColor == 'default':
-          charColor = defaultColorMap[0]
-        else:
-          charColor = colorMap[colors[bgColor]][colors[fgColor]]
-        #charColor = 1
-        #if charColor != 0:
-          #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
-        stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
-        #else:
-          #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
-          #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
-        #except Exception:
-          #debug("Fucked up code" , Level=2)
-          #renderedData[outPutScreen] = []
+          #build clean dispaly data
+          cleanDic = {}
+          cleanDic['char'] = char
+          cleanDic['bgColor'] = bgColor
+          cleanDic['fgColor'] = fgColor
+          cleanDic['bold'] = bold
           
-        
-    #save updated display
-    renderedData[outPutScreen] = screenWeDisplayed
-  
+          
+          screenWeDisplayed[l].append(cleanDic)
+          #list might be a diff size
+          try:
+            renderedChar = renderedData[outPutScreen][l][r]['char']
+            renderedBgColor = renderedData[outPutScreen][l][r]['bgColor']
+            renderedFgColor = renderedData[outPutScreen][l][r]['fgColor']
+            renderedBold = renderedData[outPutScreen][l][r]['bold']
+            
+            
+          except Exception:
+            renderedChar = ""
+          
+          #Skip if drawn before
+          if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
+              
+            #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
+            continue
+
+          #if fgColor == 'default':
+            #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
+            #fgColor = 'black'
+          if fgColor not in colors.keys():
+            fgColor = 'default'
+          if bgColor not in colors.keys():
+            bgColor = 'default'
+          if bgColor == 'white':
+            bgColor = 'default'
+          #only let default + default get called 
+          if bgColor != 'default' and fgColor == 'default':
+            bgColor = 'white'
+          #elif fgColor != 'default' and bgColor == 'default':
+            #fgColor = 'white'
+          #if bgColor == 'default':
+            #bgColor = 'white'
+          #if fgColor == 'default' and BLACKTERM:
+            #fgColor = 'white'
+
+          #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
+          #charColor = colorMap[0][4]
+          if fgColor != 'default' and bgColor == 'default':
+            charColor = defaultColorMap[colors[fgColor] + 1]
+            debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
+          elif  bgColor == 'default' and fgColor == 'default':
+            charColor = defaultColorMap[0]
+          else:
+            charColor = colorMap[colors[bgColor]][colors[fgColor]]
+          #charColor = 1
+          #if charColor != 0:
+            #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
+          stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
+          #else:
+            #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
+            #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
+          #except Exception:
+            #debug("Fucked up code" , Level=2)
+            #renderedData[outPutScreen] = []
+            
+          
+      #save updated display
+      renderedData[outPutScreen] = screenWeDisplayed
+  except Exception as e:
+    debug("failed to update bashscreen", Level=2)
+      
   
   
   #display top bar
@@ -805,8 +825,12 @@ def updateDisplay(pop=False, clear=False, rerender=False, std='out', toggleMenu=
   else:
     focusName = "none"
     secondaryAtribute = ""
-  
-  debug("###############: " + str(screens[outPutScreen].report_device_attributes()))
+  #try reading form outPutScreen #TODO just check if screens[outPutScreen] is ready
+  try:
+    debug("###############: " + str(screens[outPutScreen].report_device_attributes()))
+  except Exception:
+    debug("Screen not ready...", Level=2)
+    return
   rawTopbar = " + Target: " + focusName + " " + secondaryAtribute
   #find number of unused spaces (for nice clean output) 
   numberFree = termSize[1] - len(rawTopbar)
@@ -1165,7 +1189,10 @@ def main():
       # get keyboard input, returns -1 if none available (forceWhileLoop set to true will let you set c manually) 
       if not forceWhileLoop:
         try:
-          TTYReady = True
+          if not TTYReady:
+            TTYReady = True
+            #run a good update
+            updateDisplay(rerender=True)
           c = stdscr.getkey()
         except Exception:
           debug("Error reading from term")
@@ -1212,6 +1239,10 @@ def main():
           forceWhileLoop = True
           continue
         
+        #if c.startswith("\\"):
+          #c = c.replace("\\", "")
+        
+        #todo.. remove this update... (if it can be)
         updateDisplay(rerender=True)
         stdscr.addstr(promptTxt,curses.color_pair(promptColor))
         #force a rerender
@@ -1238,21 +1269,36 @@ def main():
         #force bash up refresh
         os.write(masters[outPutScreen], " \b".encode())
         continue
+      if keyLayout == "Windows":
+        if c == "KEY_BTAB":
+          #toggle InputFocus
+          if InputFocus == "bash":
+            InputFocus = "janit"
+          else:
+            InputFocus = "bash"
+            menuShowing = False
+            os.write(masters[outPutScreen], " \b".encode())
+            
+          forceWhileLoop = True
+          c = ""
+          continue
 
       #kRIT5 = ctrl + right
       #switch input screens
       switched = False
-      if c == 'kRIT5':
+      if c == 'kRIT5' or (c == "KEY_RIGHT" and keyLayout == "Windows" and InputFocus == "janit"):
         c = ""
         TTYReady = False
         outPutScreen = outPutScreen + 1
         switched = True
-      if c == 'kLFT5':
+      if c == 'kLFT5' or (c == "KEY_LEFT" and keyLayout == "Windows" and InputFocus == "janit"):
         c = ""
         TTYReady = False
         if outPutScreen > 0:
           outPutScreen = outPutScreen - 1
           switched = True
+
+          
 
 
       
@@ -1307,10 +1353,16 @@ def main():
             os.write(masters[outPutScreen], i.encode())
           c =""
         #Shift + tab
+        #handle diff based on keyLayout
         elif c == 'KEY_BTAB':
-          for i in '\x1b[Z':
-            os.write(masters[outPutScreen], i.encode())
-          c =""
+          if keyLayout == "Linux":
+            for i in '\x1b[Z':
+              os.write(masters[outPutScreen], i.encode())
+            c =""
+          #For Windows over puTTY shift + tab to switch input
+          elif keyLayout == "Widnows":
+            pass
+
         elif c == 'KEY_TAB':
           c = '\t'
         elif c == "KEY_DOWN":
@@ -1356,8 +1408,12 @@ def main():
           #add new line to ouput if no text was entered
           if commandText.strip() == "":
             InputFocus = "bash"
-            os.write(slaves[outPutScreen], "\nCtrl + ↓\n to swich back to menu".encode())
-            os.write(masters[outPutScreen], "\n".encode())
+            if keyLayout == "Linux":
+              os.write(slaves[outPutScreen], "\nCtrl + ↓\n to swich back to menu".encode())
+              os.write(masters[outPutScreen], "\n".encode())
+            elif keyLayout == "Windows":
+              os.write(slaves[outPutScreen], "\nShift + Tab\n to swich back to menu".encode())
+              os.write(masters[outPutScreen], "\n".encode())       
             continue
           
           
