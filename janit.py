@@ -1400,6 +1400,7 @@ def main():
         #Catch/handle ctrl + ]
         c_clean = str(c.encode("utf8"))[2:-1]
         if c_clean == "\\x1d":
+          #debug(c.encode("utf8"), Level=2)
           continue
         
         
@@ -1632,7 +1633,7 @@ def main():
               debug("Error running: " + mightHave + "(" + str(tmpArgs) + ") " + str(repr(e)), Level=2)
               tabData = ""
 
-            debug("README: " + str(tabData), Level=2)
+            #debug("README: " + str(tabData), Level=2)
             if isinstance(tabData, str):
               autocomplete = autocomplete + [tabData]
             elif isinstance(tabData, list):
