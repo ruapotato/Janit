@@ -140,111 +140,7 @@ oldTermSize = ()
 
 
 
-#this will run and yield the output of bash and will display its output in the top blue box
-def bashAttach():
-  global outputData
-  global outPutScreen
-  global bashProcessList
-  #run bash while piping it's ouput/err/in to new pts
   
-  #init process list if needed
-  if 'bashProcessList' not in list(globals().keys()):
-    bashProcessList = []
-  #attach to current screen
-  myScreen = outPutScreen
-  bashCMD = "bash"
-  #tailCMD="echo 1; sleep 1; echo 2"
-  
-  bashProcessList.append( subprocess.Popen(bashCMD, preexec_fn=os.setsid, stdin=slaves[myScreen], stdout=slaves[myScreen], stderr=slaves[myScreen], universal_newlines=True, shell=True) )
-  while bashProcessList[myScreen].poll() is None:
-    data = os.read(masters[myScreen], 1026)
-    #debug(str(myScreen) + " new data " + str(data))
-    yield data
-
-
-
-#will Attach to current screen
-def bashScreenRef():
-  global streams
-  global screens
-  global outputData
-  global outPutScreen
-  global InputFocus
-  global TTYReady
-  
-  #store current output screen
-  debug("OPENING SCREEN WITH DISPLAY: " + str(outPutScreen))
-  thisOutputScreen = outPutScreen
-  outputIndex = 0
-  for outputBit in bashAttach():
-    
-    if not RUNNING:
-      debug("end bash")
-      exit()
-    #debug("outputBit: " + str(outputBit))
-    
-    #feed vt100 into pyte
-    streams[thisOutputScreen].feed(outputBit)
-    #read screen data
-    tmpData = screens[thisOutputScreen].buffer
-    #for l in range(0, 24):
-      #for r in range(0,80):
-        #debug(str(l) + " " + str(r) + str(screens[thisOutputScreen].buffer[l][r]), Level=2)
-
-
-    
-
-    if tmpData != "":
-      outputData[thisOutputScreen] = tmpData
-      
-      """
-      #I might reuse this code for history buffer. 
-      for line in tmpData:
-        #add data to outputData for this screen
-        outputData[thisOutputScreen].append(line)
-        outputIndex = outputIndex + 1
-        
-      #trim data (so we don't end up with really big lists. 2X bashBuffSize is max size)
-      if outputIndex/2 > bashBuffSize:
-        debug("buff clear")
-        outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
-        #don't let it go too far over the limit
-        #outputData[thisOutputScreen].pop()
-      """
-      #outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
-      #only push update if this is the active screen.
-      if outPutScreen == thisOutputScreen and TTYReady:
-        debug("printing data to stdout")
-        updateDisplay(std="out")
-      
-
-def bashRun(cmd):
-  cmd = cmd + "\n"
-  os.write(masters[outPutScreen], cmd.encode())
-  #for byte in cmd + "\n":
-    #os.write(master, bytes(byte, 'utf-8'))
-
-
-
-#run command in a thread
-def runInThread(function, args):
-  try:
-    for bashOut in globals()[function](args):
-      #pipe bash commands to active bash session
-      bashOut = bashOut + '\n'
-      os.write(masters[outPutScreen], bashOut.encode())
-      debug("Piping: " + str(bashOut))
-  except Exception as e:
-    debug("Error running: " + function + "(" + str(args) + ") " + str(repr(e)), Level=2)
-
-  
-def getMimeType(fileName):
-  command = "file --mime-type '" + fileName + "'"
-  output = subprocess.getoutput(command)
-  if ": " in output:
-    return output.split(": ")[-1]
-  else:
-    return ""
 
 def debug(error, newLine='\n', Level=1):
   global debugging
@@ -259,77 +155,22 @@ def debug(error, newLine='\n', Level=1):
     debugLog.close()
 
         
-      
-def loadDesktopEntrys():
-  
-  #first find all the .desktops
-  paths = ["/usr/share/applications/", "~/.local/share/applications/"]
-  #paths = ["~/.local/share/applications/"]
-  desktopEntrysFiles = []
-  for path in paths:
-    path = os.path.expanduser(path)
-    walk = list(os.walk(path))
-
-    for entry in walk[0][-1]:
-      desktopEntrysFiles.append(path + entry)
-      
-  for fullPath in desktopEntrysFiles:
-    #skip non .desktops
-    if not fullPath.endswith(".desktop"):
-      continue
-    fh = open(fullPath)
-    tmpEntry = {}
-    
-    #read lines from file into tmpEntry
-    desktopFileList = fh.readlines()
-    for line in desktopFileList:
-      #TODO add support for multi entry .desktop files
-      if line.startswith("[") and line != desktopFileList[0]:
-        debug("Failed to load: " + line)
-        break #before we overwrite the right values ;)
-      #skip bad lines/first line
-      if "=" in line:
-        tmpEntry[line.split('=')[0]] = " ".join(line.split('=')[1:]).strip()
-      
-    if tmpEntry != {}:
-      #check tmpEntry has what we need
-      keys = list(tmpEntry.keys())
-      if 'Type' in keys and 'Name' in keys and 'Exec' in keys:
-        nameFixed = tmpEntry['Name'].replace("\xad", "")
-        #check if this is a app
-        if tmpEntry['Type'] == 'Application':
-          #setup min info
-          desktopApplications[nameFixed] = {'Exec': tmpEntry['Exec']}
-          #add Categories if available
-          if 'Categories' in keys:
-            desktopApplications[nameFixed]['Categories'] = tmpEntry['Categories'].strip(";").split(";")
-            #add new categories to known categories
-            for cat in desktopApplications[nameFixed]['Categories']:
-              if cat not in list(applicationCategories.keys()):
-                applicationCategories[cat] = [nameFixed]
-              else:
-                if nameFixed not in applicationCategories[cat]:
-                  applicationCategories[cat].append(nameFixed)
-          #add comment if available
-          if 'Comment' in keys:
-            desktopApplications[nameFixed]['Comment'] = tmpEntry['Comment']
-          
-          #setup MimeType per app
-          if 'MimeType' in keys:
-            foundMimes = tmpEntry['MimeType'].strip(";").split(";")
-            desktopApplications[nameFixed]['MimeType'] = foundMimes
-            for mime in foundMimes:
-              if mime not in list(applicationByType.keys()):
-                applicationByType[mime] = [nameFixed]
-              elif nameFixed not in applicationByType[mime]:
-                applicationByType[mime].append(nameFixed)
-          else:
-            desktopApplications[nameFixed]['MimeType'] = []
-            
-  #we hand a list of all desktop entrys... Lets load them in mem
-  #debug(desktopApplications)
-  debug(applicationByType)
-  #debug(applicationCategories)
+    #run command in a thread
+def runInThread(function, args):
+  try:
+    for bashOut in globals()[function](args):
+      #pipe bash commands to active bash session
+      bashOut = bashOut + '\n'
+      os.write(masters[outPutScreen], bashOut.encode())
+      #debug("Piping: " + str(bashOut))
+  except TypeError:
+    debug("done in thread ", Level=2)
+    return #no bash commands yielded
+  except Exception as e:
+    debug("Error running: " + function + "(" + str(args) + ") " + str(repr(e)), Level=2)
+    return
+  debug("done in thread ", Level=2)
+  return
 
 def mkconfig():
   configFolder = os.path.expanduser("~/.janit/")
@@ -571,693 +412,8 @@ def print(text, std='out', append=False, screen='current'):
   updateDisplay(std=std)
 """
   
-def drawMenuPart(leftSide, rightSide, leftSideLine=0):
-  global outputStart
-  global inputData
-  global menuShowing
-  global menuFilter
-  global objectOfAttention
-  global menuAutoComp
-  global botLine
-  global drawLevel
-  global menuLenIndex
-  global skipLines
-  global renderedData
-  global outPutScreen
-  
-  menuAutoComp = rightSide
-  debug("Filter: " + str(menuFilter))
-  #debug("menuAutoComp: " + str(menuAutoComp))
-  termSize = stdscr.getmaxyx()
-  yx = stdscr.getyx()
-  
-
-  #setup emptyLine
-  emptyLine = ""
-  for jojo in range(0, termSize[1]):
-    emptyLine = emptyLine + " "
-  maxLen = outputStart
-  appList = rightSide
-  
-  placeHolder = ""
-  
-  if len(leftSide) == 1:
-    for shitIDontNeed in leftSide[0]:
-      placeHolder = placeHolder + " "
-
-
-  #setup size of menu
-  if len(appList) >  maxLen:
-    menuSize = maxLen
-  else:
-    menuSize = len(appList) 
-
-  #find place to print categorie
-  rootMenuLine = leftSideLine
-
-
-  #find longest word
-  longest = 0
-  for menuItem in appList:
-    if len(menuItem) > longest:
-      longest = len(menuItem) 
-
-  #find longest left Side thing
-  leftSideSize = 0
-  leftSideBigName = ""
-  for item in leftSide:
-    if len(item) > leftSideSize:
-      leftSideSize = len(item)
-      leftSideBigName = item
-    
-  """
-  menuBase = ""
-  minSize = len(leftSideBigName + " ") + longest
-  #don't shrink menu bash 1/2
-  if int(termSize[1]/2) > minSize:
-    minSize = int(termSize[1]/2)
-    
-  for i in range(0, len(leftSideBigName + " ") + minSize):
-    if len(menuBase) >= 5:
-      break
-    menuBase = menuBase + " "
-  """
-  
-  #menuFilter[1]
-  drawMainMenu = ""
-  adjustedIndex = 0
-          
-          
-  for menuLenIndex in range(0, menuSize + 1):
-    drawIndex = botLine-drawLevel-menuLenIndex
-    if drawIndex > termSize[0] -2 or drawIndex < 3:
-      #this is bad...
-      time.sleep(.0001) #I don't know why we need to sleep... 
-      return
-    try:
-      stdscr.move(drawIndex, 0)
-      #debug("NOT :) Crit error drawing menu at index: " + str(drawIndex), Level=2)
-    except Exception:
-      debug("Crit error moving to index: " + str(drawIndex), Level=2)
-      continue
-    #draw base
-    try:
-      stdscr.addstr(emptyLine,curses.color_pair(menuColor))
-    except Exception:
-      debug("Crit error drawing menu at index: " + str(drawIndex), Level=2)
-      return
-    #draw text
-    stdscr.move(drawIndex, 0)
-    
-    #mark term space used
-    skipLines.append(drawIndex)
-    try:
-      renderedData[outPutScreen][drawIndex] = []
-    except Exception:
-      pass
-    
-    
-    if len(leftSide) == 1:
-      if adjustedIndex == rootMenuLine:
-        drawMainMenu = leftSideBigName
-      else:
-        drawMainMenu = placeHolder
-    elif adjustedIndex < len(leftSide):
-      drawMainMenu = leftSide[adjustedIndex]
-    try:
-      menuText = drawMainMenu + " " + appList[adjustedIndex]
-    except Exception:
-      continue
-    stdscr.addstr(menuText,curses.color_pair(menuColor))
-    adjustedIndex = adjustedIndex + 1
-
-def updateDisplay(**kwargs):
-  global screenThread
-  global callBackDisplay
-  global displayCallbackArgs
-  
-  if screenThread == "":
-    #kick of thread for the first time
-    debug("New displayThread", Level=-1)
-    screenThread = threading.Thread(target=updateDisplayCore, kwargs=(kwargs))
-    screenThread.start()
-    return
-  
-  #check if we are still running a update
-  if not screenThread.isAlive():
-    debug("New displayThread", Level=-1)
-    screenThread = threading.Thread(target=updateDisplayCore, kwargs=(kwargs))
-    screenThread.start()
-  else:
-    #Tell current thread to call itself back
-    if displayCallbackArgs != {}:
-      for key in kwargs:
-        if key not in displayCallbackArgs.keys():
-          displayCallbackArgs[key] = kwargs[key]
-    displayCallbackArgs = kwargs #TODO add append new args as we go..
-    callBackDisplay = True
-    debug("Skipped updateDisplay!... callback setup", Level=-1)
-    
-    
-
-  
-  
-#setting interfaceOnly to true will only update the menu. Not the bash session.
-#callback is only used if updateDisplay is called before update is done
-def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False, callback=False, showAutoComplete=True, age=0):
-  global outputData
-  global renderedData
-  global outPutScreen
-  global outputStart
-  global inputData
-  global menuShowing
-  global menuFilter
-  global objectOfAttention
-  global MENU_CAN_RUN
-  global screens
-  global TTYReady
-  global inputIndex
-  global canComplete
-  global callBackDisplay
-  global displayCallbackArgs
-  global skipLines
-  global botLine
-  global drawLevel
-  global menuLenIndex
-  global drawing
-  global commandText
-  global promptIndex
-  global maxInputSize
-  global inputline
-  global inputOffset
-  global doResize
-  global oldTermSize
-  global termSize
-  global promptTxt
-  
-  
-  if drawing:
-    debug("Critical Error, Some other display thread running 1231")
-    return
-  drawing = True
-  
-  
-  
-  if callback:
-    displayCallbackArgs = {}
-  
-  debug("CALLED UPDATE")
-    
-  
-  #This works.... but is slow and could be better
-  #It changes global doResize which is handled in main()... at some point
-  termSize = stdscr.getmaxyx()
-  if oldTermSize != termSize:
-    doResize = True
-    debug("Setup Resize call")
-    stdscr.clear()
-    curses.resizeterm(termSize[0], termSize[1])
-  #update oldTermSize  
-  oldTermSize = termSize
-  
-  
-  yx = stdscr.getyx()
-
-  if pop:
-    inputData.pop(-1)
-  
-  
-  if rerender == True:
-    renderedData[outPutScreen] = []
-  
-  
-
-  #setup emptyLine
-  emptyLine = ""
-  for jojo in range(0, termSize[1]):
-    emptyLine = emptyLine + " "
-  
-
-    
-  #level of printing
-  drawLevel = 0
-  maxLevel = termSize[0] - 5
-  botLine = outputStart + 2
-  
-  
-  ##########display input line
-  stdscr.move(inputline, 0)
-  stdscr.addstr(promptTxt,curses.color_pair(promptColor))
-  
-  displayText = ""
-  for lineIndex in range(0, int(len(commandText) / maxInputSize) + 1):
-    debug("Index: " + str(lineIndex))
-    displayText = displayText + commandText[(lineIndex -1 )* maxInputSize:lineIndex * maxInputSize] + "\n"
-  
-  displayText = displayText + commandText[lineIndex* maxInputSize:]
-  displayText = displayText.strip('\n')
-
-
-  #find len to end of prompt from command
-  deadSpace = termSize[1] - promptIndex - len(displayText.split("\n")[-1]) - 1
-  #create spaces to dispaly for empty space to the end of the prompt
-  deadSpaceText = ""
-  for yoyoGEEEE in range(0, deadSpace):
-    deadSpaceText = deadSpaceText + " "
-    
-  #adjust inputline (if we have a long input line)
-  adjustedInputLine = inputline - len(displayText.split("\n")) + 1
-  
-  level = 1
-
-  #write command to prompt
-  for line in displayText.split("\n"):
-    try:
-      #FIXING... TODO WORKING
-      stdscr.move(adjustedInputLine, promptIndex)
-      stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
-      adjustedInputLine = adjustedInputLine + 1
-    except Exception as e:
-      #something went wrong drawing
-      continue
-    
-  #update InputIndex
-  inputIndex = (inputline, promptIndex + len(displayText.split("\n")[-1]) + inputOffset)
-  
-  
-  #########display autocomp
-  if not showAutoComplete or canComplete == [] or InputFocus == "bash":
-    skipLines = []
-  else:
-    skipLines = []
-    #debug("FUCK " + str(canComplete), Level=2)
-    maxLevel = termSize[0] - 5
-    botLine = outputStart + 2
-    #debug(outputStart, Level=2)
-    #debug(maxLevel, Level=2)
-    #debug(canComplete, Level=2)
-    for autocomp in canComplete:
-      index = autocomp[0]
-      text = autocomp[1]
-      
-      #trim text if it is too big 
-      if len(text) > termSize[1] - promptIndex:
-        #cut down to term size
-        text = text[-termSize[1] + promptIndex:]
-        #add ... to start
-        #text = "..." + text[3:]
-        
-      #text = "placeHolder"
-      #draw 
-      stdscr.move(botLine-drawLevel,0)
-      stdscr.addstr(emptyLine,curses.color_pair(completeColor))
-      stdscr.move(botLine-drawLevel,index)
-      stdscr.addstr(text,curses.color_pair(completeColor))
-      #make as skip...
-      skipLines.append(botLine-drawLevel)
-      #update renderedData if we can...
-      try:
-        renderedData[outPutScreen][botLine-drawLevel] = []
-      except Exception:
-        pass
-      drawLevel = drawLevel + 1
-      if drawLevel > maxLevel:
-        break
-      
-      
-  #########display menu if needed
-  if menuShowing:
-    #setup menubackgound
-    """
-    menuBase = ""
-    for potato in range(0, int(termSize[1]/2)):
-      menuBase = menuBase + " "
-    """
-    #if ... show default Applications
-    if menuFilter[0] == 'Applications':
-      if menuFilter[1] == "":
-        menuSize = len(mainMenuCategories)
-        for menuLenIndex in range(0, menuSize):
-          drawIndex = botLine-drawLevel-menuLenIndex
-          if drawIndex < 1:
-            break
-          #TODO fix this crash right...
-          try:
-            stdscr.move(drawIndex, 0)
-          except Exception:
-            debug("Critical Error debug info <drawIndex>: " + str(drawIndex), Level=2)
-            continue
-          #draw base
-          stdscr.addstr(emptyLine,curses.color_pair(menuColor))
-          #draw text
-          stdscr.move(drawIndex, 0)
-          #adjustedIndex = abs((outputStart - menuSize) - drawIndex)
-          #debug(adjustedIndex)
-          stdscr.addstr(list(mainMenuCategories[menuLenIndex].keys())[0],curses.color_pair(menuColor))
-          
-          #mark term space used
-          skipLines.append(drawIndex)
-          try:
-            renderedData[outPutScreen][drawIndex] = []
-          except Exception:
-            pass
-    
-    
-      elif menuFilter[1] in mainMenuCatList:
-        categoriesToShow = []
-        appList = []
-        for tmpCat in mainMenuCategories:
-          if list(tmpCat.keys())[0] == menuFilter[1]:
-            #debug("Yo: " + str(tmpCat[menuFilter[1]]))
-            categoriesToShow = categoriesToShow + (tmpCat[menuFilter[1]])
-            
-        for knownCategorie in categoriesToShow: 
-          if knownCategorie in applicationCategories:
-            appList = appList + applicationCategories[knownCategorie]
-        #appList "should" have a list of apps of type Application. and be of a categorie in categoriesToShow
-        maxLen = outputStart
-        
-        x = 0
-        rootMenuLine = 0
-        for findLineIndex in mainMenuCategories:
-          if list(findLineIndex.keys())[0] == menuFilter[1]:
-            rootMenuLine = x
-            break
-          x = x + 1
-        rootMenuLine = len(mainMenuCategories) - rootMenuLine
-        rootMenuLine = outputStart - rootMenuLine
-        
-        drawMenuPart([menuFilter[1]],appList, leftSideLine=rootMenuLine)
-
-        
-      elif menuFilter[1] in list(desktopApplications.keys()):
-        menuSize = len(mainMenuCategories)
-        if MENU_CAN_RUN != "":
-          #draw text
-          stdscr.move(botLine-drawLevel, 0)
-          stdscr.addstr(MENU_CAN_RUN,curses.color_pair(menuColor))
-          
-          #mark term space used
-          skipLines.append(botLine-drawLevel)
-          try:
-            renderedData[outPutScreen][botLine-drawLevel] = []
-          except Exception:
-            pass
-    
-    elif menuFilter[0] == 'Type':
-      #check if we have a app that can handle whatever type.
-      name = "Error: "
-      appList = [menuFilter[1]]
-      if menuFilter[1] in list(applicationByType.keys()):
-        appList = applicationByType[menuFilter[1]]
-        name = [menuFilter[1]]
-      
-      drawMenuPart(name, appList)
-
-
-
-  #########################MAIN STDOUT
-  printing = True
-  textIndex = -1
-  #lineIndex = outputStart
-  screenOffset = outputStart
-  inputDataMaxIndex = outputStart - len(inputData)
-  
-  screenWeDisplayed = [[]]
-  useBlankSpace = False
-  lines = termSize[0] - 2
-  rows = termSize[1]
-  
-  #print bash stuff
-  #debug( str(len(outputData[outPutScreen][-1])), Level=2)
-  try:
-    if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady and (not interfaceOnly or rerender):
-      #oldData = readScreen()
-      #debug(oldData, Level=2)
-      for l in range(0, lines):
-        screenWeDisplayed.append([])
-        if l+1 in skipLines:
-          continue
-        useBlankSpace = False
-        #if screenSize passes buffer size
-        if l > len(outputData[outPutScreen]):
-          useBlankSpace = True
-        r=0
-        for r in range(0,rows):
-          if r > len(outputData[outPutScreen][l]):
-            useBlankSpace = True
-          #stdscr.move(l+1, r)
-          
-          if not useBlankSpace:
-            char = outputData[outPutScreen][l][r].data
-            bgColor = outputData[outPutScreen][l][r].bg ##TODO support this.. curses color_pairs kinda suck
-            fgColor = outputData[outPutScreen][l][r].fg
-            bold = outputData[outPutScreen][l][r].bold
-          else:
-            char = " "
-            bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
-            fgColor = "default"
-            bold = False
-            
-          #build clean dispaly data
-          cleanDic = {}
-          cleanDic['char'] = char
-          cleanDic['bgColor'] = bgColor
-          cleanDic['fgColor'] = fgColor
-          cleanDic['bold'] = bold
-          
-          
-          screenWeDisplayed[l].append(cleanDic)
-          #list might be a diff size
-          try:
-            renderedChar = renderedData[outPutScreen][l][r]['char']
-            renderedBgColor = renderedData[outPutScreen][l][r]['bgColor']
-            renderedFgColor = renderedData[outPutScreen][l][r]['fgColor']
-            renderedBold = renderedData[outPutScreen][l][r]['bold']
-            
-            
-          except Exception:
-            renderedChar = ""
-          
-          #Skip if drawn before
-          if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
-              
-            #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
-            continue
-
-          #if fgColor == 'default':
-            #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
-            #fgColor = 'black'
-          if fgColor not in colors.keys():
-            fgColor = 'default'
-          if bgColor not in colors.keys():
-            bgColor = 'default'
-          if bgColor == 'white':
-            bgColor = 'default'
-          #only let default + default get called 
-          if bgColor != 'default' and fgColor == 'default':
-            bgColor = 'white'
-          #elif fgColor != 'default' and bgColor == 'default':
-            #fgColor = 'white'
-          #if bgColor == 'default':
-            #bgColor = 'white'
-          #if fgColor == 'default' and BLACKTERM:
-            #fgColor = 'white'
-
-          #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
-          #charColor = colorMap[0][4]
-          if fgColor != 'default' and bgColor == 'default':
-            charColor = defaultColorMap[colors[fgColor] + 1]
-            #debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
-          elif  bgColor == 'default' and fgColor == 'default':
-            charColor = defaultColorMap[0]
-          else:
-            charColor = colorMap[colors[bgColor]][colors[fgColor]]
-          #charColor = 1
-          #if charColor != 0:
-            #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
-          stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
-
-          #else:
-            #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
-            #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
-          #except Exception:
-            #debug("Fucked up code" , Level=2)
-            #renderedData[outPutScreen] = []
-            
-          
-      #save updated display
-      renderedData[outPutScreen] = screenWeDisplayed
-  except Exception as e:
-    debug("failed to update bashscreen", Level=2)
-      
-  
-  #push update
-  #stdscr.refresh()
-  
-  
-  #display top bar
-  focusName = ""
-  secondaryAtribute = ""
-  topbarDisplay = ""
-  if len(objectOfAttention) > 1:
-    #first target
-    focusName = objectOfAttention[0][1]
-    secondaryAtribute = ""
-    for obj in objectOfAttention:
-      if obj[1] == focusName:
-        secondaryAtribute = secondaryAtribute + obj[0] + ' '
-    
-
-
-  #TODO limit stringToDisplay to term size
-  else:
-    focusName = "none"
-    secondaryAtribute = ""
-  #try reading form outPutScreen #TODO just check if screens[outPutScreen] is ready
-  try:
-    debug("###############: " + str(screens[outPutScreen].report_device_attributes()))
-  except Exception:
-    debug("Screen not ready...", Level=2)
-    return
-  rawTopbar = " + Target: " + focusName + " " + secondaryAtribute
-  #find number of unused spaces (for nice clean output) 
-  numberFree = termSize[1] - len(rawTopbar)
-  emptyPart = ""
-  if numberFree < 0:
-    focusName = focusName[abs(numberFree):]
-    emptyPart = ""
-  else:
-    for fishMan in range(0, numberFree):
-      emptyPart = emptyPart + " "
-  
-  topbarDisplay = str(outPutScreen) + "| " + "Target: " + focusName + " " + emptyPart + secondaryAtribute
-
-  #draw bar
-  stdscr.move(0, 0)
-  stdscr.addstr(topbarDisplay,curses.color_pair(topColor))
-  
-  
-  
-    
-  
-  
-    
-  #move back and update
-  
-  if InputFocus == 'bash':
-    #update cursor
-    try:
-      stdscr.move(screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x)
-    except Exception:
-      debug("Critical Error updating cursor.", Level=2)
-      debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)
-  else:
-    try:
-      stdscr.move(*inputIndex)
-    except Exception:
-      pass
-  
-  
-  stdscr.refresh()
-  drawing = False
-  #check if we already have more data to update
-  #sleep for 1frame
-  time.sleep(1/60)
-  if callBackDisplay:
-    if age > 100:
-      debug("DisplayThread too old.. restarting", Level=2)
-      return
-    callBackDisplay = False
-    debug("Returning display callback", Level=-1)
-    displayCallbackArgs['callback'] = True
-    displayCallbackArgs['age'] = age + 1
-    #debug(displayCallbackArgs, Level=2)
-    updateDisplayCore(**displayCallbackArgs)
-  else:
-    debug("Display Updated. Exiting", Level=-1)
-    return
-    
 
 #returns a list of autocomplete that work
-def readCompleteGrid(completeGrids, commandText):
-  debug("CompleteGridsLoaded: " + str(completeGrids))
-  commandText = commandText.strip()
-  suggestions = []
-  fullText = ""
-  #[{"cmd":  ["tell", "tell me about the file", ""]}] 
-  #find agr level/tag(cmd,arg1,arg2,etc):
-  levelTag = ""
-  argLevel = len(commandText.split(" ")) -1
-  splitCMD = commandText.split(" ")
-  if argLevel == 0:
-    levelTag = "cmd"
-  elif argLevel > 0:
-    argTag = "arg" + str(argLevel)
-    
-  #debug("_____________________" + commandText + "___________________")
-  #loop the completeGrid group
-  
-  for completeGrid in completeGrids:
-    for completeGroup in completeGrid:
-      keepGoing = True
-      rejectLevel = -1
-      #check if this Group works
-      for completeLine in completeGroup:
-
-        #get tag and level of completeLine
-        completeTag = list(completeLine.keys())[0]
-        if completeTag == "cmd":
-          completeLevel = 0
-        else:
-          completeLevel = int(completeTag.split("arg")[-1])
-      
-        command = completeLine[completeTag][0]
-        if completeLevel -1  > argLevel:
-          continue
-        #should we even try?
-        if rejectLevel != -1:
-          if rejectLevel != completeLevel:
-            continue
-        
-
-        if completeLevel > argLevel:
-          #suggestions (the next thing you can enter)
-          suggestions.append(list(completeLine.values())[0][-2])
-          #debug("sug: " + str(completeLine))
-        elif command == splitCMD[completeLevel]:
-          #part is completely entered
-          fullText = fullText + list(completeLine.values())[0][-1] + " "
-          #debug("full: " + str(completeLine))
-        elif command.startswith(splitCMD[completeLevel]):
-          if splitCMD[completeLevel] == "":
-            suggestions.append(list(completeLine.values())[0][-2])
-          else:
-            suggestions.append(list(completeLine.values())[0][-1])
-          #debug("auto: " + str(completeLine))
-          if list(completeLine.keys())[0] == "cmd":
-            keepGoing = False
-        else:
-          #debug("reject: " + str(completeLine))
-          rejectLevel = completeLevel
-          #if cmd is rejected don't keep processing 
-          if list(completeLine.keys())[0] == "cmd":
-            keepGoing = False
-
-      #check if we should keep going
-      if not keepGoing:
-        break
-
-      
-  #clean up fullText
-  fullText = fullText.strip()
-  #remove suggestions if need be
-  if fullText == "":
-    suggestions = suggestions[:1]
-  debug([fullText, suggestions])
-  return (fullText, suggestions)
-    
-
 
 #returns files/folders of a path... returns false if path cannot be found
 def findFiles(path):
@@ -1316,30 +472,6 @@ def understand(someCMD):
     updateDisplay(interfaceOnly=True,  rerender = True)
     return
 
-  #run command from imported file
-  """
-  splitCMD = someCMD.split(" ")
-  functionName = splitCMD[0]
-  args = splitCMD[1:]
-  bashCode = ""
-
-  #bad hack...
-  fileTarget = objectOfAttention[-1][-1]
-  debug("filename: " + fileTarget)
-  bashCode = getattr(globals()[functionName], functionName)(fileTarget,  args)
-  #exec(outputLoop)
-  #print(bashCode)
-  bashRun(bashCode)
-  debug("BASHCODE: " + str(bashCode))
-  
-  return
-
-  #deprecated
-  try:
-    exec(someCMD)
-  except BaseException as e:
-    debug(str(e))
-  """
 
 
 def main():
@@ -1430,6 +562,8 @@ def main():
   level = 1
   forceWhileLoop = True
   c = "KEY_RESIZE"
+  firstRun = True
+  
   
   #kick off shell thread (the middle bash part)
   bashThreads = []
@@ -1466,6 +600,21 @@ def main():
       ####################remap keys... ################Mostly cuz I had to move away from curses to handle 
       #keys... (Cannot get keys on a diff thread than the one that draws) #########################
       
+      #if repr(c).startswith("\\x"):
+      #debug("Key to be handled: " + repr(c))
+      if c.startswith('\x1bO'):
+        nextKey = readchar.readkey()
+        debug("kinda c=" + str(nextKey), Level=2)
+        if nextKey == "C":
+          c = 'KEY_RIGHT'
+        elif nextKey == "D":
+          c = 'KEY_LEFT'
+        elif nextKey == "A":
+          c = 'KEY_UP'
+        elif nextKey == "B":
+          c = 'KEY_DOWN'
+
+        
       if c == '\x1b[1':
         #read in the next KEY
         tmpC = readchar.readkey()
@@ -1475,12 +624,14 @@ def main():
         if tmpC == ";":
           #read next key
           tmpC = tmpC + readchar.readkey()
+          
           #shift tab
           if tmpC.endswith('Z'):
             c = 'KEY_BTAB'
             debug("BTAB>>>>>>>>>>>>>>>>")
           #handle arrow keys
           elif tmpC.endswith(';5'):
+            debug(";5 yep", Level=2)
             tmpC = tmpC + readchar.readkey()
             if tmpC.endswith('C'):
               c = "kRIT5"
@@ -1490,8 +641,8 @@ def main():
               c = 'kUP5'
             elif tmpC.endswith('B'):
               c = "kDN5"
-            else:
-              debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
+          else:
+            debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
             #debug("Mapped KEY: : "+ str(c), Level=2)
         else:
           debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
@@ -1544,6 +695,12 @@ def main():
       #setup outputSpace
       
       
+      #change Desktops
+      if role == "menu" and InputFocus == 'janit':
+        if c == 'KEY_LEFT':
+          setDesktop(left=True)
+        elif c == 'KEY_RIGHT':
+          setDesktop(right=True)
       
       #change input focus
       if c == 'kDN5':
@@ -1575,7 +732,8 @@ def main():
       #kRIT5 = ctrl + right
       #switch input screens
       switched = False
-      if c == 'kRIT5' or (c == "KEY_RIGHT" and keyLayout == "Windows" and InputFocus == "janit"):
+      if c == 'kRIT5' or (c == "KEY_RIGHT" and keyLayout == "Windows" and InputFocus == "janit") or firstRun:
+        firstRun = False
         c = ""
         TTYReady = False
         outPutScreen = outPutScreen + 1
@@ -1875,22 +1033,12 @@ def main():
         
         #find what to autocomplete
         #if no target yet
-        relevantCompleteGrid = []
         
         if len(objectOfAttention) == 0:
           if commandText.startswith("/") or commandText.startswith("./") or commandText.startswith("~"):
             #lets autocomplete a file Yo
             autocomplete = findFiles(commandText)
         #find autocompleGrids #TODO this looks old and unused...
-        else:
-          typeName = objectOfAttention[0][0]
-          for completeGrid in autocompleteInfo:
-            if completeGrid[0] == typeName:
-              relevantCompleteGrid.append(completeGrid[1:])
-          if len(relevantCompleteGrid) > 0:
-            #get autocomplete data!!!!! :)
-            commandSentence, autocomplete = readCompleteGrid(relevantCompleteGrid, commandText)
-
         
         #find autocomplete options
         #reset stuff
@@ -1923,7 +1071,7 @@ def main():
             try:
               tabData = globals()[mightHave](tmpArgs)
             except Exception as e:
-              debug("Error running: " + mightHave + "(" + str(tmpArgs) + ") " + str(repr(e)), Level=2)
+              debug("Error running : " + mightHave + "(" + str(tmpArgs) + ") " + str(repr(e)), Level=2)
               tabData = ""
 
             #debug("README: " + str(tabData), Level=2)
@@ -2060,9 +1208,6 @@ def main():
 #################Start console################
 
 
-
-loadUserConfig()
-loadDesktopEntrys()
 #setup initModules
 for fileWithCMDs in os.listdir(scriptPath + "/plugins/"):
   
@@ -2082,7 +1227,8 @@ for mod in initModules:
   script = ""
   for pythonLine in open(modFile).readlines():
     script = script + pythonLine
-    if pythonLine.strip().startswith('def'):
+    #don't add CORE file defs to auto complete
+    if pythonLine.strip().startswith('def') and "CORE" not in modFile:
       defName = pythonLine.split('def')[-1].split('(')[0].strip()
       if defName.startswith("_"):
         continue
@@ -2094,7 +1240,8 @@ for mod in initModules:
 stdscr = curses.initscr()
 stdscr.keypad(1)
 
-
+loadUserConfig()
+loadDesktopEntrys()
 initCon()
 
 #don't exit nice :)

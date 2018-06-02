@@ -6,8 +6,10 @@ def test(args):
   yield 'echo "' + str(args) + '"'
   time.sleep(1)
   
+  #yield("echo 'moved right'")
   #lsOutput = readOut()
   
+
 def _thing():
   pass
 

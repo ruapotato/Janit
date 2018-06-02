@@ -1,0 +1,640 @@
+def drawMenuPart(leftSide, rightSide, leftSideLine=0):
+  global outputStart
+  global inputData
+  global menuShowing
+  global menuFilter
+  global objectOfAttention
+  global menuAutoComp
+  global botLine
+  global drawLevel
+  global menuLenIndex
+  global skipLines
+  global renderedData
+  global outPutScreen
+  
+  menuAutoComp = rightSide
+  debug("Filter: " + str(menuFilter))
+  #debug("menuAutoComp: " + str(menuAutoComp))
+  termSize = stdscr.getmaxyx()
+  yx = stdscr.getyx()
+  
+
+  #setup emptyLine
+  emptyLine = ""
+  for jojo in range(0, termSize[1]):
+    emptyLine = emptyLine + " "
+  maxLen = outputStart
+  appList = rightSide
+  
+  placeHolder = ""
+  
+  if len(leftSide) == 1:
+    for shitIDontNeed in leftSide[0]:
+      placeHolder = placeHolder + " "
+
+
+  #setup size of menu
+  if len(appList) >  maxLen:
+    menuSize = maxLen
+  else:
+    menuSize = len(appList) 
+
+  #find place to print categorie
+  rootMenuLine = leftSideLine
+
+
+  #find longest word
+  longest = 0
+  for menuItem in appList:
+    if len(menuItem) > longest:
+      longest = len(menuItem) 
+
+  #find longest left Side thing
+  leftSideSize = 0
+  leftSideBigName = ""
+  for item in leftSide:
+    if len(item) > leftSideSize:
+      leftSideSize = len(item)
+      leftSideBigName = item
+    
+  """
+  menuBase = ""
+  minSize = len(leftSideBigName + " ") + longest
+  #don't shrink menu bash 1/2
+  if int(termSize[1]/2) > minSize:
+    minSize = int(termSize[1]/2)
+    
+  for i in range(0, len(leftSideBigName + " ") + minSize):
+    if len(menuBase) >= 5:
+      break
+    menuBase = menuBase + " "
+  """
+  
+  #menuFilter[1]
+  drawMainMenu = ""
+  adjustedIndex = 0
+          
+          
+  for menuLenIndex in range(0, menuSize + 1):
+    drawIndex = botLine-drawLevel-menuLenIndex
+    if drawIndex > termSize[0] -2 or drawIndex < 3:
+      #this is bad...
+      time.sleep(.0001) #I don't know why we need to sleep... 
+      return
+    try:
+      stdscr.move(drawIndex, 0)
+      #debug("NOT :) Crit error drawing menu at index: " + str(drawIndex), Level=2)
+    except Exception:
+      debug("Crit error moving to index: " + str(drawIndex), Level=2)
+      continue
+    #draw base
+    try:
+      stdscr.addstr(emptyLine,curses.color_pair(menuColor))
+    except Exception:
+      debug("Crit error drawing menu at index: " + str(drawIndex), Level=2)
+      return
+    #draw text
+    stdscr.move(drawIndex, 0)
+    
+    #mark term space used
+    skipLines.append(drawIndex)
+    try:
+      renderedData[outPutScreen][drawIndex] = []
+    except Exception:
+      pass
+    
+    
+    if len(leftSide) == 1:
+      if adjustedIndex == rootMenuLine:
+        drawMainMenu = leftSideBigName
+      else:
+        drawMainMenu = placeHolder
+    elif adjustedIndex < len(leftSide):
+      drawMainMenu = leftSide[adjustedIndex]
+    try:
+      menuText = drawMainMenu + " " + appList[adjustedIndex]
+    except Exception:
+      continue
+    stdscr.addstr(menuText,curses.color_pair(menuColor))
+    adjustedIndex = adjustedIndex + 1
+
+def updateDisplay(**kwargs):
+  global screenThread
+  global callBackDisplay
+  global displayCallbackArgs
+  
+  if screenThread == "":
+    #kick of thread for the first time
+    debug("New displayThread", Level=-1)
+    screenThread = threading.Thread(target=updateDisplayCore, kwargs=(kwargs))
+    screenThread.start()
+    return
+  
+  #check if we are still running a update
+  if not screenThread.isAlive():
+    debug("New displayThread", Level=-1)
+    screenThread = threading.Thread(target=updateDisplayCore, kwargs=(kwargs))
+    screenThread.start()
+  else:
+    #Tell current thread to call itself back
+    if displayCallbackArgs != {}:
+      for key in kwargs:
+        if key not in displayCallbackArgs.keys():
+          displayCallbackArgs[key] = kwargs[key]
+    displayCallbackArgs = kwargs #TODO add append new args as we go..
+    callBackDisplay = True
+    debug("Skipped updateDisplay!... callback setup", Level=-1)
+    
+    
+
+  
+  
+#setting interfaceOnly to true will only update the menu. Not the bash session.
+#callback is only used if updateDisplay is called before update is done
+#rerender resets displayed buffer (forcing all chars to have changed) 
+#interfaceOnly skips updating stdout
+
+def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False, callback=False, showAutoComplete=True, age=0):
+  global outputData
+  global renderedData
+  global outPutScreen
+  global outputStart
+  global inputData
+  global menuShowing
+  global menuFilter
+  global objectOfAttention
+  global MENU_CAN_RUN
+  global screens
+  global TTYReady
+  global inputIndex
+  global canComplete
+  global callBackDisplay
+  global displayCallbackArgs
+  global skipLines
+  global botLine
+  global drawLevel
+  global menuLenIndex
+  global drawing
+  global commandText
+  global promptIndex
+  global maxInputSize
+  global inputline
+  global inputOffset
+  global doResize
+  global oldTermSize
+  global termSize
+  global promptTxt
+  global role
+  
+  
+  if drawing:
+    debug("Critical Error, Some other display thread running 1231", Level=2)
+    return
+  drawing = True
+  
+  
+  
+  if callback:
+    displayCallbackArgs = {}
+  
+  debug("CALLED UPDATE")
+    
+  
+  #This works.... but is slow and could be better
+  #It changes global doResize which is handled in main()... at some point
+  termSize = stdscr.getmaxyx()
+  if oldTermSize != termSize:
+    doResize = True
+    debug("Setup Resize call")
+    stdscr.clear()
+    curses.resizeterm(termSize[0], termSize[1])
+  #update oldTermSize  
+  oldTermSize = termSize
+  
+  
+  yx = stdscr.getyx()
+
+  if pop:
+    inputData.pop(-1)
+  
+  
+  if rerender == True:
+    renderedData[outPutScreen] = []
+  
+  
+
+  #setup emptyLine
+  emptyLine = ""
+  for jojo in range(0, termSize[1]):
+    emptyLine = emptyLine + " "
+  
+
+    
+  #level of printing
+  drawLevel = 0
+  maxLevel = termSize[0] - 5
+  botLine = outputStart + 2
+  
+  
+  ##########display input line
+  stdscr.move(inputline, 0)
+  stdscr.addstr(promptTxt,curses.color_pair(promptColor))
+  
+  displayText = ""
+  for lineIndex in range(0, int(len(commandText) / maxInputSize) + 1):
+    #debug("Index: " + str(lineIndex))
+    displayText = displayText + commandText[(lineIndex -1 )* maxInputSize:lineIndex * maxInputSize] + "\n"
+
+      
+  
+  displayText = displayText + commandText[lineIndex* maxInputSize:]
+  displayText = displayText.strip('\n')
+
+
+  #find len to end of prompt from command
+  deadSpace = termSize[1] - promptIndex - len(displayText.split("\n")[-1]) - 1
+  #create spaces to dispaly for empty space to the end of the prompt
+  deadSpaceText = ""
+  for yoyoGEEEE in range(0, deadSpace + 1):
+    deadSpaceText = deadSpaceText + " "
+    
+    
+  #add desktopSwitcher to end of deadSpace
+  if role == 'menu':
+    desktopSwitcher = getDesktopString()
+    #desktopSwitcher =  getWindows()[2]
+    deadSpaceText = deadSpaceText[:-len(desktopSwitcher)] + desktopSwitcher
+    
+    
+  #adjust inputline (if we have a long input line)
+  adjustedInputLine = inputline - len(displayText.split("\n")) + 1
+  
+  level = 1
+
+  #write command to prompt
+  for line in displayText.split("\n"):
+    try:
+      #FIXING... TODO WORKING
+      stdscr.move(adjustedInputLine, promptIndex)
+      stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
+      adjustedInputLine = adjustedInputLine + 1
+    except Exception as e:
+      #something went wrong drawing
+      continue
+    
+  #update InputIndex
+  inputIndex = (inputline, promptIndex + len(displayText.split("\n")[-1]) + inputOffset)
+  
+  
+  #########display autocomp
+  if not showAutoComplete or canComplete == [] or InputFocus == "bash":
+    skipLines = []
+  else:
+    skipLines = []
+    #debug("FUCK " + str(canComplete), Level=2)
+    maxLevel = termSize[0] - 5
+    botLine = outputStart + 2
+    #debug(outputStart, Level=2)
+    #debug(maxLevel, Level=2)
+    #debug(canComplete, Level=2)
+    for autocomp in canComplete:
+      index = autocomp[0]
+      text = autocomp[1]
+      
+      #trim text if it is too big 
+      if len(text) > termSize[1] - promptIndex:
+        #cut down to term size
+        text = text[-termSize[1] + promptIndex:]
+        #add ... to start
+        #text = "..." + text[3:]
+        
+      #text = "placeHolder"
+      #draw 
+      stdscr.move(botLine-drawLevel,0)
+      stdscr.addstr(emptyLine,curses.color_pair(completeColor))
+      stdscr.move(botLine-drawLevel,index)
+      stdscr.addstr(text,curses.color_pair(completeColor))
+      #make as skip...
+      skipLines.append(botLine-drawLevel)
+      #update renderedData if we can...
+      try:
+        renderedData[outPutScreen][botLine-drawLevel] = []
+      except Exception:
+        pass
+      drawLevel = drawLevel + 1
+      if drawLevel > maxLevel:
+        break
+      
+  #############display top bar
+  focusName = ""
+  secondaryAtribute = ""
+  topbarDisplay = ""
+  if len(objectOfAttention) > 1:
+    #first target
+    focusName = objectOfAttention[0][1]
+    secondaryAtribute = ""
+    for obj in objectOfAttention:
+      if obj[1] == focusName:
+        secondaryAtribute = secondaryAtribute + obj[0] + ' '
+    
+
+
+  #TODO limit stringToDisplay to term size
+  else:
+    focusName = ""
+    secondaryAtribute = ""
+  #try reading form outPutScreen #TODO just check if screens[outPutScreen] is ready
+  try:
+    debug("###############: " + str(screens[outPutScreen].report_device_attributes()))
+  except Exception:
+    debug("Screen not ready...", Level=2)
+    return
+  
+  displayRaw = str(outPutScreen) + "|" + focusName + " " + secondaryAtribute + " "
+  #find number of unused spaces (for nice clean output) 
+  numberFree = termSize[1] - len(displayRaw)
+  emptyPart = ""
+  if numberFree < 0:
+    focusName = focusName[abs(numberFree):]
+    emptyPart = ""
+  else:
+    for fishMan in range(0, numberFree):
+      emptyPart = emptyPart + " "
+  
+  
+  if role == "menu":
+    #############display open winodws
+    windowSwitcherMaxSize = len(emptyPart)
+    windowList = getWindows()
+    if len(windowList) == 0:
+        windowList =['']
+    windowNameDisplaySize = int(windowSwitcherMaxSize/len(windowList))
+    
+    winodwListDisplayText = ""
+    if windowNameDisplaySize >= 1:
+      for windowsIndex in range(0, len(windowList)):
+        winodwListDisplayText = winodwListDisplayText + windowList[windowsIndex][:windowNameDisplaySize -2] + ".. "
+      #set emptyPart to winodwListDisplayText.. but keep the end of emptyPart...
+      if len(emptyPart) > len(winodwListDisplayText):
+        emptyPart = winodwListDisplayText + emptyPart[len(winodwListDisplayText):]
+      else:
+        emptyPart = winodwListDisplayText
+        
+  #topbarDisplay = displayRaw + emptyPart 
+  topbarDisplay = displayRaw + emptyPart 
+  #draw bar
+  stdscr.move(0, 0)
+  stdscr.addstr(topbarDisplay,curses.color_pair(topColor))
+  
+  
+  
+  
+  #########display menu if needed
+  if menuShowing:
+    #setup menubackgound
+    """
+    menuBase = ""
+    for potato in range(0, int(termSize[1]/2)):
+      menuBase = menuBase + " "
+    """
+    #if ... show default Applications
+    if menuFilter[0] == 'Applications':
+      if menuFilter[1] == "":
+        menuSize = len(mainMenuCategories)
+        for menuLenIndex in range(0, menuSize):
+          drawIndex = botLine-drawLevel-menuLenIndex
+          if drawIndex < 1:
+            break
+          #TODO fix this crash right...
+          try:
+            stdscr.move(drawIndex, 0)
+          except Exception:
+            debug("Critical Error debug info <drawIndex>: " + str(drawIndex), Level=2)
+            continue
+          #draw base
+          stdscr.addstr(emptyLine,curses.color_pair(menuColor))
+          #draw text
+          stdscr.move(drawIndex, 0)
+          #adjustedIndex = abs((outputStart - menuSize) - drawIndex)
+          #debug(adjustedIndex)
+          stdscr.addstr(list(mainMenuCategories[menuLenIndex].keys())[0],curses.color_pair(menuColor))
+          
+          #mark term space used
+          skipLines.append(drawIndex)
+          try:
+            renderedData[outPutScreen][drawIndex] = []
+          except Exception:
+            pass
+    
+    
+      elif menuFilter[1] in mainMenuCatList:
+        categoriesToShow = []
+        appList = []
+        for tmpCat in mainMenuCategories:
+          if list(tmpCat.keys())[0] == menuFilter[1]:
+            #debug("Yo: " + str(tmpCat[menuFilter[1]]))
+            categoriesToShow = categoriesToShow + (tmpCat[menuFilter[1]])
+            
+        for knownCategorie in categoriesToShow: 
+          if knownCategorie in applicationCategories:
+            appList = appList + applicationCategories[knownCategorie]
+        #appList "should" have a list of apps of type Application. and be of a categorie in categoriesToShow
+        maxLen = outputStart
+        
+        x = 0
+        rootMenuLine = 0
+        for findLineIndex in mainMenuCategories:
+          if list(findLineIndex.keys())[0] == menuFilter[1]:
+            rootMenuLine = x
+            break
+          x = x + 1
+        rootMenuLine = len(mainMenuCategories) - rootMenuLine
+        rootMenuLine = outputStart - rootMenuLine
+        
+        drawMenuPart([menuFilter[1]],appList, leftSideLine=rootMenuLine)
+
+        
+      elif menuFilter[1] in list(desktopApplications.keys()):
+        menuSize = len(mainMenuCategories)
+        if MENU_CAN_RUN != "":
+          #draw text
+          stdscr.move(botLine-drawLevel, 0)
+          stdscr.addstr(MENU_CAN_RUN,curses.color_pair(menuColor))
+          
+          #mark term space used
+          skipLines.append(botLine-drawLevel)
+          try:
+            renderedData[outPutScreen][botLine-drawLevel] = []
+          except Exception:
+            pass
+    
+    elif menuFilter[0] == 'Type':
+      #check if we have a app that can handle whatever type.
+      name = "Error: "
+      appList = [menuFilter[1]]
+      if menuFilter[1] in list(applicationByType.keys()):
+        appList = applicationByType[menuFilter[1]]
+        name = [menuFilter[1]]
+      
+      drawMenuPart(name, appList)
+
+
+
+  #########################MAIN STDOUT
+  printing = True
+  textIndex = -1
+  #lineIndex = outputStart
+  screenOffset = outputStart
+  inputDataMaxIndex = outputStart - len(inputData)
+  
+  screenWeDisplayed = [[]]
+  useBlankSpace = False
+  lines = termSize[0] - 2
+  rows = termSize[1]
+  
+  #print bash stuff
+  #debug( str(len(outputData[outPutScreen][-1])), Level=2)
+  try:
+    if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady and (not interfaceOnly or rerender):
+      #oldData = readScreen()
+      #debug(oldData, Level=2)
+      for l in range(0, lines):
+        screenWeDisplayed.append([])
+        if l+1 in skipLines:
+          continue
+        useBlankSpace = False
+        #if screenSize passes buffer size
+        if l > len(outputData[outPutScreen]):
+          useBlankSpace = True
+        r=0
+        for r in range(0,rows):
+          if r > len(outputData[outPutScreen][l]):
+            useBlankSpace = True
+          #stdscr.move(l+1, r)
+          
+          if not useBlankSpace:
+            char = outputData[outPutScreen][l][r].data
+            bgColor = outputData[outPutScreen][l][r].bg ##TODO support this.. curses color_pairs kinda suck
+            fgColor = outputData[outPutScreen][l][r].fg
+            bold = outputData[outPutScreen][l][r].bold
+          else:
+            char = " "
+            bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
+            fgColor = "default"
+            bold = False
+            
+          #build clean dispaly data
+          cleanDic = {}
+          cleanDic['char'] = char
+          cleanDic['bgColor'] = bgColor
+          cleanDic['fgColor'] = fgColor
+          cleanDic['bold'] = bold
+          
+          
+          screenWeDisplayed[l].append(cleanDic)
+          #list might be a diff size
+          try:
+            renderedChar = renderedData[outPutScreen][l][r]['char']
+            renderedBgColor = renderedData[outPutScreen][l][r]['bgColor']
+            renderedFgColor = renderedData[outPutScreen][l][r]['fgColor']
+            renderedBold = renderedData[outPutScreen][l][r]['bold']
+            
+            
+          except Exception:
+            renderedChar = ""
+          
+          #Skip if drawn before
+          if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
+              
+            #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
+            continue
+
+          #if fgColor == 'default':
+            #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
+            #fgColor = 'black'
+          if fgColor not in colors.keys():
+            fgColor = 'default'
+          if bgColor not in colors.keys():
+            bgColor = 'default'
+          if bgColor == 'white':
+            bgColor = 'default'
+          #only let default + default get called 
+          if bgColor != 'default' and fgColor == 'default':
+            bgColor = 'white'
+          #elif fgColor != 'default' and bgColor == 'default':
+            #fgColor = 'white'
+          #if bgColor == 'default':
+            #bgColor = 'white'
+          #if fgColor == 'default' and BLACKTERM:
+            #fgColor = 'white'
+
+          #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
+          #charColor = colorMap[0][4]
+          if fgColor != 'default' and bgColor == 'default':
+            charColor = defaultColorMap[colors[fgColor] + 1]
+            #debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
+          elif  bgColor == 'default' and fgColor == 'default':
+            charColor = defaultColorMap[0]
+          else:
+            charColor = colorMap[colors[bgColor]][colors[fgColor]]
+          #charColor = 1
+          #if charColor != 0:
+            #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
+          stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
+
+          #else:
+            #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
+            #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
+          #except Exception:
+            #debug("Fucked up code" , Level=2)
+            #renderedData[outPutScreen] = []
+            
+          
+      #save updated display
+      renderedData[outPutScreen] = screenWeDisplayed
+  except Exception as e:
+    debug("failed to update bashscreen", Level=2)
+      
+  
+  #push update
+  #stdscr.refresh()
+  
+  
+
+  
+    
+  #move back and update
+  
+  if InputFocus == 'bash':
+    #update cursor
+    try:
+      stdscr.move(screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x)
+    except Exception:
+      debug("Critical Error updating cursor.", Level=2)
+      debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)
+  else:
+    try:
+      stdscr.move(*inputIndex)
+    except Exception:
+      pass
+  
+  
+  stdscr.refresh()
+  drawing = False
+  #check if we already have more data to update
+  #sleep for 1frame
+  time.sleep(1/60)
+  if callBackDisplay:
+    if age > 100:
+      debug("DisplayThread too old.. restarting", Level=2)
+      return
+    callBackDisplay = False
+    debug("Returning display callback", Level=-1)
+    displayCallbackArgs['callback'] = True
+    displayCallbackArgs['age'] = age + 1
+    #debug(displayCallbackArgs, Level=2)
+    updateDisplayCore(**displayCallbackArgs)
+  else:
+    debug("Display Updated. Exiting", Level=-1)
+    return
+    
