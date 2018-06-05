@@ -362,18 +362,28 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       emptyPart = emptyPart + " "
   
   
+  
+  #############display open winodws
   if role == "menu":
-    #############display open winodws
     windowSwitcherMaxSize = len(emptyPart)
     windowList = getWindows()
     if len(windowList) == 0:
         windowList =['']
     windowNameDisplaySize = int(windowSwitcherMaxSize/len(windowList))
-    
     winodwListDisplayText = ""
     if windowNameDisplaySize >= 1:
       for windowsIndex in range(0, len(windowList)):
-        winodwListDisplayText = winodwListDisplayText + windowList[windowsIndex][:windowNameDisplaySize -2] + ".. "
+        toAdd = ""
+        if len(windowList[windowsIndex]) > windowNameDisplaySize:
+          if windowNameDisplaySize > 2:
+            toAdd = windowList[windowsIndex][:windowNameDisplaySize -3] + ".. "
+          else:
+            toAdd = windowList[windowsIndex][:windowNameDisplaySize -1] + " "
+        else:
+          toAdd = windowList[windowsIndex][:windowNameDisplaySize] + " "
+        
+        winodwListDisplayText = winodwListDisplayText + toAdd
+        
       #set emptyPart to winodwListDisplayText.. but keep the end of emptyPart...
       if len(emptyPart) > len(winodwListDisplayText):
         emptyPart = winodwListDisplayText + emptyPart[len(winodwListDisplayText):]
