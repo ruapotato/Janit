@@ -185,7 +185,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   global termSize
   global promptTxt
   global role
-  
+  global openWindows
   
   if drawing:
     debug("Critical Error, Some other display thread running 1231", Level=2)
@@ -286,46 +286,12 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   inputIndex = (inputline, promptIndex + len(displayText.split("\n")[-1]) + inputOffset)
   
   
-  #########display autocomp
-  if not showAutoComplete or canComplete == [] or InputFocus == "bash":
-    skipLines = []
-  else:
-    skipLines = []
-    #debug("FUCK " + str(canComplete), Level=2)
-    maxLevel = termSize[0] - 5
-    botLine = outputStart + 2
-    #debug(outputStart, Level=2)
-    #debug(maxLevel, Level=2)
-    #debug(canComplete, Level=2)
-    for autocomp in canComplete:
-      index = autocomp[0]
-      text = autocomp[1]
-      
-      #trim text if it is too big 
-      if len(text) > termSize[1] - promptIndex:
-        #cut down to term size
-        text = text[-termSize[1] + promptIndex:]
-        #add ... to start
-        #text = "..." + text[3:]
-        
-      #text = "placeHolder"
-      #draw 
-      stdscr.move(botLine-drawLevel,0)
-      stdscr.addstr(emptyLine,curses.color_pair(completeColor))
-      stdscr.move(botLine-drawLevel,index)
-      stdscr.addstr(text,curses.color_pair(completeColor))
-      #make as skip...
-      skipLines.append(botLine-drawLevel)
-      #update renderedData if we can...
-      try:
-        renderedData[outPutScreen][botLine-drawLevel] = []
-      except Exception:
-        pass
-      drawLevel = drawLevel + 1
-      if drawLevel > maxLevel:
-        break
-      
-  #############display top bar
+  
+  
+  
+  
+  
+    #############display top bar
   focusName = ""
   secondaryAtribute = ""
   topbarDisplay = ""
@@ -371,16 +337,24 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         windowList =['']
     windowNameDisplaySize = int(windowSwitcherMaxSize/len(windowList))
     winodwListDisplayText = ""
+    
+    #put window data in global var
+    openWindows = []
+    for winName in windowList:
+      openWindows.append("\\"+winName)
+
+    
+    #try to display the text wihtout going over windowSwitcherMaxSize
     if windowNameDisplaySize >= 1:
       for windowsIndex in range(0, len(windowList)):
         toAdd = ""
-        if len(windowList[windowsIndex]) > windowNameDisplaySize:
+        if len(windowList[windowsIndex]) + 1 > windowNameDisplaySize:
           if windowNameDisplaySize > 2:
-            toAdd = windowList[windowsIndex][:windowNameDisplaySize -3] + ".. "
+            toAdd = "\\" + windowList[windowsIndex][:windowNameDisplaySize -3] + ". "
           else:
-            toAdd = windowList[windowsIndex][:windowNameDisplaySize -1] + " "
+            toAdd = "\\" + windowList[windowsIndex][:windowNameDisplaySize -1] + " "
         else:
-          toAdd = windowList[windowsIndex][:windowNameDisplaySize] + " "
+          toAdd = "\\" + windowList[windowsIndex][:windowNameDisplaySize] + " "
         
         winodwListDisplayText = winodwListDisplayText + toAdd
         
@@ -398,6 +372,53 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
   
   
+  
+  
+  
+  
+  
+  
+  
+  #########display autocomp
+  if not showAutoComplete or canComplete == [] or InputFocus == "bash":
+    skipLines = []
+  else:
+    skipLines = []
+    #debug("FUCK " + str(canComplete), Level=2)
+    maxLevel = termSize[0] - 5
+    botLine = outputStart + 2
+    #debug(outputStart, Level=2)
+    #debug(maxLevel, Level=2)
+    #debug(canComplete, Level=2)
+    for autocomp in canComplete:
+      index = autocomp[0]
+      text = autocomp[1]
+      
+      #trim text if it is too big 
+      if len(text) > termSize[1] - promptIndex:
+        #cut down to term size
+        text = text[-termSize[1] + promptIndex:]
+        #add ... to start
+        #text = "..." + text[3:]
+        
+      #text = "placeHolder"
+      #draw 
+      stdscr.move(botLine-drawLevel,0)
+      stdscr.addstr(emptyLine,curses.color_pair(completeColor))
+      stdscr.move(botLine-drawLevel,index)
+      stdscr.addstr(text,curses.color_pair(completeColor))
+      #make as skip...
+      skipLines.append(botLine-drawLevel)
+      #update renderedData if we can...
+      try:
+        renderedData[outPutScreen][botLine-drawLevel] = []
+      except Exception:
+        pass
+      drawLevel = drawLevel + 1
+      if drawLevel > maxLevel:
+        break
+      
+
   
   #########display menu if needed
   if menuShowing:

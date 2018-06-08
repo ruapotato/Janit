@@ -54,14 +54,14 @@ def setDesktop(right=False, left=False, desktopInt=-1):
     cmd = "sleep .12; xte 'keydown Shift_L' 'keydown Control_L' 'keydown Alt_L' 'key Right' 'keyup Shift_L' 'keyup Control_L' 'keyup Alt_L' 'keyup Right'"
     #cmd = "xdotool key R"
     bashRun(cmd, ctlTerm=True)
-    debug("Running it right...", Level=2)
+    #debug("Running it right...", Level=2)
     #xdotool key Control_L+Alt_L+Right
   elif left:
     #cmd = "sleep .12; xdotool key Shift_L+Control_L+Alt_L+Left"
     cmd = "sleep .12; xte 'keydown Shift_L' 'keydown Control_L' 'keydown Alt_L' 'key Left' 'keyup Shift_L' 'keyup Control_L' 'keyup Alt_L' 'keyup Left'"
     #cmd = "xdotool key L"
     bashRun(cmd, ctlTerm=True)
-    debug("Running it Left...", Level=2)
+    #debug("Running it Left...", Level=2)
     
   elif desktopInt != -1:
     #this needs to do something.... right? 
@@ -130,6 +130,19 @@ def setDesktop(right=False, left=False, desktopInt=-1):
   #ewmh.setMoveResizeWindow(thisWindow, x=thisWindowGeometry['x'], y=thisWindowGeometry['y'], w=thisWindowGeometry['width'], h=thisWindowGeometry['height'])
   #ewmh.display.flush()
   """
+def setActiveWindow(name):
+  if name.startswith("\\"):
+    name = name[1:]
+  activeDesktop = getDesktopString(justInt=True)
+  for win in ewmh.getClientList():
+    #check if this is our desktop
+    if ewmh.getWmDesktop(win) == activeDesktop:
+      #check if this is the window we want to set active
+      if name == str(ewmh.getWmName(win))[2:-1]:
+        ewmh.setActiveWindow(win)
+          
+  
+  
 def getWindows(filterByDestkop=True):
   windowNames = []
   activeDesktop = getDesktopString(justInt=True)

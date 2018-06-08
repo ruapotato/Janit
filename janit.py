@@ -28,6 +28,8 @@ importedSerial = {}
 importedCMD = []
 inputIndex = (0,0)
 
+#used to hold name of open windows
+openWindows = []
 
 #debug settings
 debugging = False
@@ -506,6 +508,7 @@ def main():
   global doResize
   global termSize
   global oldTermSize
+  global openWindows
   
   termSize = stdscr.getmaxyx()
   oldTermSize = termSize
@@ -604,7 +607,7 @@ def main():
       #debug("Key to be handled: " + repr(c))
       if c.startswith('\x1bO'):
         nextKey = readchar.readkey()
-        debug("kinda c=" + str(nextKey), Level=2)
+        #debug("kinda c=" + str(nextKey), Level=2)
         if nextKey == "C":
           c = 'KEY_RIGHT'
         elif nextKey == "D":
@@ -631,7 +634,7 @@ def main():
             debug("BTAB>>>>>>>>>>>>>>>>")
           #handle arrow keys
           elif tmpC.endswith(';5'):
-            debug(";5 yep", Level=2)
+            #debug(";5 yep", Level=2)
             tmpC = tmpC + readchar.readkey()
             if tmpC.endswith('C'):
               c = "kRIT5"
@@ -642,7 +645,8 @@ def main():
             elif tmpC.endswith('B'):
               c = "kDN5"
           else:
-            debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
+            pass
+            #debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
             #debug("Mapped KEY: : "+ str(c), Level=2)
         else:
           debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
@@ -853,6 +857,7 @@ def main():
         
         ##########################run command!! :) #############################
         if c == '\r':
+          menuShowing = False
           #add new line to ouput if no text was entered
           if commandText.strip() == "":
             InputFocus = "bash"
@@ -896,6 +901,10 @@ def main():
             #if commandText.isdigit():
               #bashCommand = "miniterm.py /dev/ttyUSB" + str(int(commandText) -1) + " 115200"
               #bashRun(bashCommand)
+          
+          if commandText.startswith("\\"):
+            if commandText in openWindows:
+              setActiveWindow(commandText)
           
           #if we enter done... reset target shit
           if commandText == 'done':
@@ -1088,6 +1097,10 @@ def main():
         
         #add importedCMD to auto complete
         autocomplete = autocomplete + importedCMD
+        
+        #add open windows
+        autocomplete = autocomplete + openWindows
+        
         
         #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
         for possibility in autocomplete:
