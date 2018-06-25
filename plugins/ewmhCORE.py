@@ -27,7 +27,7 @@ def getDesktopString(justInt=False):
     return activeDesktop
   
   
-  debug(numDesktops, Level=2)
+  #debug(numDesktops, Level=2)
   for desktopIndex in range(0,numDesktops):
     if desktopIndex == activeDesktop:
       fullText = fullText + activeDesktopTxt

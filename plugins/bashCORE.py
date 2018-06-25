@@ -1,5 +1,7 @@
 #this will run and yield the output of bash and will display its output in the top blue box
-def bashAttach():
+
+
+def bashAttach(nativeBash=True,OS='na'):
   global outputData
   global outPutScreen
   global bashProcessList
@@ -10,11 +12,50 @@ def bashAttach():
     bashProcessList = []
   #attach to current screen
   myScreen = outPutScreen
-  bashCMD = "bash"
+  
+
+  if nativeBash:
+    bashCMD = "bash"
+  else:
+    socketConnected = False
+    #this will keep the tty open and alow for us to connect with: setsid sh -c 'bash <> /dev/pts/8 >&0 2>&1'
+    bashCMD = "sleep infinity"
+    #debug("INFO NEEDED: " + os.ttyname(slaves[myScreen]), Level=2)
+    socketFile = "/tmp/" + OS + "_janit"
+    debug("Try", Level=2)
+    try:
+      s = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+      s.connect(socketFile)
+      socketConnected = True
+    except Exception:
+      debug("Cannot open socket(Host OS fallback): " + socketFile, Level=3) #TODO make debug Level 3 visible to user
+      socketConnected = False
+    #check if we
+    if socketConnected:
+      #get user
+      #debug("FishFOdd " , Level=2)
+      user = os.getlogin() #get owner of controlling terminal.
+      passwdFile = open("/home/"+user+"/.janit/.shit").readlines()[0].strip()
+      ttyName = os.ttyname(slaves[myScreen]).split("/")[-1]
+      #debug("INFO NEEDED2: " + ttyName, Level=2)
+      msg = user + ':' + ttyName +':' + passwdFile
+      msg = str.encode(msg)
+      s.send(msg)
+      #data = s.recv(1024)
+      s.close()
+    else:
+      bashCMD = "bash"
+      
+  #this will run local bash
+  #bashCMD = "bash"
   #tailCMD="echo 1; sleep 1; echo 2"
   
+  
+  debug("running shell CMD: " + bashCMD + " " + OS, Level=1)
+
   bashProcessList.append( subprocess.Popen(bashCMD, preexec_fn=os.setsid, stdin=slaves[myScreen], stdout=slaves[myScreen], stderr=slaves[myScreen], universal_newlines=True, shell=True) )
   while bashProcessList[myScreen].poll() is None:
+    #debug("shell CMD out..", Level=2)
     data = os.read(masters[myScreen], 1026)
     #debug(str(myScreen) + " new data " + str(data))
     yield data
@@ -22,7 +63,7 @@ def bashAttach():
 
 
 #will Attach to current screen
-def bashScreenRef():
+def bashScreenRef(**kwargs):
   global streams
   global screens
   global outputData
@@ -34,7 +75,7 @@ def bashScreenRef():
   debug("OPENING SCREEN WITH DISPLAY: " + str(outPutScreen))
   thisOutputScreen = outPutScreen
   outputIndex = 0
-  for outputBit in bashAttach():
+  for outputBit in bashAttach(**kwargs):
     
     if not RUNNING:
       debug("end bash")

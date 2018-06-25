@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import curses,readchar, time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib
+import curses,readchar, time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib, socket, glob
 
 #shit fix for black terms
 #BLACKTERM = True
@@ -509,6 +509,7 @@ def main():
   global termSize
   global oldTermSize
   global openWindows
+  global OS_LIST
   
   termSize = stdscr.getmaxyx()
   oldTermSize = termSize
@@ -548,6 +549,9 @@ def main():
   #stdscr.refresh()
 
   
+  #setup chroots (if we have them running)
+  OS_LIST = bashServerList()
+  newChroot = False
 
   #set input focus (bash or janit) 
   InputFocus = "janit"
@@ -570,6 +574,9 @@ def main():
   
   #kick off shell thread (the middle bash part)
   bashThreads = []
+  #for ubuntu use
+  #bashThreads.append(threading.Thread(target=bashScreenRef, kwargs={"nativeBash": False, "OS": 'ubuntu'}))
+  #for native OS
   bashThreads.append(threading.Thread(target=bashScreenRef))
   bashThreads[-1].start()
   
@@ -751,7 +758,12 @@ def main():
 
           
 
-
+      #handle chroot
+      if newChroot:
+        #add new screen to end of screens
+        outPutScreen = len(outputData)
+        
+        
       
       #init new bash session
       if len(outputData) <= outPutScreen:
@@ -768,8 +780,12 @@ def main():
         #debug("80 : " + str(termSize[1]))
         screens.append(newScreen)
         streams.append(pyte.ByteStream(screens[-1]))
-        
-        bashThreads.append(threading.Thread(target=bashScreenRef))
+        if newChroot:
+          bashThreads.append(threading.Thread(target=bashScreenRef, kwargs={"nativeBash": False, "OS": chrootOS}))
+          #done adding new chroot
+          newChroot = False
+        else:
+          bashThreads.append(threading.Thread(target=bashScreenRef))
         bashThreads[-1].start()
         
         bashRun(initCMD)
@@ -856,7 +872,7 @@ def main():
         
         
         ##########################run command!! :) #############################
-        if c == '\r':
+        if c == '\r': #fuck \r... \n???
           menuShowing = False
           #add new line to ouput if no text was entered
           if commandText.strip() == "":
@@ -885,6 +901,15 @@ def main():
               debug("WOOOOWW" + str(bashOut), Level=2)
             #exec(commandText.split(" ")[0] + "()")
             """
+          
+          #check for chroot cmd
+          if commandText in OS_LIST:
+            newChroot = True
+            chrootOS = commandText
+            commandText = ""
+            c = ""
+            forceWhileLoop = True
+            continue
           
           #check if we should exit
           if commandText == "exit":
@@ -977,9 +1002,9 @@ def main():
             TryAutocomplete = True
           c = ''
         #handle backspace
-        debug("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY YO: " + c)
+        #debug("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY YO: " + c)
         if c == "\x7f":
-          debug("BACKSPACE>>>>>>>>>>>")
+          #debug("BACKSPACE>>>>>>>>>>>")
           deletedKey = ""
           #don't delete the prompt :)
           if commandText == "":
@@ -1100,6 +1125,9 @@ def main():
         
         #add open windows
         autocomplete = autocomplete + openWindows
+        
+        #add chroots
+        autocomplete = autocomplete + OS_LIST
         
         
         #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)

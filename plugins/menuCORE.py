@@ -10,7 +10,12 @@ def getMimeType(fileName):
 def loadDesktopEntrys():
   
   #first find all the .desktops
-  paths = ["/usr/share/applications/", "~/.local/share/applications/"]
+  paths = []
+  if os.path.isdir("/usr/share/applications/"):
+    paths.append("/usr/share/applications/")
+  if os.path.isdir(os.path.expanduser("~") + "/.local/share/applications/"):
+    paths.append("~/.local/share/applications/")
+  #paths = ["/usr/share/applications/", "~/.local/share/applications/"]
   #paths = ["~/.local/share/applications/"]
   desktopEntrysFiles = []
   for path in paths:

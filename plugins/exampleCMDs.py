@@ -4,12 +4,18 @@ import time
 def test(args):
   yield 'clear'
   yield 'echo "' + str(args) + '"'
-  time.sleep(1)
   
+  for chroot in chroots(show='unsetup'):
+    yield 'echo ' + chroot
   #yield("echo 'moved right'")
   #lsOutput = readOut()
   
-
+def chroot(args):
+  #yield 'tits'
+  debug( bashServerList(), Level=2)
+  yield 'echo "tits"'
+  
+  
 def _thing():
   pass
 

@@ -208,6 +208,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     debug("Setup Resize call")
     stdscr.clear()
     curses.resizeterm(termSize[0], termSize[1])
+    inputline = termSize[0] - 1
   #update oldTermSize  
   oldTermSize = termSize
   
