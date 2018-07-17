@@ -4,7 +4,7 @@ Oh, and GPL3
 By David Hamner
 
 Want it?
-git clone https://hackersgametoo@bitbucket.org/hackersgametoo/janit.git
+git clone https://hackersgame@bitbucket.org/hackersgametoo/janit.git
 
 
 Install dependency is pyte, readchar, curses

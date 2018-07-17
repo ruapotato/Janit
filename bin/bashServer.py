@@ -38,7 +38,7 @@ while True:
     user = data.split(":")[0]
     tty = data.split(":")[1]
 
-    tty = "/dev/pts/" + tty
+    tty = "/dev/mainpts/" + tty
     print ("User: " + str(user))
     print ("tty: " + str(tty))
     

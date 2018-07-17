@@ -24,6 +24,7 @@ role = ["menu", "serial"]
 initCMD = ""
 keyLayout = 'Linux'
 importedSerial = {}
+importedSSH = {}
 
 importedCMD = []
 inputIndex = (0,0)
@@ -197,6 +198,7 @@ def loadUserConfig(Failed=False):
   global initCMD
   global keyLayout
   global importedSerial
+  global importedSSH
   
   
   #get full path
@@ -227,6 +229,21 @@ def loadUserConfig(Failed=False):
         speed = splitSerialConfig[3]
         importedSerial[readableName] = [port, speed]
         
+      #load SSH connections
+      #ssh:<readable name>:user:IP:Port
+      #ssh:testing:root:192.168.1.1:55
+      if configLine.startswith("ssh"):
+        splitSSHConfig = configLine.strip().split(":")
+        readableName = splitSSHConfig[1]
+        user = splitSSHConfig[2]
+        IP = splitSSHConfig[3]
+        #check if we have a port setup
+        if len(splitSSHConfig) == 5:
+          port = splitSSHConfig[4]
+        else:
+          port = "22"
+        
+        importedSSH[readableName] = [user,IP,port]
         
       debug(configLine)
   else:
@@ -910,6 +927,10 @@ def main():
             c = ""
             forceWhileLoop = True
             continue
+          #check if this is an ssh command
+          if commandText in tabSSH():
+            threading.Thread(target=runInThread, args=("ssh",commandText,)).start()
+            #ssh(commandText)
           
           #check if we should exit
           if commandText == "exit":
@@ -1113,7 +1134,10 @@ def main():
               autocomplete = autocomplete + [tabData]
             elif isinstance(tabData, list):
               autocomplete = autocomplete + tabData
+              
+        ####################################################################
         ####################Setup what we can autoComp######################
+        ####################################################################
         autocomplete = autocomplete + menuAutoComp 
         
         #add categories/Desktop Entrys to auto complete
@@ -1128,6 +1152,9 @@ def main():
         
         #add chroots
         autocomplete = autocomplete + OS_LIST
+        
+        #add SSH
+        autocomplete = autocomplete + tabSSH()
         
         
         #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)

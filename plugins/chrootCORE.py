@@ -1,9 +1,3 @@
-
-
-
-
-
-
 def bashServerList():
   #bashServer.py will open socket files, List and add to open OSlist
   openSockets = glob.glob("/tmp/*_janit")
@@ -13,12 +7,6 @@ def bashServerList():
     #TODO check this can be opened and looks... good?
     OSlist.append(HopeThisIsNotAVirus)
   return OSlist
-
-
-
-
-
-
 
 
 
