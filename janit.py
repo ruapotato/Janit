@@ -21,6 +21,7 @@ bashBuffSize = 400
 #menu: loads .desktop apps
 #serial: parse commands for serial switch interface
 role = ["menu", "serial"]
+WM = True
 initCMD = ""
 keyLayout = 'Linux'
 importedSerial = {}
@@ -184,7 +185,7 @@ def mkconfig():
   
   #TODO chmod 600 this file (We don't want any user except current user to write to config) 
   #write default config:
-  config = "initCMD=ls -al\nrole=menu\n"
+  config = "initCMD=ls -al\nrole=menu\wm=True\n"
   with open(configFolder+"janit.cfg", "w+") as newConfigFile:
     newConfigFile.write(config)
     
@@ -199,6 +200,7 @@ def loadUserConfig(Failed=False):
   global keyLayout
   global importedSerial
   global importedSSH
+  global WM
   
   
   #get full path
@@ -216,6 +218,13 @@ def loadUserConfig(Failed=False):
       elif configLine.startswith("role"):
         role = configLine.split("=")[-1].strip()
         
+      #load if we are doing the Window managmnet
+      elif configLine.startswith("wm"):
+        if "False" == configLine.split("=")[-1].strip():
+          WM=False
+        else:
+          WM=True
+        debug("WINMAN: " + str(WM), Level=2)
       #load Key layout
       elif configLine.startswith("windows_controles=True"):
         keyLayout = "Windows"

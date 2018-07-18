@@ -186,6 +186,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   global promptTxt
   global role
   global openWindows
+  global WM
   
   if drawing:
     debug("Critical Error, Some other display thread running 1231", Level=2)
@@ -261,7 +262,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     
     
   #add desktopSwitcher to end of deadSpace
-  if role == 'menu':
+  if WM:
     desktopSwitcher = getDesktopString()
     #desktopSwitcher =  getWindows()[2]
     deadSpaceText = deadSpaceText[:-len(desktopSwitcher)] + desktopSwitcher
