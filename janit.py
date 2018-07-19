@@ -185,7 +185,7 @@ def mkconfig():
   
   #TODO chmod 600 this file (We don't want any user except current user to write to config) 
   #write default config:
-  config = "initCMD=ls -al\nrole=menu\wm=True\n"
+  config = "initCMD=ls -al\nrole=menu\nwm=True\n"
   with open(configFolder+"janit.cfg", "w+") as newConfigFile:
     newConfigFile.write(config)
     
@@ -226,7 +226,7 @@ def loadUserConfig(Failed=False):
           WM=True
         debug("WINMAN: " + str(WM), Level=2)
       #load Key layout
-      elif configLine.startswith("windows_controles=True"):
+      elif configLine.startswith("windows_controls=True"):
         keyLayout = "Windows"
         
       #load serial connections
@@ -733,7 +733,7 @@ def main():
       
       
       #change Desktops
-      if role == "menu" and InputFocus == 'janit':
+      if WM and InputFocus == 'janit':
         if c == 'KEY_LEFT':
           setDesktop(left=True)
         elif c == 'KEY_RIGHT':
@@ -1300,6 +1300,9 @@ for fileWithCMDs in os.listdir(scriptPath + "/plugins/"):
 
 sys.path.insert(0, scriptPath + '/plugins/')
 for mod in initModules:
+  #don't import ewmhCORE if we don't need it
+  if not WM and mod == "ewmhCORE":
+    continue
   modFile = scriptPath + '/plugins/' + mod + ".py"
   script = ""
   for pythonLine in open(modFile).readlines():
