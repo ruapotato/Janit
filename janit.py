@@ -161,8 +161,15 @@ def debug(error, newLine='\n', Level=1):
         
     #run command in a thread
 def runInThread(function, args):
+  global InputFocus
+  global forceWhileLoop
   try:
     for bashOut in globals()[function](args):
+      #check if this is a cmd for us...
+      if bashOut == "...":
+        InputFocus = "bash"
+        forceWhileLoop =True
+        continue
       #pipe bash commands to active bash session
       bashOut = bashOut + '\n'
       os.write(masters[outPutScreen], bashOut.encode())
@@ -1301,7 +1308,10 @@ for fileWithCMDs in os.listdir(scriptPath + "/plugins/"):
 sys.path.insert(0, scriptPath + '/plugins/')
 for mod in initModules:
   #don't import ewmhCORE if we don't need it
+  #if not WM and mod == "ewmhCORE":
+  
   if not WM and mod == "ewmhCORE":
+    debug("skipping: : " + mod, Level=2)
     continue
   modFile = scriptPath + '/plugins/' + mod + ".py"
   script = ""
@@ -1314,7 +1324,7 @@ for mod in initModules:
         continue
       importedCMD.append(defName)
       debug('imported: ' + str(importedCMD))
-      
+  debug("running: " + script, Level=2)
   exec(script)
   
 stdscr = curses.initscr()
