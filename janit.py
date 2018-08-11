@@ -190,7 +190,6 @@ def mkconfig():
   if not os.path.isdir(configFolder):
     os.makedirs(configFolder)
   
-  #TODO chmod 600 this file (We don't want any user except current user to write to config) 
   #write default config:
   config = "initCMD=ls -al\nrole=menu\nwm=True\n"
   with open(configFolder+"janit.cfg", "w+") as newConfigFile:
@@ -201,7 +200,7 @@ def mkconfig():
     #write 30 random lowercase/digits to newpasswd
     newpasswd.write(''.join(random.choice(string.ascii_lowercase + string.digits) for _ in range(30)))
     #chmod 600
-    os.chmod(configFolder+".shit", 600)
+    os.chmod(configFolder+".shit", 0o600)
     
   
 
