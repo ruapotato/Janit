@@ -12,21 +12,22 @@ def serial(args):
     #yield 'picocom /dev/ttyUSB' + str(importedSerial[name][0]) + " -b " + str(importedSerial[name][1])
     
     #setup serial #miniterm.py is needed
-    yield 'miniterm.py /dev/ttyUSB' + str(importedSerial[name][0])
-    time.sleep(.2)
+    #yield 'miniterm.py /dev/ttyUSB' + str(importedSerial[name][0])
+    #time.sleep(.2)
     #send input
-    os.write(masters[outPutScreen], "\n\n".encode())
-    time.sleep(.3)
+    #os.write(masters[outPutScreen], "\n\n".encode())
+    #time.sleep(.3)
     #quit out of miniterm
-    for i in '\x1d':
-      os.write(masters[outPutScreen], i.encode())
+    #for i in '\x1d':
+     # os.write(masters[outPutScreen], i.encode())
     #wait for serial init
-    time.sleep(1.5)
+    #time.sleep(1.5)
 
     
     yield 'clear'
     yield 'echo "hi"'
     yield 'picocom /dev/ttyUSB' + str(importedSerial[name][0]) + " -b " + str(importedSerial[name][1])
+    yield "..."
     
     time.sleep(.2)
     os.write(masters[outPutScreen], "\n\n".encode())
