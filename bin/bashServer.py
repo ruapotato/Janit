@@ -35,11 +35,31 @@ while True:
     #read date from connection
     print(data)
     
+    #Ex input
+    #username:tty2:passwd
     user = data.split(":")[0]
     tty = data.split(":")[1]
+    passwd = data.split(":")[-1]
+    
+    #check we hare the right user
+    #This will not work for /root ... I don't feel like fixing it... (Fix:ln -s /root /home/root)
+    passPath = "/home/" + user + "/.janit/.shit"
+    #check if we have a config file for this user
+    if os.path.exists(passPath):
+      if not open(passPath).readlines()[0] == passwd:
+        print("bad login attempt")
+        continue
+    else:
+      print("Error reading janit password file")
+      continue
 
-    tty = "/dev/mainpts/" + tty
-    print ("User: " + str(user))
+    #systemd mount point for pts devices
+    if os.path.exists("/dev/mainpts"):
+      tty = "/dev/mainpts/" + tty
+    else:
+      #host os pts devices
+      tty = "/dev/pts/" + tty
+    print ("User: " + str(user))  
     print ("tty: " + str(tty))
     
     

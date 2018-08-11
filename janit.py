@@ -1,5 +1,5 @@
 #!/usr/bin/python3
-import curses,readchar, time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib, socket, glob
+import curses,readchar, time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib, socket, glob, string
 
 #shit fix for black terms
 #BLACKTERM = True
@@ -195,7 +195,13 @@ def mkconfig():
   config = "initCMD=ls -al\nrole=menu\nwm=True\n"
   with open(configFolder+"janit.cfg", "w+") as newConfigFile:
     newConfigFile.write(config)
-    
+  
+  #write passwd file for user switching
+  with open(configFolder+".shit", "w+") as newpasswd:
+    #write 30 random lowercase/digits to newpasswd
+    newpasswd.write(''.join(random.choice(string.ascii_lowercase + string.digits) for _ in range(30)))
+    #chmod 600
+    os.chmod(configFolder+".shit", 600)
     
   
 
@@ -582,7 +588,8 @@ def main():
   #stdscr.refresh()
 
   
-  #setup chroots (if we have them running)
+
+  #check for chroot/systemd-machine running bashServer.py with /tmp shared(connections are made via sockets)
   OS_LIST = bashServerList()
   newChroot = False
 
@@ -793,7 +800,7 @@ def main():
 
       #handle chroot
       if newChroot:
-        #add new screen to end of screens
+        #add new screen to end of screens (this will init a new bash session)
         outPutScreen = len(outputData)
         
         
@@ -813,10 +820,12 @@ def main():
         #debug("80 : " + str(termSize[1]))
         screens.append(newScreen)
         streams.append(pyte.ByteStream(screens[-1]))
+        #try to a connect over socket
         if newChroot:
           bashThreads.append(threading.Thread(target=bashScreenRef, kwargs={"nativeBash": False, "OS": chrootOS}))
           #done adding new chroot
           newChroot = False
+        #just open host bash
         else:
           bashThreads.append(threading.Thread(target=bashScreenRef))
         bashThreads[-1].start()
@@ -935,8 +944,9 @@ def main():
             #exec(commandText.split(" ")[0] + "()")
             """
           
-          #check for chroot cmd
+          
           if commandText in OS_LIST:
+            #we need to run code higher in the epic loop... set a trigger var and force the loop. 
             newChroot = True
             chrootOS = commandText
             commandText = ""

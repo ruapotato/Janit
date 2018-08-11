@@ -52,11 +52,26 @@ def bashAttach(nativeBash=True,OS='na'):
   
   
   debug("running shell CMD: " + bashCMD + " " + OS, Level=1)
-
+  #start bash shell
   bashProcessList.append( subprocess.Popen(bashCMD, preexec_fn=os.setsid, stdin=slaves[myScreen], stdout=slaves[myScreen], stderr=slaves[myScreen], universal_newlines=True, shell=True) )
+  
+  #check if we have a new OS shell that connected (chroot/systemd)
+  if bashCMD != "bash":
+    #change prompt color and name
+    if OS == "arch":
+      cmd = 'export PS1="\\e[34mArch:\\u@\\h \\w> \\e[m "'
+    if OS == "ubuntu":
+      cmd = 'export PS1="\\e[35mUbuntu:\\u@\\h \\w> \\e[m "'
+    os.write(masters[myScreen], cmd.encode())
+  #else:
+    #cmd = 'export PS1="\\e[32mopenSuSE:\\u@\\h \\w> \\e[m "'
+  
+    
+    
   while bashProcessList[myScreen].poll() is None:
     #debug("shell CMD out..", Level=2)
     data = os.read(masters[myScreen], 1026)
+    
     #debug(str(myScreen) + " new data " + str(data))
     yield data
 
@@ -89,7 +104,7 @@ def bashScreenRef(**kwargs):
     #for l in range(0, 24):
       #for r in range(0,80):
         #debug(str(l) + " " + str(r) + str(screens[thisOutputScreen].buffer[l][r]), Level=2)
-
+ 
 
     
 

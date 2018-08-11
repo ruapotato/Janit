@@ -4,11 +4,11 @@ Oh, and GPL3
 By David Hamner
 
 Want it?
-git clone https://hackersgame@bitbucket.org/hackersgametoo/janit.git
+git clone https://hackersgame@bitbucket.org/hackersgame/janit.git
 
 
 Install dependency is pyte, readchar, curses
-  pip install pyte # Or install my patched version (better support for w3m) https://github.com/ruapotato/pyte 
+  pip install pyte # Or install my patched version (better support for w3m) git clone https://github.com/ruapotato/pyte
   pip install readchar
 
 you may also want to link janit.py to /usr/bin/janit (sudo ln -s /path/to/janit.py /usr/bin/janit)
