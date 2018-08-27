@@ -59,9 +59,9 @@ def bashAttach(nativeBash=True,OS='na'):
   if bashCMD != "bash":
     #change prompt color and name
     if OS == "arch":
-      cmd = 'export PS1="\\e[34mArch:\\u@\\h \\w> \\e[m "'
+      cmd = 'export PS1="\\e[34mArch:\\u@\\h \\w> \\e[m "\n'
     if OS == "ubuntu":
-      cmd = 'export PS1="\\e[35mUbuntu:\\u@\\h \\w> \\e[m "'
+      cmd = 'export PS1="\\e[35mUbuntu:\\u@\\h \\w> \\e[m "\n'
     os.write(masters[myScreen], cmd.encode())
   #else:
     #cmd = 'export PS1="\\e[32mopenSuSE:\\u@\\h \\w> \\e[m "'

@@ -46,7 +46,7 @@ while True:
     passPath = "/home/" + user + "/.janit/.shit"
     #check if we have a config file for this user
     if os.path.exists(passPath):
-      if not open(passPath).readlines()[0] == passwd:
+      if not open(passPath).readlines()[0].strip() == passwd:
         print("bad login attempt")
         continue
     else:
