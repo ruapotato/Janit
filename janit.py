@@ -610,7 +610,8 @@ def main():
   c = "KEY_RESIZE"
   firstRun = True
   
-  
+  #wait for tty to be ready
+  time.sleep(.01)
   #kick off shell thread (the middle bash part)
   bashThreads = []
   #for ubuntu use
@@ -819,6 +820,9 @@ def main():
         #debug("80 : " + str(termSize[1]))
         screens.append(newScreen)
         streams.append(pyte.ByteStream(screens[-1]))
+        
+        #wait for tty to be ready
+        time.sleep(.01)
         #try to a connect over socket
         if newChroot:
           bashThreads.append(threading.Thread(target=bashScreenRef, kwargs={"nativeBash": False, "OS": chrootOS}))
