@@ -187,6 +187,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   global role
   global openWindows
   global WM
+  global CLICK_MAP
+  
+  
+  newClickMap = []
   
   if drawing:
     debug("Critical Error, Some other display thread running 1231", Level=2)
@@ -241,6 +245,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   ##########display input line
   stdscr.move(inputline, 0)
   stdscr.addstr(promptTxt,curses.color_pair(promptColor))
+  #make menu clickable
+  newClickMap.append([(inputline, 0), (inputline, 3), "toggleMenu"])
   
   displayText = ""
   for lineIndex in range(0, int(len(commandText) / maxInputSize) + 1):
@@ -291,8 +297,6 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
   
   
-  
-  
     #############display top bar
   focusName = ""
   secondaryAtribute = ""
@@ -334,7 +338,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   #############display open winodws
   if role == "menu":
     windowSwitcherMaxSize = len(emptyPart)
-    windowList = getWindows()
+    try:
+      windowList = getWindows()
+    except Exception:
+      windowList = []
     if len(windowList) == 0:
         windowList =['']
     windowNameDisplaySize = int(windowSwitcherMaxSize/len(windowList))
@@ -345,7 +352,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     for winName in windowList:
       openWindows.append("\\"+winName)
 
-    
+    #TODO keep track of where shit is: newClickMap.append([(inputline, 0), (inputline, 3), "toggleMenu"])
     #try to display the text wihtout going over windowSwitcherMaxSize
     if windowNameDisplaySize >= 1:
       for windowsIndex in range(0, len(windowList)):
@@ -512,7 +519,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       drawMenuPart(name, appList)
 
 
-
+  CLICK_MAP = newClickMap
   #########################MAIN STDOUT
   printing = True
   textIndex = -1

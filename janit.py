@@ -16,7 +16,7 @@ RUNNING = True
 
 bashBuffSize = 400
 
-
+CLICK_MAP = []
 #Types atm:
 #menu: loads .desktop apps
 #serial: parse commands for serial switch interface
@@ -34,7 +34,7 @@ inputIndex = (0,0)
 openWindows = []
 
 #debug settings
-debugging = False
+debugging = True
 CriticalDebug = True
 
 #prompt settings
@@ -595,6 +595,10 @@ def main():
   #set input focus (bash or janit) 
   InputFocus = "janit"
   
+  #mouse stuff
+  mouseEvent = []
+  clickTime = time.time()
+  selectionMode = False
   
   #setup vars for main loop
   commandText = ""
@@ -647,14 +651,14 @@ def main():
         
       TryAutocomplete = False #only set to try when tab is pressed
 
-      ####################remap keys... ################Mostly cuz I had to move away from curses to handle 
+      ####################remap keys... ################Mostly cuz I had to move away from curses
       #keys... (Cannot get keys on a diff thread than the one that draws) #########################
       
       #if repr(c).startswith("\\x"):
       #debug("Key to be handled: " + repr(c))
       if c.startswith('\x1bO'):
         nextKey = readchar.readkey()
-        #debug("kinda c=" + str(nextKey), Level=2)
+        debug("kinda c=" + str(nextKey), Level=2)
         if nextKey == "C":
           c = 'KEY_RIGHT'
         elif nextKey == "D":
@@ -663,7 +667,35 @@ def main():
           c = 'KEY_UP'
         elif nextKey == "B":
           c = 'KEY_DOWN'
-
+      
+      #mouse input
+      if '\x1b[<' == c:
+        c = ""
+        debug("Mouse Event")
+        nextKeys = ""
+        while True:
+          if nextKeys.endswith("m") or (nextKeys.endswith("M") and nextKeys.startswith("64")):
+            break
+          nextKeys = nextKeys + readchar.readkey()
+        oldData = mouseEvent
+        mouseEvent = nextKeys.split("\x1b[<")
+        #double click to enter text
+        if str(oldData).lower() == str(mouseEvent).lower() and nextKeys.startswith("0"):
+          #check how fast
+          timeDiff = time.time() - clickTime
+          if timeDiff < .5:
+            #curses.mousemask(curses.ALL_MOUSE_EVENTS)
+            debug("MouseMode set to select")
+            curses.mousemask(0)
+            selectionMode = True
+          else:
+            debug("not a double click... too slow")
+        else:
+          debug(str(oldData) + " != " + str(mouseEvent), Level=2)
+        debug("EventInfo: " + str(mouseEvent), Level=2)
+        clickTime = time.time()
+      else:
+        mouseEvent = []
         
       if c == '\x1b[1':
         #read in the next KEY
@@ -850,8 +882,22 @@ def main():
 
       debug("screen: " + str(outPutScreen))
           
-          
+      #capture mouse input if we entered anything normal  
+      if selectionMode and len(c) == 1:
+        curses.mousemask(curses.ALL_MOUSE_EVENTS)
+        debug("Set mouseMode to click interface")
+      
+      #handle mouseEvent
+      if c == "" and mouseEvent != []:
+        pass#TODO
+        #CLICK_MAP = [[(1,2),(1,4), 'toggleMenu']]
+        #check if click is in range
+        #read tag and do something. 
+        
+        
+      ###################################################################
       ##############bash mode.. pipe shit to bash########################
+      ###################################################################
       if InputFocus == "bash":
         #update cursor
         char = ""
@@ -1401,6 +1447,9 @@ for mod in initModules:
   
 stdscr = curses.initscr()
 stdscr.keypad(1)
+#setup mouse events
+if WM and False: #mouse input is not done
+  curses.mousemask(curses.ALL_MOUSE_EVENTS)
 
 loadUserConfig()
 loadDesktopEntrys()
