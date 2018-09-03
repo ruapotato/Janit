@@ -1160,6 +1160,8 @@ def main():
             elif isinstance(tabData, list):
               autocomplete = autocomplete + tabData
               
+        
+        
         ####################################################################
         ####################Setup what we can autoComp######################
         ####################################################################
@@ -1181,49 +1183,79 @@ def main():
         #add SSH
         autocomplete = autocomplete + tabSSH()
         
-        
+        #don't care about case
+        allLower = [x.lower() for x in autocomplete]
         #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
-        for possibility in autocomplete:
-          if possibility.startswith(lastWord) and lastWord != "": 
-            thisThing = [promptIndex + len(commandText) - len(lastWord), possibility]
+        for possibilityIndex in range(0, len(allLower)):
+          if allLower[possibilityIndex].startswith(lastWord.lower()) and lastWord != "": 
+            thisThing = [promptIndex + len(commandText) - len(lastWord), autocomplete[possibilityIndex]]
             if thisThing not in canComplete:
               canComplete.append(thisThing)
+          ####needs cleaned
           if commandSentence != "":
-            if possibility.startswith(lastWord):
-              canComplete.append([promptIndex + len(commandText) - len(lastWord), possibility])
+            if allLower[possibilityIndex].startswith(lastWord.lower()):
+              canComplete.append([promptIndex + len(commandText) - len(lastWord), autocomplete[possibilityIndex]])
             else:
-              canComplete.append([promptIndex + len(commandText + " "), possibility])
+              canComplete.append([promptIndex + len(commandText + " "), autocomplete[possibilityIndex]])
         debug(canComplete)
         
 
         
         ##READ canComplete and append to command Text
         #try a part autoComplete
+        commandTextLower = commandText.lower()
         if TryAutocomplete and len(canComplete) >= 1:
-          sameness = ""
-          for char in canComplete[0][1].split(commandText)[-1]:
-            charInAll = True
-            testingFor = sameness + char
-            for completeOption in canComplete:
-              thisOptionsText = completeOption[1]
-              thisOptionsText = thisOptionsText.split(commandText)[-1]
-              if not thisOptionsText.startswith(testingFor):
-                charInAll = False
+          needsAdded = ""
+          
+          #if we have more than one, find common chars
+          if len(canComplete) > 1:
+            common = ""
+            testText = canComplete[0][1]
+            foundDifference = False
+            for tmpIndex in range(0, len(testText)):
+              for testItem in canComplete:
+                #check size:
+                if len(testItem[1]) <= tmpIndex:
+                  foundDifference = True
+                  break
+                #check char
+                if testItem[1][tmpIndex] != testText[tmpIndex]:
+                  foundDifference = True
+                  break
+              if foundDifference:
                 break
-            if charInAll:
-              sameness = sameness + char
-          #we have sameness setup now...
-          if sameness != "":
+              common = common + testText[tmpIndex]
+              #overwite canComplete with common text
+              tryComplete = [[canComplete[0][0], common]]
+          else:
+            tryComplete = canComplete
+          #debug("COMMON: " + common, Level=2)
+          
+          for char in tryComplete[0][1].split(commandTextLower)[-1]:
+            testingFor = needsAdded.lower() + char.lower()
+            for completeOption in tryComplete:
+              thisOptionsText = completeOption[1]
+              #thisOptionsText = thisOptionsText.split(commandText)[-1]
+              thisOptionsText = thisOptionsText[len(commandText):]
+              #debug("if: " + thisOptionsText + " startswith " + testingFor, Level=2)
+              if thisOptionsText.lower().startswith(testingFor):
+                needsAdded = needsAdded + char
+                #debug("needsAdded: " + needsAdded, Level=2)
+              else:
+                break
+
+          #we have needsAdded setup now...
+          if needsAdded != "":
             if inputOffset == 0:
               if commandText == lastWord:
-                commandText = commandText + sameness
+                commandText = commandText + needsAdded
               else:
-                commandText = commandText[:len(lastWord)*-1] + sameness 
+                commandText = commandText[:len(lastWord)*-1] + needsAdded 
             else:
               if c != "":
                 #TODO having an inputOffset will not work for tab-complete
-                commandText = commandText[:inputOffset] + sameness + commandText[inputOffset:]
-            debug("GOOD STUFF: " + sameness)
+                commandText = commandText[:inputOffset] + needsAdded + commandText[inputOffset:]
+            debug("GOOD STUFF: " + needsAdded)
         
         
 
@@ -1248,8 +1280,8 @@ def main():
         tmpText = tmpText.strip()
         #tmpText has the categorie removed
         for appName in list(desktopApplications.keys()):
-          if tmpText == appName:
-            foundCommands = tmpText
+          if tmpText.lower() == appName.lower():
+            foundCommands = appName
 
         
         #reset MENU_CAN_RUN if it was set before
@@ -1258,9 +1290,12 @@ def main():
         
 
         #show menu filtered by a categorie
-        if commandText.split(" ")[0].strip() in mainMenuCatList and not foundCommands:
+        lowerCatList = [x.lower() for x in mainMenuCatList]
+        if commandText.split(" ")[0].strip().lower() in lowerCatList and not foundCommands:
           debug("Found menu categorie")
-          menuFilter = ["Applications", commandText.split(" ")[0].strip()]
+          textToShow = commandText.split(" ")[0].strip().lower()
+          textToShow = textToShow[0].upper() + textToShow[1:]
+          menuFilter = ["Applications", textToShow]
           menuShowing = True
           updateDisplay(interfaceOnly=True, rerender = True)
         #show menu for found command
