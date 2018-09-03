@@ -976,10 +976,15 @@ def main():
             #if commandText.isdigit():
               #bashCommand = "miniterm.py /dev/ttyUSB" + str(int(commandText) -1) + " 115200"
               #bashRun(bashCommand)
-          
+
           if commandText.startswith("\\"):
-            if commandText in openWindows:
+            if commandText in openWindows: #openWindows is updated in displayCore.py
               setActiveWindow(commandText)
+            else:
+              for winName in openWindows:
+                winName = winName[1:]
+                if winName in commandText:
+                  setActiveWindow(winName)
           
           #if we enter done... reset target shit
           if commandText == 'done':
@@ -1116,8 +1121,9 @@ def main():
         #command text is half setup... 
         
         #find what to autocomplete
-        #if no target yet
+        autocomplete = []
         
+        #if no target yet
         if len(objectOfAttention) == 0:
           if commandText.startswith("/") or commandText.startswith("./") or commandText.startswith("~"):
             #lets autocomplete a file Yo
@@ -1127,6 +1133,25 @@ def main():
         #find autocomplete options
         #reset stuff
         canComplete = []
+        
+        
+        #if we are finding a window
+        completeOnlyPartPath = False
+        possibleWindows = []
+        searchName = commandText[1:]
+        if commandText.startswith("\\"):
+          if commandText.endswith(":"):
+            #commandText = commandText[:-1]
+            completeOnlyPartPath = True
+            searchName = searchName[:-1]
+          for win in openWindows:
+            if searchName in win:
+              if  win.startswith("\\" + searchName):
+                if not completeOnlyPartPath:
+                  possibleWindows.append(commandText + win[len(commandText):])
+              else:
+                possibleWindows.append(commandText + ":" + win[1:])
+                
         
         #find word we are entering atm
         #for files just autocomp all of commandText
@@ -1165,7 +1190,6 @@ def main():
               autocomplete = autocomplete + tabData
               
         
-        
         ####################################################################
         ####################Setup what we can autoComp######################
         ####################################################################
@@ -1179,7 +1203,7 @@ def main():
         autocomplete = autocomplete + importedCMD
         
         #add open windows
-        autocomplete = autocomplete + openWindows
+        autocomplete = autocomplete + possibleWindows #openWindows
         
         #add chroots
         autocomplete = autocomplete + OS_LIST
