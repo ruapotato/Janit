@@ -1,5 +1,9 @@
 #!/usr/bin/python3
-import curses,readchar, time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib, socket, glob, string
+import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib, socket, glob, string
+
+#debug settings
+debugging = False
+CriticalDebug = True
 
 #shit fix for black terms
 #BLACKTERM = True
@@ -32,10 +36,6 @@ inputIndex = (0,0)
 
 #used to hold name of open windows
 openWindows = []
-
-#debug settings
-debugging = True
-CriticalDebug = True
 
 #prompt settings
 promptTxt = "# "
@@ -614,8 +614,7 @@ def main():
   c = "KEY_RESIZE"
   firstRun = True
   
-  #wait for tty to be ready
-  time.sleep(.01)
+  
   #kick off shell thread (the middle bash part)
   bashThreads = []
   #for ubuntu use
@@ -627,6 +626,9 @@ def main():
   debug("INIT: " +initCMD)
   #test the bash shit..
   bashRun(initCMD)
+  
+  #wait for tty to be ready and run cmd
+  time.sleep(.02)
   
   #done setting shit up. This is the main loop
   while RUNNING:
@@ -641,7 +643,8 @@ def main():
             #run a good update
             updateDisplay(rerender=True)
           #c = stdscr.getkey()
-          c = readchar.readkey()
+          #c = sys.stdin.read(1)
+          c = sys.stdin.read(1)
         except Exception:
           debug("Error reading from term")
           #try again
@@ -657,7 +660,7 @@ def main():
       #if repr(c).startswith("\\x"):
       #debug("Key to be handled: " + repr(c))
       if c.startswith('\x1bO'):
-        nextKey = readchar.readkey()
+        nextKey = sys.stdin.read(1)
         debug("kinda c=" + str(nextKey), Level=2)
         if nextKey == "C":
           c = 'KEY_RIGHT'
@@ -668,7 +671,7 @@ def main():
         elif nextKey == "B":
           c = 'KEY_DOWN'
       
-      #mouse input
+      #mouse input (TODO, needs updated)
       if '\x1b[<' == c:
         c = ""
         debug("Mouse Event")
@@ -676,7 +679,7 @@ def main():
         while True:
           if nextKeys.endswith("m") or (nextKeys.endswith("M") and nextKeys.startswith("64")):
             break
-          nextKeys = nextKeys + readchar.readkey()
+          nextKeys = nextKeys + sys.stdin.read(1)
         oldData = mouseEvent
         mouseEvent = nextKeys.split("\x1b[<")
         #double click to enter text
@@ -697,24 +700,59 @@ def main():
       else:
         mouseEvent = []
         
-      if c == '\x1b[1':
+      #shift + shift/ ctrl + arrow
+      if c == "\x1b":
+        debug("Found escape key... reading more")
         #read in the next KEY
-        tmpC = readchar.readkey()
+        #tmpC = sys.stdin.read(1)
+        tmpC = sys.stdin.read(2)
+        debug("Next: " + tmpC)
+        #^[[1;5C 
+        #^[[Z 
         
-        #TODO else forceWhileLoop
-        #try to
-        if tmpC == ";":
-          #read next key
-          tmpC = tmpC + readchar.readkey()
+        #arrow right
+        if tmpC == "OC":
+          c = "KEY_RIGHT"
+        
+        #arrow left
+        elif tmpC == "OD":
+          c = "KEY_LEFT"
           
-          #shift tab
-          if tmpC.endswith('Z'):
-            c = 'KEY_BTAB'
-            debug("BTAB>>>>>>>>>>>>>>>>")
+        #arrow up
+        elif tmpC == "OA":
+          c = "KEY_UP"
+          
+        #arrow down
+        elif tmpC == "OB":
+          c = "KEY_DOWN"
+          
+        #shift tab
+        elif tmpC == "[Z":
+          debug("shift tab")
+          c = 'KEY_BTAB'
+          debug("BTAB>>>>>>>>>>>>>>>>")
+        elif tmpC == "[1":
+          tmpC = tmpC + sys.stdin.read(1)
+          debug("readMore " + tmpC)
+        
+          #TODO else forceWhileLoop
+          #try to
+          if tmpC.endswith(";"):
+            #read next key
+            tmpC = tmpC + sys.stdin.read(1)
+            debug("readMore2 " + tmpC)
+            
+            #shift tab
+            #if tmpC.endswith('Z'):
+              #c = 'KEY_BTAB'
+              #debug("BTAB>>>>>>>>>>>>>>>>")
+            
+            
           #handle arrow keys
-          elif tmpC.endswith(';5'):
+          if tmpC.endswith(';5'):
             #debug(";5 yep", Level=2)
-            tmpC = tmpC + readchar.readkey()
+            tmpC = tmpC + sys.stdin.read(1)
+            debug("readMore3 " + tmpC)
             if tmpC.endswith('C'):
               c = "kRIT5"
             elif tmpC.endswith('D'):
@@ -724,11 +762,8 @@ def main():
             elif tmpC.endswith('B'):
               c = "kDN5"
           else:
-            pass
-            #debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
-            #debug("Mapped KEY: : "+ str(c), Level=2)
-        else:
-          debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
+            debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
+
             
       if c == '\x1b[Z':  
         c = 'KEY_BTAB'
@@ -784,8 +819,15 @@ def main():
           setDesktop(left=True)
         elif c == 'KEY_RIGHT':
           setDesktop(right=True)
+      #TODO handle key_up in menu  
+      #done processing arrows
+      if InputFocus == "janit" and (c == "KEY_LEFT" or c == "KEY_RIGHT" or c == "KEY_UP" or c == "KEY_DOWN"):
+        c = ""
+      
+      
       
       #change input focus
+      debug("INFO: RUN WITH c=" + c)
       if c == 'kDN5':
         InputFocus = "janit"
         #force janit to update
@@ -798,8 +840,9 @@ def main():
         #force bash up refresh
         os.write(masters[outPutScreen], " \b".encode())
         continue
-      if keyLayout == "Windows":
-        if c == "KEY_BTAB":
+      if c == "KEY_BTAB":
+        c = ""
+        if keyLayout == "Windows":
           #toggle InputFocus
           if InputFocus == "bash":
             InputFocus = "janit"
@@ -809,7 +852,6 @@ def main():
             os.write(masters[outPutScreen], " \b".encode())
             
           forceWhileLoop = True
-          c = ""
           continue
 
       #kRIT5 = ctrl + right
@@ -854,7 +896,7 @@ def main():
         streams.append(pyte.ByteStream(screens[-1]))
         
         #wait for tty to be ready
-        time.sleep(.01)
+        time.sleep(.02)
         #try to a connect over socket
         if newChroot:
           bashThreads.append(threading.Thread(target=bashScreenRef, kwargs={"nativeBash": False, "OS": chrootOS}))
@@ -1143,9 +1185,9 @@ def main():
 
 
         #check if char in not a single char
-        if len(c) > 1:
-          debug("Warning: Unhandled curses string: '" + c + "'")
-          c = ""
+        #if len(c) > 1:
+          #debug("Warning: Unhandled curses string: '" + c + "'")
+          #c = ""
         
         #add char to commandText 
         if inputOffset == 0:
@@ -1442,7 +1484,7 @@ for mod in initModules:
         continue
       importedCMD.append(defName)
       debug('imported: ' + str(importedCMD))
-  debug("running: " + script, Level=2)
+  #debug("running: " + script, Level=2)
   exec(script)
   
 stdscr = curses.initscr()
