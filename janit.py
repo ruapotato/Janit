@@ -149,10 +149,15 @@ oldTermSize = ()
 def debug(error, newLine='\n', Level=1):
   global debugging
   global CriticalDebug
-  
+  global outPutScreen
   critBug = Level > 1
   critBug = critBug and CriticalDebug
   
+  
+  if Level >= 3:
+    plusColor = '\033[0;31m' + error + '\n\033[0m'
+    os.write(slaves[outPutScreen], plusColor.encode())
+    
   if debugging or critBug:
     debugLog = open('/tmp/janitDebug.txt', 'a+')
     debugLog.write(str(error) + newLine)
@@ -191,7 +196,7 @@ def mkconfig():
     os.makedirs(configFolder)
   
   #write default config:
-  config = "initCMD=ls -al\nrole=menu\nwm=True\n"
+  config = "initCMD=tty\nrole=menu\nwm=True\n"
   with open(configFolder+"janit.cfg", "w+") as newConfigFile:
     newConfigFile.write(config)
   
@@ -1485,7 +1490,12 @@ for mod in initModules:
       importedCMD.append(defName)
       debug('imported: ' + str(importedCMD))
   #debug("running: " + script, Level=2)
-  exec(script)
+  try:
+    exec(script)
+  except Exception as e:
+    debug('Error Loading ' + modFile, Level=3)
+    debug(repr(e), Level=3)
+
   
 stdscr = curses.initscr()
 stdscr.keypad(1)
@@ -1505,12 +1515,13 @@ try:
   main()
 except BaseException as e:
   debug(repr(e))
+  time.sleep(0.1)
   curses.endwin()
 #curses.wrapper(main)
     
     
     
-    
+time.sleep(0.1)
 curses.endwin()
 sys.exit()
 

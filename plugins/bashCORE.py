@@ -28,7 +28,7 @@ def bashAttach(nativeBash=True,OS='na'):
       s.connect(socketFile)
       socketConnected = True
     except Exception:
-      debug("Cannot open socket(Host OS fallback): " + socketFile, Level=3) #TODO make debug Level 3 visible to user
+      debug("Cannot open socket(Host OS fallback): " + socketFile, Level=3) 
       socketConnected = False
     #check if we
     if socketConnected:

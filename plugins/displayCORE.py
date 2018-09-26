@@ -193,7 +193,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   newClickMap = []
   
   if drawing:
-    debug("Critical Error, Some other display thread running 1231", Level=2)
+    debug("Critical Error, Some other display thread running", Level=2)
     return
   drawing = True
   
@@ -269,10 +269,13 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     
   #add desktopSwitcher to end of deadSpace
   if WM:
-    desktopSwitcher = getDesktopString()
-    #desktopSwitcher =  getWindows()[2]
-    deadSpaceText = deadSpaceText[:-len(desktopSwitcher)] + desktopSwitcher
-    
+    try:
+      desktopSwitcher = getDesktopString()
+      #desktopSwitcher =  getWindows()[2]
+      deadSpaceText = deadSpaceText[:-len(desktopSwitcher)] + desktopSwitcher
+    except Exception:
+      WM = False
+      debug("Error loading window manager, Disabling", Level=3)
     
   #adjust inputline (if we have a long input line)
   adjustedInputLine = inputline - len(displayText.split("\n")) + 1
@@ -297,7 +300,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
   
   
-    #############display top bar
+  #############display top bar
   focusName = ""
   secondaryAtribute = ""
   topbarDisplay = ""
