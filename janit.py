@@ -649,6 +649,7 @@ def main():
             updateDisplay(rerender=True)
           #c = stdscr.getkey()
           #c = sys.stdin.read(1)
+          rawC = sys.stdin.buffer.peek()
           c = sys.stdin.read(1)
         except Exception:
           debug("Error reading from term")
@@ -707,67 +708,71 @@ def main():
         
       #shift + shift/ ctrl + arrow
       if c == "\x1b":
-        debug("Found escape key... reading more")
-        #read in the next KEY
-        #tmpC = sys.stdin.read(1)
-        tmpC = sys.stdin.read(2)
-        debug("Next: " + tmpC)
-        #^[[1;5C 
-        #^[[Z 
-        
-        #arrow right
-        if tmpC == "OC":
-          c = "KEY_RIGHT"
-        
-        #arrow left
-        elif tmpC == "OD":
-          c = "KEY_LEFT"
+        #we might not have more to read
+        if len(c) == len(rawC):
+          c = "KEY_ESC"
+        else:
+          debug("Found escape key... reading more ")
+          #read in the next KEY
+          #tmpC = sys.stdin.read(1)
+          tmpC = sys.stdin.read(2)
+          debug("Next: " + tmpC)
+          #^[[1;5C 
+          #^[[Z 
           
-        #arrow up
-        elif tmpC == "OA":
-          c = "KEY_UP"
+          #arrow right
+          if tmpC == "OC":
+            c = "KEY_RIGHT"
           
-        #arrow down
-        elif tmpC == "OB":
-          c = "KEY_DOWN"
-          
-        #shift tab
-        elif tmpC == "[Z":
-          debug("shift tab")
-          c = 'KEY_BTAB'
-          debug("BTAB>>>>>>>>>>>>>>>>")
-        elif tmpC == "[1":
-          tmpC = tmpC + sys.stdin.read(1)
-          debug("readMore " + tmpC)
-        
-          #TODO else forceWhileLoop
-          #try to
-          if tmpC.endswith(";"):
-            #read next key
+          #arrow left
+          elif tmpC == "OD":
+            c = "KEY_LEFT"
+            
+          #arrow up
+          elif tmpC == "OA":
+            c = "KEY_UP"
+            
+          #arrow down
+          elif tmpC == "OB":
+            c = "KEY_DOWN"
+            
+          #shift tab
+          elif tmpC == "[Z":
+            debug("shift tab")
+            c = 'KEY_BTAB'
+            debug("BTAB>>>>>>>>>>>>>>>>")
+          elif tmpC == "[1":
             tmpC = tmpC + sys.stdin.read(1)
-            debug("readMore2 " + tmpC)
-            
-            #shift tab
-            #if tmpC.endswith('Z'):
-              #c = 'KEY_BTAB'
-              #debug("BTAB>>>>>>>>>>>>>>>>")
-            
-            
-          #handle arrow keys
-          if tmpC.endswith(';5'):
-            #debug(";5 yep", Level=2)
-            tmpC = tmpC + sys.stdin.read(1)
-            debug("readMore3 " + tmpC)
-            if tmpC.endswith('C'):
-              c = "kRIT5"
-            elif tmpC.endswith('D'):
-              c = 'kLFT5'
-            elif tmpC.endswith('A'):
-              c = 'kUP5'
-            elif tmpC.endswith('B'):
-              c = "kDN5"
-          else:
-            debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
+            debug("readMore " + tmpC)
+          
+            #TODO else forceWhileLoop
+            #try to
+            if tmpC.endswith(";"):
+              #read next key
+              tmpC = tmpC + sys.stdin.read(1)
+              debug("readMore2 " + tmpC)
+              
+              #shift tab
+              #if tmpC.endswith('Z'):
+                #c = 'KEY_BTAB'
+                #debug("BTAB>>>>>>>>>>>>>>>>")
+              
+              
+            #handle arrow keys
+            if tmpC.endswith(';5'):
+              #debug(";5 yep", Level=2)
+              tmpC = tmpC + sys.stdin.read(1)
+              debug("readMore3 " + tmpC)
+              if tmpC.endswith('C'):
+                c = "kRIT5"
+              elif tmpC.endswith('D'):
+                c = 'kLFT5'
+              elif tmpC.endswith('A'):
+                c = 'kUP5'
+              elif tmpC.endswith('B'):
+                c = "kDN5"
+            else:
+              debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
 
             
       if c == '\x1b[Z':  
@@ -952,10 +957,16 @@ def main():
           char = c
         elif c == '^?':
           c = '\b'
+          
+        #esc blocks next key input BUG
+        #if rawC == "\x1b":
+
+        os.write(masters[outPutScreen], rawC)
+        """
         #Delete key
         elif c == 'KEY_DC':
           for i in '\x1b[3~':
-            os.write(masters[outPutScreen], i.encode())
+            #os.write(masters[outPutScreen], i.encode())
           c =""
         #Shift + tab
         #handle diff based on keyLayout
@@ -970,6 +981,8 @@ def main():
 
         elif c == 'KEY_TAB':
           c = '\t'
+        elif c == 'KEY_ESC':
+          c = '\x1b '
         elif c == "KEY_DOWN":
           for i in '\x1b[B':
             os.write(masters[outPutScreen], i.encode())
@@ -995,7 +1008,7 @@ def main():
         
         debug(str(outPutScreen) + "new INPUT: " + str(c))
         os.write(masters[outPutScreen], c.encode())
-        
+        """
 
 
         
@@ -1185,6 +1198,10 @@ def main():
             inputOffset = inputOffset + 1
           c = ""
           
+        if c == "KEY_ESC":
+          c = ""
+          objectOfAttention = []
+          menuFilter = menuFilter = ["Applications", ""]
         #find index to write this to the screen:
         promptIndex = len(promptTxt)
 
