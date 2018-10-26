@@ -1,5 +1,8 @@
 #!/usr/bin/python3
-import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib, socket, glob, string
+import curses,time,os,sys,threading, subprocess,tty, pty, re, random, pyte, termios, struct, fcntl, importlib, socket, glob, string, signal
+
+
+
 
 #debug settings
 debugging = False
@@ -145,7 +148,9 @@ oldTermSize = ()
 
 
   
-
+#Level 1 is info (Sent to a log file only if debug in True) 
+#Level 2 will go into a log file
+#Level 3 will print in janit and is user visible
 def debug(error, newLine='\n', Level=1):
   global debugging
   global CriticalDebug
@@ -163,8 +168,24 @@ def debug(error, newLine='\n', Level=1):
     debugLog.write(str(error) + newLine)
     debugLog.close()
 
-        
-    #run command in a thread
+
+#ctrl + z does not show up as a key in janit. We have to handle this out of the main loop. 
+def ctrlZhandler(signum, frame):
+  global rawC
+  global c
+  global forceWhileLoop
+  global InputFocus
+  
+  if InputFocus == "bash":
+    rawC = b'\032'
+    debug(str(rawC), Level=2)
+    os.write(masters[outPutScreen], rawC)
+
+signal.signal(signal.SIGTSTP, ctrlZhandler)
+
+
+
+#run command in a thread
 def runInThread(function, args):
   global InputFocus
   global forceWhileLoop
@@ -541,6 +562,7 @@ def main():
   global TTYReady
   global forceWhileLoop
   global c
+  global rawC
   global inputIndex
   global canComplete
   global promptIndex
@@ -617,6 +639,7 @@ def main():
   level = 1
   forceWhileLoop = True
   c = "KEY_RESIZE"
+  rawC = ""
   firstRun = True
   
   
@@ -657,27 +680,80 @@ def main():
           continue
       else:
         forceWhileLoop = False
+        rawC = ""
         
       TryAutocomplete = False #only set to try when tab is pressed
 
-      ####################remap keys... ################Mostly cuz I had to move away from curses
-      #keys... (Cannot get keys on a diff thread than the one that draws) #########################
+      ####################remap keys... ################
+      #Mostly cuz I had to move away from curses (Cannot get keys on a diff thread than the one that draws)
       
-      #if repr(c).startswith("\\x"):
-      #debug("Key to be handled: " + repr(c))
-      if c.startswith('\x1bO'):
-        nextKey = sys.stdin.read(1)
-        debug("kinda c=" + str(nextKey), Level=2)
-        if nextKey == "C":
-          c = 'KEY_RIGHT'
-        elif nextKey == "D":
-          c = 'KEY_LEFT'
-        elif nextKey == "A":
-          c = 'KEY_UP'
-        elif nextKey == "B":
-          c = 'KEY_DOWN'
       
-      #mouse input (TODO, needs updated)
+      if len(c) < len(rawC) and not firstRun:
+        #clear read buffer
+        sys.stdin.read(len(rawC) - len(c))
+        
+        #look for shit
+        #          Ctrl + Right
+        if rawC == b'\x1b[1;5C':
+          c = "kRIT5"
+
+        #            Ctrl + Left
+        elif rawC == b'\x1b[1;5D':
+          c = "kLFT5"
+         
+        #            Ctrl + up
+        elif rawC == b'\x1b[1;5A':
+          c = "kUP5"
+          
+        #            Ctrl + Down
+        elif rawC == b'\x1b[1;5B':
+          c = "kDN5"
+          
+        #            right
+        elif rawC == b'\x1bOC':
+          c = "KEY_RIGHT"
+          
+        #            left
+        elif rawC == b'\x1bOD':
+          c = "KEY_LEFT"
+          
+        #            up
+        elif rawC == b'\x1bOA':
+          c = "KEY_UP"
+          
+        #            down
+        elif rawC == b'\x1bOB':
+          c = "KEY_DOWN"
+          
+        #            Delete
+        elif rawC == b'\x1b[3~':
+          c = "KEY_DC"
+          
+        #            Shift + Tab
+        elif rawC == b'\x1b[Z':
+          c = "KEY_BTAB"
+          
+        #            Alt + .
+        elif rawC == b'\x1b.':
+          c = "altDot"
+          
+        #            Ctrl + Left
+        elif rawC == b'\x1b[1;5D':
+          c = "kLFT5"
+          
+        #            Ctrl + Left
+        elif rawC == b'\x1b[1;5D':
+          c = "kLFT5"
+        else:
+          debug("Unhandled KEY: "+ str(rawC), Level=2) #TODO don't let this happen
+      else:
+        #the only esc key that is one char long is... esc... :)
+        if c == "\x1b":
+          c = "KEY_ESC"
+          
+          
+      #mouse input (TODO, needs redone)
+      """
       if '\x1b[<' == c:
         c = ""
         debug("Mouse Event")
@@ -705,81 +781,13 @@ def main():
         clickTime = time.time()
       else:
         mouseEvent = []
+      """
         
-      #shift + shift/ ctrl + arrow
-      if c == "\x1b":
-        #we might not have more to read
-        if len(c) == len(rawC):
-          c = "KEY_ESC"
-        else:
-          debug("Found escape key... reading more ")
-          #read in the next KEY
-          #tmpC = sys.stdin.read(1)
-          tmpC = sys.stdin.read(2)
-          debug("Next: " + tmpC)
-          #^[[1;5C 
-          #^[[Z 
-          
-          #arrow right
-          if tmpC == "OC":
-            c = "KEY_RIGHT"
-          
-          #arrow left
-          elif tmpC == "OD":
-            c = "KEY_LEFT"
-            
-          #arrow up
-          elif tmpC == "OA":
-            c = "KEY_UP"
-            
-          #arrow down
-          elif tmpC == "OB":
-            c = "KEY_DOWN"
-            
-          #shift tab
-          elif tmpC == "[Z":
-            debug("shift tab")
-            c = 'KEY_BTAB'
-            debug("BTAB>>>>>>>>>>>>>>>>")
-          elif tmpC == "[1":
-            tmpC = tmpC + sys.stdin.read(1)
-            debug("readMore " + tmpC)
-          
-            #TODO else forceWhileLoop
-            #try to
-            if tmpC.endswith(";"):
-              #read next key
-              tmpC = tmpC + sys.stdin.read(1)
-              debug("readMore2 " + tmpC)
-              
-              #shift tab
-              #if tmpC.endswith('Z'):
-                #c = 'KEY_BTAB'
-                #debug("BTAB>>>>>>>>>>>>>>>>")
-              
-              
-            #handle arrow keys
-            if tmpC.endswith(';5'):
-              #debug(";5 yep", Level=2)
-              tmpC = tmpC + sys.stdin.read(1)
-              debug("readMore3 " + tmpC)
-              if tmpC.endswith('C'):
-                c = "kRIT5"
-              elif tmpC.endswith('D'):
-                c = 'kLFT5'
-              elif tmpC.endswith('A'):
-                c = 'kUP5'
-              elif tmpC.endswith('B'):
-                c = "kDN5"
-            else:
-              debug("Unhandled KEY: "+ str(tmpC), Level=2) #TODO don't let this happen
-
-            
-      if c == '\x1b[Z':  
-        c = 'KEY_BTAB'
-        debug("New KEY: " + str(c))
-  
         
+        
+      #########################################################################################################
+      ############KEYs are setup, rawC is input data, c is a char or a readable name like KEY_FISH#############
+      #########################################################################################################
       #Resize!
       if c == 'KEY_RESIZE' or doResize:
         TTYReady = False
@@ -951,65 +959,17 @@ def main():
       ##############bash mode.. pipe shit to bash########################
       ###################################################################
       if InputFocus == "bash":
-        #update cursor
-        char = ""
-        if len(c) == 1:
-          char = c
-        elif c == '^?':
-          c = '\b'
-          
+         
         #esc blocks next key input BUG
         #if rawC == "\x1b":
-
+        if c == "CTRL_C":
+          rawC = b'\003'
+          debug("CCCC", Level=2)
+        if c == "CTRL_Z":
+          rawC = b'\003'
+        debug(str(rawC), Level=2)
+          
         os.write(masters[outPutScreen], rawC)
-        """
-        #Delete key
-        elif c == 'KEY_DC':
-          for i in '\x1b[3~':
-            #os.write(masters[outPutScreen], i.encode())
-          c =""
-        #Shift + tab
-        #handle diff based on keyLayout
-        elif c == 'KEY_BTAB':
-          if keyLayout == "Linux":
-            for i in '\x1b[Z':
-              os.write(masters[outPutScreen], i.encode())
-            c =""
-          #For Windows over puTTY shift + tab to switch input
-          elif keyLayout == "Widnows":
-            pass
-
-        elif c == 'KEY_TAB':
-          c = '\t'
-        elif c == 'KEY_ESC':
-          c = '\x1b '
-        elif c == "KEY_DOWN":
-          for i in '\x1b[B':
-            os.write(masters[outPutScreen], i.encode())
-          c = ""
-        elif c == "KEY_UP":
-          for i in '\x1b[A':
-            os.write(masters[outPutScreen], i.encode())
-          c = ""
-        elif c == "KEY_RIGHT":
-          for i in '\x1b[C':
-            os.write(masters[outPutScreen], i.encode())
-          c = ""
-        elif c == "KEY_LEFT":
-          for i in '\x1b[D':
-            os.write(masters[outPutScreen], i.encode())
-          c = ''
-        elif c == "kUP5":
-          c = '\v'
-        elif c == "CTRL_C":
-          c = '\003'
-        else:
-          debug("unhandled bash event: " + str(c))
-        
-        debug(str(outPutScreen) + "new INPUT: " + str(c))
-        os.write(masters[outPutScreen], c.encode())
-        """
-
 
         
       #################################time for janit#########################
@@ -1163,7 +1123,6 @@ def main():
             TryAutocomplete = True
           c = ''
         #handle backspace
-        #debug("YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY YO: " + c)
         if c == "\x7f":
           #debug("BACKSPACE>>>>>>>>>>>")
           deletedKey = ""
