@@ -967,9 +967,13 @@ def main():
           debug("CCCC", Level=2)
         if c == "CTRL_Z":
           rawC = b'\003'
-        debug(str(rawC), Level=2)
-          
-        os.write(masters[outPutScreen], rawC)
+        
+        if type(rawC) == bytes:
+          os.write(masters[outPutScreen], rawC)
+        elif type(rawC) == str:
+          os.write(masters[outPutScreen], rawC.encode())
+        else:
+          debug("info: " + str(type(rawC)), Level=2)
 
         
       #################################time for janit#########################
@@ -1034,14 +1038,6 @@ def main():
             for bash in masters:
               os.write(bash, "exit\n".encode())
 
-          #check if we should parse serial command for the raspberry Pi
-          #also setup initCMD to ouput menu
-          #EX: initCMD=clear; echo -e 'Enter port#\nShift+Tab to switch between menu/console\nctrl + left/right to switch console session\n\n1: Switch1\n2: Switch2\n3: Switch3\n4: ...'
-
-          #if role == "serial":
-            #if commandText.isdigit():
-              #bashCommand = "miniterm.py /dev/ttyUSB" + str(int(commandText) -1) + " 115200"
-              #bashRun(bashCommand)
 
           if commandText.startswith("\\"):
             if commandText in openWindows: #openWindows is updated in displayCore.py

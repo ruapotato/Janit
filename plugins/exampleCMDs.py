@@ -7,13 +7,12 @@ def test(args):
   
   for chroot in chroots(show='unsetup'):
     yield 'echo ' + chroot
-  #yield("echo 'moved right'")
-  #lsOutput = readOut()
+
   
 def chroot(args):
-  #yield 'tits'
+  #yield 'hello'
   debug( bashServerList(), Level=2)
-  yield 'echo "tits"'
+  yield 'echo "hello"'
   
   
 def _thing():
