@@ -975,8 +975,9 @@ def main():
         else:
           debug("info: " + str(type(rawC)), Level=2)
 
-        
-      #################################time for janit#########################
+      ########################################################################
+      ############################time for janit##############################
+      ########################################################################
       if InputFocus == "janit" or forceWhileLoop:
         
         #Catch/handle ctrl + ]
@@ -1040,13 +1041,23 @@ def main():
 
 
           if commandText.startswith("\\"):
-            if commandText in openWindows: #openWindows is updated in displayCore.py
-              setActiveWindow(commandText)
-            else:
-              for winName in openWindows:
-                winName = winName[1:]
-                if winName in commandText:
-                  setActiveWindow(winName)
+            #setup lowercase list
+            lowerWindows = [x.lower() for x in openWindows]
+            #if commandText.lower() in lowerWindows: #openWindows is updated in displayCore.py
+              #debug("TRY windowActive Oh...", Level=2)
+              #setActiveWindow(commandText)
+            #else:
+            for windowIndexer in range (0, len(openWindows)):
+              #setup lower name to compare
+              winName = lowerWindows[windowIndexer][1:]
+              if winName in commandText.lower():
+                debug("TRY windowActive", Level=2)
+                #Used mixed case (upper and lower) to switch window
+                setActiveWindow(openWindows[windowIndexer][1:])
+            #for winName in lowerWindows:
+              #winName = winName[1:]
+              #if winName in commandText:
+                #setActiveWindow(winName)
           
           #if we enter done... reset target shit
           if commandText == 'done':
@@ -1203,13 +1214,15 @@ def main():
         #if we are finding a window
         completeOnlyPartPath = False
         possibleWindows = []
-        searchName = commandText[1:]
+        searchName = commandText[1:].lower()
         if commandText.startswith("\\"):
+          #setup lowercase list
+          lowerWindows = [x.lower() for x in openWindows]
           if commandText.endswith(":"):
             #commandText = commandText[:-1]
             completeOnlyPartPath = True
             searchName = searchName[:-1]
-          for win in openWindows:
+          for win in lowerWindows:
             if searchName in win:
               if  win.startswith("\\" + searchName):
                 if not completeOnlyPartPath:
