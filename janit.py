@@ -178,7 +178,6 @@ def ctrlZhandler(signum, frame):
   
   if InputFocus == "bash":
     rawC = b'\032'
-    debug(str(rawC), Level=2)
     os.write(masters[outPutScreen], rawC)
 
 signal.signal(signal.SIGTSTP, ctrlZhandler)
@@ -964,7 +963,6 @@ def main():
         #if rawC == "\x1b":
         if c == "CTRL_C":
           rawC = b'\003'
-          debug("CCCC", Level=2)
         if c == "CTRL_Z":
           rawC = b'\003'
         
@@ -973,7 +971,7 @@ def main():
         elif type(rawC) == str:
           os.write(masters[outPutScreen], rawC.encode())
         else:
-          debug("info: " + str(type(rawC)), Level=2)
+          debug("info: " + str(type(rawC)), Level=1)
 
       ########################################################################
       ############################time for janit##############################
@@ -1292,6 +1290,7 @@ def main():
         #don't care about case
         allLower = [x.lower() for x in autocomplete]
         #loop what we can autocomplete and filter by commandText (autocomplete -> canComplete)
+        canComplete = []
         for possibilityIndex in range(0, len(allLower)):
           if allLower[possibilityIndex].startswith(lastWord.lower()) and lastWord != "": 
             thisThing = [promptIndex + len(commandText) - len(lastWord), autocomplete[possibilityIndex]]
@@ -1303,22 +1302,26 @@ def main():
               canComplete.append([promptIndex + len(commandText) - len(lastWord), autocomplete[possibilityIndex]])
             else:
               canComplete.append([promptIndex + len(commandText + " "), autocomplete[possibilityIndex]])
-        debug(canComplete)
+        #debug("canComplete " +  str(canComplete),Level=3)
         
 
         
         ##READ canComplete and append to command Text
         #try a part autoComplete
+        #debug("TheBug: " + str(TryAutocomplete) + " " + str(len(canComplete)) ,Level=3)
         commandTextLower = commandText.lower()
+        
+        #setup tryComplete with chars in common
+        tryComplete = []
         if TryAutocomplete and len(canComplete) >= 1:
           needsAdded = ""
-          
           #if we have more than one, find common chars
           if len(canComplete) > 1:
             common = ""
             testText = canComplete[0][1]
             foundDifference = False
             for tmpIndex in range(0, len(testText)):
+              #debug("index: "+ str(tmpIndex), Level=3)
               for testItem in canComplete:
                 #check size:
                 if len(testItem[1]) <= tmpIndex:
@@ -1333,36 +1336,41 @@ def main():
               common = common + testText[tmpIndex]
               #overwite canComplete with common text
               tryComplete = [[canComplete[0][0], common]]
+              #debug("less Fuck",Level=3)
           else:
             tryComplete = canComplete
+            #debug("Fuck",Level=3)
+            
+          #debug("tryComplete " + str(tryComplete),Level=3)
           #debug("COMMON: " + common, Level=2)
           
-          for char in tryComplete[0][1].split(commandTextLower)[-1]:
-            testingFor = needsAdded.lower() + char.lower()
-            for completeOption in tryComplete:
-              thisOptionsText = completeOption[1]
-              #thisOptionsText = thisOptionsText.split(commandText)[-1]
-              thisOptionsText = thisOptionsText[len(commandText):]
-              #debug("if: " + thisOptionsText + " startswith " + testingFor, Level=2)
-              if thisOptionsText.lower().startswith(testingFor):
-                needsAdded = needsAdded + char
-                #debug("needsAdded: " + needsAdded, Level=2)
-              else:
-                break
+          if tryComplete != []:
+            for char in tryComplete[0][1].split(commandTextLower)[-1]:
+              testingFor = needsAdded.lower() + char.lower()
+              for completeOption in tryComplete:
+                thisOptionsText = completeOption[1]
+                #thisOptionsText = thisOptionsText.split(commandText)[-1]
+                thisOptionsText = thisOptionsText[len(commandText):]
+                #debug("if: " + thisOptionsText + " startswith " + testingFor, Level=2)
+                if thisOptionsText.lower().startswith(testingFor):
+                  needsAdded = needsAdded + char
+                  #debug("needsAdded: " + needsAdded, Level=2)
+                else:
+                  break
 
-          #we have needsAdded setup now...
-          if needsAdded != "":
-            if inputOffset == 0:
-              if commandText == lastWord:
-                commandText = commandText + needsAdded
+            #we have needsAdded setup now...
+            if needsAdded != "":
+              if inputOffset == 0:
+                if commandText == lastWord:
+                  commandText = commandText + needsAdded
+                else:
+                  commandText = commandText[:len(lastWord)*-1] + needsAdded 
               else:
-                commandText = commandText[:len(lastWord)*-1] + needsAdded 
-            else:
-              if c != "":
-                #TODO having an inputOffset will not work for tab-complete
-                commandText = commandText[:inputOffset] + needsAdded + commandText[inputOffset:]
-            debug("GOOD STUFF: " + needsAdded)
-        
+                if c != "":
+                  #TODO having an inputOffset will not work for tab-complete
+                  commandText = commandText[:inputOffset] + needsAdded + commandText[inputOffset:]
+              debug("GOOD STUFF: " + needsAdded)
+          
         
 
         #commandText is setup and tabbed...

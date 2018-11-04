@@ -1,6 +1,7 @@
 ####################Starting with the most important##############################
 def freethefish(args):
   global stdscr
+  global fishRest
   #TODO have fish exit screen clean, wait and re-enter.
   #TODO start fish in randint place
   termSize = stdscr.getmaxyx()
@@ -10,7 +11,8 @@ def freethefish(args):
   orgText = ""
   fishRest = False
   
-  while RUNNING:
+  while RUNNING and not fishRest:
+    #debug("Fish status: " + str(fishRest), Level=3)
     yx = stdscr.getyx()
     
     if orgText != "":
@@ -50,3 +52,7 @@ def freethefish(args):
     time.sleep(.5)
 
 
+def stopthefish(args):
+    global fishRest
+    debug("Fish status change: " + str(fishRest), Level=3)
+    fishRest = True

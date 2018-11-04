@@ -37,7 +37,7 @@ def loadDesktopEntrys():
     for line in desktopFileList:
       #TODO add support for multi entry .desktop files
       if line.startswith("[") and line != desktopFileList[0]:
-        debug("Failed to load: " + line)
+        debug("Failed to load: " + fullPath + "\n" + line, Level=1)
         break #before we overwrite the right values ;)
       #skip bad lines/first line
       if "=" in line:
