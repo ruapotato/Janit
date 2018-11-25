@@ -147,7 +147,6 @@ oldTermSize = ()
 
 
 
-  
 #Level 1 is info (Sent to a log file only if debug in True) 
 #Level 2 will go into a log file
 #Level 3 will print in janit and is user visible
@@ -162,12 +161,22 @@ def debug(error, newLine='\n', Level=1):
   if Level >= 3:
     plusColor = '\033[0;31m' + error + '\n\033[0m'
     os.write(slaves[outPutScreen], plusColor.encode())
-    
+
   if debugging or critBug:
     debugLog = open('/tmp/janitDebug.txt', 'a+')
     debugLog.write(str(error) + newLine)
     debugLog.close()
 
+#screen is the tty number to show the msg on. current is the active tty
+def print(msg, std='out', append=False, screen='current'):
+  plusColor = '\033[0;32m' + msg + '\n\033[0m'
+  
+  if screen=='current':
+    os.write(slaves[outPutScreen], plusColor.encode())
+  elif isinstance(screen, int) and screen <= len(slaves):
+    os.write(slaves[screen], plusColor.encode())
+  else:
+    os.write(slaves[outPutScreen], plusColor.encode())
 
 #ctrl + z does not show up as a key in janit. We have to handle this out of the main loop. 
 def ctrlZhandler(signum, frame):
@@ -298,7 +307,7 @@ def loadUserConfig(Failed=False):
     mkconfig()
     #only try to make a config file one time.
     if Failed:
-      print("Crit Error loading config")
+      #print("Crit Error loading config")
       debug("Crit Error loading config")
       RUNNING = False
       
@@ -451,8 +460,8 @@ def findAlike(filePath, direction='next'):
   #failed
   return filePath
 
-def print(text, std='out', append=False, screen='current'):
-  pass
+#def print(text, std='out', append=False, screen='current'):
+#  pass
 """
   global outputData
   global outPutScreen
@@ -538,6 +547,71 @@ def understand(someCMD):
     return
 
 
+def openTTY():
+  #TODO we don't need this many global vars in here
+  global outputStart
+  global outPutScreen #used to ctrl which screen is active
+  global outputData #   only used to init new bash session
+  global renderedData #init as well...
+  global slaves #bash std out err
+  global masters #bash sessions input
+  global autocomplete
+  global menuShowing
+  global menuFilter
+  global objectOfAttention
+  global menuAutoComp
+  global MENU_CAN_RUN
+  global screens
+  global streams
+  global InputFocus
+  global RUNNING
+  global importedCMD
+  global lowerImportedCMD
+  global TTYReady
+  global forceWhileLoop
+  global c
+  global rawC
+  global inputIndex
+  global canComplete
+  global promptIndex
+  global commandText
+  global maxInputSize
+  global inputline
+  global inputOffset
+  global doResize
+  global termSize
+  global oldTermSize
+  global openWindows
+  global bashThreads
+  
+  outPutScreen = len(outputData)
+  #init new bash session
+  if len(outputData) <= outPutScreen:
+    termSize = stdscr.getmaxyx()
+    debug("NEW bash session")
+    outputData.append([])
+    renderedData.append([])
+    #kick off shell thread (the middle bash part)
+    masterNew, slaveNew = pty.openpty()
+    masters.append(masterNew)
+    slaves.append(slaveNew)
+    #open new virt term
+    newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
+    #debug("80 : " + str(termSize[1]))
+    screens.append(newScreen)
+    streams.append(pyte.ByteStream(screens[-1]))
+    
+    #wait for tty to be ready
+    time.sleep(.02)
+    #try to a connect over socket
+    bashThreads.append(threading.Thread(target=bashScreenRef))
+    bashThreads[-1].start()
+    
+    bashRun(initCMD)
+    c = 'KEY_RESIZE' #force resize
+    forceWhileLoop = True
+
+
 
 def main():
 
@@ -558,6 +632,7 @@ def main():
   global InputFocus
   global RUNNING
   global importedCMD
+  global lowerImportedCMD
   global TTYReady
   global forceWhileLoop
   global c
@@ -573,7 +648,7 @@ def main():
   global termSize
   global oldTermSize
   global openWindows
-  global OS_LIST
+  global bashThreads
   
   termSize = stdscr.getmaxyx()
   oldTermSize = termSize
@@ -615,8 +690,8 @@ def main():
   
 
   #check for chroot/systemd-machine running bashServer.py with /tmp shared(connections are made via sockets)
-  OS_LIST = bashServerList()
-  newChroot = False
+  #OS_LIST = bashServerList()
+  #newChroot = False
 
   #set input focus (bash or janit) 
   InputFocus = "janit"
@@ -644,6 +719,7 @@ def main():
   
   #kick off shell thread (the middle bash part)
   bashThreads = []
+  
   #for ubuntu use
   #bashThreads.append(threading.Thread(target=bashScreenRef, kwargs={"nativeBash": False, "OS": 'ubuntu'}))
   #for native OS
@@ -655,6 +731,7 @@ def main():
   bashRun(initCMD)
   
   #wait for tty to be ready and run cmd
+  
   time.sleep(.02)
   
   #done setting shit up. This is the main loop
@@ -887,8 +964,10 @@ def main():
           outPutScreen = outPutScreen - 1
           switched = True
 
-          
-
+       
+      if len(outputData) <= outPutScreen:
+        openTTY()
+      """
       #handle chroot
       if newChroot:
         #add new screen to end of screens (this will init a new bash session)
@@ -928,7 +1007,7 @@ def main():
         c = 'KEY_RESIZE' #force resize
         forceWhileLoop = True
         continue
-        
+        """
         
       if switched:
         #force update
@@ -999,9 +1078,17 @@ def main():
               os.write(masters[outPutScreen], "\n".encode())       
             continue
           
-          
-          if commandText.split(" ")[0] in importedCMD:
-            importedDef = commandText.split(" ")[0]
+          lowerCMD = commandText.split(" ")[0].lower()
+          enteredCMD = commandText.split(" ")[0]
+          #check if we need to change the string case
+          if (lowerCMD in lowerImportedCMD) and not (enteredCMD in importedCMD):
+            for cmd in importedCMD:
+              if lowerCMD == cmd.lower():
+                enteredCMD = cmd
+                break
+            
+          if enteredCMD in importedCMD:
+            importedDef = enteredCMD
             argz = commandText.split(" ")[1:]
             debug("cmdDef: " + importedDef)
             debug("argz: " +str(argz))
@@ -1016,15 +1103,14 @@ def main():
             #exec(commandText.split(" ")[0] + "()")
             """
           
-          
-          if commandText in OS_LIST:
+          """if commandText in OS_LIST:
             #we need to run code higher in the epic loop... set a trigger var and force the loop. 
             newChroot = True
             chrootOS = commandText
             commandText = ""
             c = ""
             forceWhileLoop = True
-            continue
+            continue"""
           #check if this is an ssh command
           if commandText in tabSSH():
             threading.Thread(target=runInThread, args=("ssh",commandText,)).start()
@@ -1109,7 +1195,7 @@ def main():
             debug("running Menu cmd " + MENU_CAN_RUN)
             #cut off unhandled % things
             MENU_CAN_RUN = MENU_CAN_RUN.split("%")[0]
-            print("# " + MENU_CAN_RUN)
+            #print("# " + MENU_CAN_RUN)
             bashRun(MENU_CAN_RUN + ' &')
           else:
             understand(commandText)
@@ -1247,10 +1333,9 @@ def main():
         tmpCMD = commandText.split(" ")[0].strip()
         tmpArgs = " ".join(commandText.split(" ")[1:])
         #debug(str(tmpArgs), Level=2)
-        
-        if len(commandText.split(" ")) > 1 and tmpCMD in importedCMD:
+        if len(commandText.split(" ")) > 1 and tmpCMD.lower() in lowerImportedCMD:
           #check if we have a tab function
-          mightHave = "tab_" + tmpCMD
+          mightHave = "tab_" + tmpCMD.lower()
           if mightHave in importedCMD:
             ###Add try
             try:
@@ -1280,9 +1365,6 @@ def main():
         
         #add open windows
         autocomplete = autocomplete + possibleWindows #openWindows
-        
-        #add chroots
-        autocomplete = autocomplete + OS_LIST
         
         #add SSH
         autocomplete = autocomplete + tabSSH()
@@ -1489,7 +1571,8 @@ for mod in initModules:
     debug('Error Loading ' + modFile, Level=3)
     debug(repr(e), Level=3)
 
-  
+lowerImportedCMD = [x.lower() for x in importedCMD]
+
 stdscr = curses.initscr()
 stdscr.keypad(1)
 #setup mouse events

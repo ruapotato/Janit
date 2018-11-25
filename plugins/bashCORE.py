@@ -16,7 +16,8 @@ def bashAttach(nativeBash=True,OS='na'):
 
   if nativeBash:
     bashCMD = "bash"
-  else:
+  else: #deprecated
+    """
     socketConnected = False
     #this will keep the tty open and alow for us to connect with: setsid sh -c 'bash <> /dev/pts/8 >&0 2>&1'
     bashCMD = "sleep infinity"
@@ -44,7 +45,8 @@ def bashAttach(nativeBash=True,OS='na'):
       #data = s.recv(1024)
       s.close()
     else:
-      bashCMD = "bash"
+    """
+    bashCMD = "bash"
       
   #this will run local bash
   #bashCMD = "bash"
@@ -57,15 +59,21 @@ def bashAttach(nativeBash=True,OS='na'):
   
   #check if we have a new OS shell that connected (chroot/systemd)
   if bashCMD != "bash":
+    pass #DEPRECATED
+    """
     #change prompt color and name
     if OS == "arch":
       cmd = 'export PS1="\\e[34mArch:\\u@\\h \\w> \\e[m "\n'
-    if OS == "ubuntu":
+    elif OS == "ubuntu":
       cmd = 'export PS1="\\e[35mUbuntu:\\u@\\h \\w> \\e[m "\n'
+    elif OS != "":
+      cmd = 'export PS1="\\e[32m' + OS + ':\\u@\\h \\w> \\e[m "\n'
+    else:
+      cmd = ""
     os.write(masters[myScreen], cmd.encode())
   #else:
     #cmd = 'export PS1="\\e[32mopenSuSE:\\u@\\h \\w> \\e[m "'
-  
+  """
     
     
   while bashProcessList[myScreen].poll() is None:

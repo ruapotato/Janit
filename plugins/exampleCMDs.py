@@ -8,6 +8,9 @@ def test(args):
   for chroot in chroots(show='unsetup'):
     yield 'echo ' + chroot
 
+def enterTerm(args):
+  print("focus set to bash, Ctrl+Down to enter menu")
+  return (['...']) # you can also yield ... to enter terminal 
   
 def chroot(args):
   #yield 'hello'

@@ -1,16 +1,3 @@
-def bashServerList():
-  #bashServer.py will open socket files, List and add to open OSlist
-  openSockets = glob.glob("/tmp/*_janit")
-  OSlist = []
-  for osSocket in openSockets:
-    HopeThisIsNotAVirus = osSocket.split("/")[-1].split("_")[0]
-    #TODO check this can be opened and looks... good?
-    OSlist.append(HopeThisIsNotAVirus)
-  return OSlist
-
-
-
-
 
 #NOT USED
 #returns a list of setup/unsetup chroots in ../chroots
