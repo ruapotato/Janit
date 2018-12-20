@@ -324,6 +324,7 @@ def initCon():
   global outputColor
   global errorColor 
   global menuColor
+  global highlightColor
   global topColor
   global scriptPath
 
@@ -387,6 +388,7 @@ def initCon():
     
   promptColor = colorMap[colors['default']][colors['white']]
   completeColor = colorMap[colors['magenta']][colors['white']]
+  highlightColor = colorMap[colors['magenta']][colors['white']]
   outputColor = colorMap[colors['default']][colors['white']]
   errorColor = colorMap[colors['white']][colors['red']]
   menuColor = colorMap[colors['blue']][colors['white']]
@@ -820,6 +822,20 @@ def main():
         #            Ctrl + Left
         elif rawC == b'\x1b[1;5D':
           c = "kLFT5"
+        elif rawC.startswith(b'\x1b[<0;'):
+          strsplit = str(rawC).split(';')
+          x = strsplit[-2]
+          y = strsplit[-1]
+          click(x=x, y=y)
+          c = ""
+          rawC = ""
+        elif rawC.startswith(b'\x1b[<2'):
+          strsplit = str(rawC).split(';')
+          x = strsplit[-2]
+          y = strsplit[-1]
+          click(x=x, y=y, right=True) 
+          c = ""
+          rawC = ""
         else:
           debug("Unhandled KEY: "+ str(rawC), Level=2) #TODO don't let this happen
       else:
@@ -866,6 +882,7 @@ def main():
       #########################################################################################################
       #Resize!
       if c == 'KEY_RESIZE' or doResize:
+        print("Resizing TTYs")
         TTYReady = False
         termSize = stdscr.getmaxyx()
         maxInputSize = termSize[1] - 5
@@ -877,7 +894,7 @@ def main():
           screens[screenIndex].set_margins(termSize[0] - 2, termSize[1])
           #build resize string
         #resize ttys
-        vt100String = str.encode("\x1b[8;" + str(termSize[0] - 2) + ";" + str(termSize[1]) + "t")
+        vt100String = str.encode("\x1b[8;" + str(termSize[0] - 2) + ";" + str(termSize[1]) + "t") #Might not be needed
         #write resize to terms
         #tput cols; tput lines
         #I don't know if this helps at all....
@@ -1011,10 +1028,10 @@ def main():
         
       if switched:
         #force update
-
         os.write(masters[outPutScreen], " \b".encode())
         #updateDisplay(rerender = True)
-        c = 'KEY_RESIZE' #force resize
+        #c = 'KEY_RESIZE' #force resize
+        c = ""
         forceWhileLoop = True
         continue
 
@@ -1337,13 +1354,14 @@ def main():
           #check if we have a tab function
           mightHave = "tab_" + tmpCMD.lower()
           if mightHave in importedCMD:
+            
             ###Add try
             try:
               tabData = globals()[mightHave](tmpArgs)
             except Exception as e:
-              debug("Error running : " + mightHave + "(" + str(tmpArgs) + ") " + str(repr(e)), Level=2)
+              debug("Error running : " + mightHave + "(" + str(tmpArgs) + ") " + str(repr(e)), Level=3)
               tabData = ""
-
+            #debug(str(tabData), Level=3)
             #debug("README: " + str(tabData), Level=2)
             if isinstance(tabData, str):
               autocomplete = autocomplete + [tabData]
@@ -1554,6 +1572,7 @@ for mod in initModules:
     debug("skipping: : " + mod, Level=2)
     continue
   modFile = scriptPath + '/plugins/' + mod + ".py"
+  #debug(modFile, Level=2)
   script = ""
   for pythonLine in open(modFile).readlines():
     script = script + pythonLine
@@ -1575,7 +1594,9 @@ lowerImportedCMD = [x.lower() for x in importedCMD]
 
 stdscr = curses.initscr()
 stdscr.keypad(1)
-#setup mouse events
+
+
+#setup mouse events TESTING remove 'False'
 if WM and False: #mouse input is not done
   curses.mousemask(curses.ALL_MOUSE_EVENTS)
 

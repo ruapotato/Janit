@@ -33,7 +33,10 @@ def loadDesktopEntrys():
     tmpEntry = {}
     
     #read lines from file into tmpEntry
-    desktopFileList = fh.readlines()
+    try:
+      desktopFileList = fh.readlines()
+    except Exception:
+      continue
     for line in desktopFileList:
       #TODO add support for multi entry .desktop files
       if line.startswith("[") and line != desktopFileList[0]:

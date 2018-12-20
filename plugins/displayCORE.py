@@ -1,3 +1,4 @@
+highlights = []
 def drawMenuPart(leftSide, rightSide, leftSideLine=0):
   global outputStart
   global inputData
@@ -11,7 +12,7 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
   global skipLines
   global renderedData
   global outPutScreen
-  
+  global highlights
   menuAutoComp = rightSide
   debug("Filter: " + str(menuFilter))
   #debug("menuAutoComp: " + str(menuAutoComp))
@@ -141,9 +142,10 @@ def updateDisplay(**kwargs):
       for key in kwargs:
         if key not in displayCallbackArgs.keys():
           displayCallbackArgs[key] = kwargs[key]
-    displayCallbackArgs = kwargs #TODO add append new args as we go..
+    else:
+      displayCallbackArgs = kwargs #TODO add append new args as we go..
     callBackDisplay = True
-    debug("Skipped updateDisplay!... callback setup", Level=-1)
+    debug("Skipped updateDisplay!... callback setup " + str(list(displayCallbackArgs.keys())), Level=2)
     
     
 
@@ -188,7 +190,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   global openWindows
   global WM
   global CLICK_MAP
-  
+  global forceWhileLoop
+  global c
   
   newClickMap = []
   
@@ -214,6 +217,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     stdscr.clear()
     curses.resizeterm(termSize[0], termSize[1])
     inputline = termSize[0] - 1
+    forceWhileLoop = True
+    c= "KEY_RESIZE"
   #update oldTermSize  
   oldTermSize = termSize
   
@@ -223,8 +228,9 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   if pop:
     inputData.pop(-1)
   
-  
+  debug("Yo David1", Level=2)
   if rerender == True:
+    debug("Yo David2 TURE", Level=2)
     renderedData[outPutScreen] = []
   
   
@@ -535,12 +541,18 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   lines = termSize[0] - 2
   rows = termSize[1]
   
-  #print bash stuff
+  
+  #####################################################
+  ############### Print Bash Stuff ####################
+  #####################################################
+
+    
   #debug( str(len(outputData[outPutScreen][-1])), Level=2)
   try:
-    if outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady and (not interfaceOnly or rerender):
+    #lol
+    if (outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady and not interfaceOnly) or rerender:
       #oldData = readScreen()
-      #debug(oldData, Level=2)
+      
       for l in range(0, lines):
         screenWeDisplayed.append([])
         if l+1 in skipLines:
@@ -587,11 +599,12 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             renderedChar = ""
           
           #Skip if drawn before
-          if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
+          if not rerender:
+            if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
+              #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
+              #str(time.localtime()
+              continue
               
-            #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
-            continue
-
           #if fgColor == 'default':
             #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
             #fgColor = 'black'
@@ -624,21 +637,27 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
           #if charColor != 0:
             #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
           stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
-
+          
           #else:
             #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
             #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
           #except Exception:
             #debug("Fucked up code" , Level=2)
             #renderedData[outPutScreen] = []
-            
-          
       #save updated display
       renderedData[outPutScreen] = screenWeDisplayed
   except Exception as e:
-    debug("failed to update bashscreen", Level=2)
+    debug("failed to update bashscreen\n" + str(e), Level=2)
       
   
+  
+  
+  #update highlights
+  for highlight in highlights:
+    #[startY,startX,size]
+    text = stdscr.instr(highlight[0], highlight[1], abs(highlight[2]))
+    stdscr.move(highlight[0], highlight[1])
+    stdscr.addstr(text,curses.color_pair(highlightColor))
   #push update
   #stdscr.refresh()
   
