@@ -2,6 +2,7 @@ Janit
 =====
 Janit is a Multiplexer and a “command-line environment”. 
 It gives you:
+------------
   * Access to a menu for running desktop applications
   * As many terminals as you want
   * Desktop workspace/Window switcher
@@ -62,6 +63,7 @@ Janit Man:
 
 
 Todo:
+-----
   * TTYs share a "rendered" buffer... They need thier own(Not all chars are changed when you switch ttys)
   * key up and down (in menu and as history) 
   * add target management (ttys will have its own bar to display the name.)
