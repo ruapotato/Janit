@@ -1,30 +1,39 @@
-#
-# spec file for package myjanit
-#
-# Copyright (c) 2018 SUSE LINUX GmbH, Nuernberg, Germany.
-#
-# All modifications and additions to the file contributed by third parties
-# remain the property of their copyright owners, unless otherwise agreed
-# upon. The license for this file, and modifications and additions to the
-# file, is the same license as for the pristine package itself (unless the
-# license for the pristine package is not an Open Source License, in which
-# case the license is the MIT License). An "Open Source License" is a
-# license that conforms to the Open Source Definition (Version 1.9)
-# published by the Open Source Initiative.
+#Janit GPL3
+#Copyright (C) 2018 David Hamner
 
-# Please submit bugfixes or comments via http://bugs.opensuse.org/
-#
+#This program is free software: you can redistribute it and/or modify
+#it under the terms of the GNU General Public License as published by
+#the Free Software Foundation, either version 3 of the License, or
+#(at your option) any later version.
+
+#This program is distributed in the hope that it will be useful,
+#but WITHOUT ANY WARRANTY; without even the implied warranty of
+#MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+#GNU General Public License for more details.
+
+#You should have received a copy of the GNU General Public License
+#along with this program. If not, see <http://www.gnu.org/licenses/>.
+
+
+# spec file for package myjanit
 
 Name:           janit
 Version:        1
-Release:        0
-Summary:        An Advance Bash Script for MySQL Database Backup
+Release:        18
+Summary:        Terminal multiplexer and menu interface
+
 
 Group:          TecAdmin
 BuildArch:      noarch
 License:        GPL
 URL:            http://chimeraos.com/
 Source0:        janit-1.0.tar.gz
+Requires:       python3
+Requires:       python3-setuptools
+Requires:       python3-pyte
+Requires:       python3-curses
+Requires:       python3-ewmh
+Recommends:     xautomation
 
 %description
 Write some description about your package here
@@ -34,7 +43,7 @@ Write some description about your package here
 %build
 %install
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit
-install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/plugins
+install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/Janit
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/bin
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/Examples
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/Examples/Configs
@@ -44,15 +53,21 @@ install -m 0755 janit.py $RPM_BUILD_ROOT/usr/share/janit/janit.py
 install -m 0644 README.md $RPM_BUILD_ROOT/usr/share/janit/README.md
 
 #only need r/w for root and just read for others
-install -m 0644 plugins/displayCORE.py $RPM_BUILD_ROOT/usr/share/janit/plugins/displayCORE.py
-install -m 0644 plugins/ewmhCORE.py $RPM_BUILD_ROOT/usr/share/janit/plugins/ewmhCORE.py
-install -m 0644 plugins/bashCORE.py $RPM_BUILD_ROOT/usr/share/janit/plugins/bashCORE.py
-install -m 0644 plugins/menuCORE.py $RPM_BUILD_ROOT/usr/share/janit/plugins/menuCORE.py
-install -m 0644 plugins/funCMDs.py $RPM_BUILD_ROOT/usr/share/janit/plugins/funCMDs.py
-install -m 0644 plugins/chrootCORE.py $RPM_BUILD_ROOT/usr/share/janit/plugins/chrootCORE.py
-install -m 0644 plugins/serialCMDs.py $RPM_BUILD_ROOT/usr/share/janit/plugins/serialCMDs.py
-install -m 0644 plugins/exampleCMDs.py $RPM_BUILD_ROOT/usr/share/janit/plugins/exampleCMDs.py
-install -m 0644 plugins/sshCMDs.py $RPM_BUILD_ROOT/usr/share/janit/plugins/sshCMDs.py
+install -m 0644 Janit/__init__.py $RPM_BUILD_ROOT/usr/share/janit/Janit/__init__.py
+install -m 0644 Janit/displayCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/displayCORE.py
+install -m 0644 Janit/ewmhCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/ewmhCORE.py
+install -m 0644 Janit/bashCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/bashCORE.py
+install -m 0644 Janit/menuCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/menuCORE.py
+install -m 0644 Janit/chrootCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/chrootCORE.py
+install -m 0644 Janit/serialCMDs.py $RPM_BUILD_ROOT/usr/share/janit/Janit/serialCMDs.py
+install -m 0644 Janit/exampleCMDs.py $RPM_BUILD_ROOT/usr/share/janit/Janit/exampleCMDs.py
+install -m 0644 Janit/sshCMDs.py $RPM_BUILD_ROOT/usr/share/janit/Janit/sshCMDs.py
+install -m 0644 Janit/funCMD.py $RPM_BUILD_ROOT/usr/share/janit/Janit/funCMD.py
+install -m 0644 Janit/janitCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/janitCORE.py
+install -m 0644 Janit/liveusbCMDs.py $RPM_BUILD_ROOT/usr/share/janit/Janit/liveusbCMDs.py
+install -m 0644 Janit/mouseCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/mouseCORE.py
+install -m 0644 Janit/nspawnCMD.py $RPM_BUILD_ROOT/usr/share/janit/Janit/nspawnCMD.py
+
 
 
 install -m 0644 bin/bashServer.py $RPM_BUILD_ROOT/usr/share/janit/bin/bashServer.py
@@ -76,5 +91,5 @@ install -m 0644 Examples/Configs/serial/janit.cfg $RPM_BUILD_ROOT/usr/share/jani
 #/etc/mydumpadmin/settings.conf
 
 %changelog
-* Tue Oct 24 2017 Rahul Kumar  1.0.0
+* Sat Dec 29 2018 David Hamner  1.0.0
   - Initial rpm release
