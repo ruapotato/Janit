@@ -26,48 +26,10 @@ import tty
 #Something like: from Janit.* import *
 scriptPath = os.path.dirname(os.path.realpath(__file__))
 
-#I wish this worked, methods cannot see other methods
-"""
-from Janit.janitCORE import *
-#setup initModules
-importedCMD = []
-coreImports = []
-b4 = dir()
-print(b4)
-for Type in ['CORE','CMD']:
-  for fileWithCMDs in os.listdir(scriptPath):
-    if Type in fileWithCMDs:
-      #filter stuff and we loaded janitCore already
-      if "__" in fileWithCMDs or "janitCORE" in fileWithCMDs:
-        continue
-      print(fileWithCMDs)
-      try:
-        exec("from Janit." + fileWithCMDs.split(".")[0] + " import *")
-      except Exception as e: 
-        print("Error importing " + fileWithCMDs + "\n" + str(e))
-        if "ewmhCORE" in fileWithCMDs:
-          continue
-        exit()
-  if Type == "CORE":
-    coreImports = dir()
-
-after = dir()
-
-#see what we imported
-for cmd in after:
-  if cmd in b4 or cmd in coreImports:
-    continue
-  if cmd.startswith("_"):
-    continue
-  importedCMD.append(cmd)
-
-print(dir())
-
-"""
 
 
 ########################################################
-################### Import ./Janit/* ###################
+################ Import ./Janit/core/* #################
 ########################################################
 
 initModules = []
@@ -75,7 +37,7 @@ importedCMD = []
 
 WM = True #TODO needs moved out of __init__
 #setup initModules
-for fileWithCMDs in os.listdir(scriptPath):
+for fileWithCMDs in os.listdir(scriptPath + "/core/"):
 
   #filter stuff
   if "__" in fileWithCMDs:
@@ -84,36 +46,29 @@ for fileWithCMDs in os.listdir(scriptPath):
   initModules.append(fileWithCMDs.split('.py')[0])
 
 #TODO don't import files that use used names
-sys.path.insert(0, scriptPath + '/plugins/')
+sys.path.insert(0, scriptPath + '/core/')
 for mod in initModules:
   #don't import ewmhCORE if we don't need it
   #if not WM and mod == "ewmhCORE":
   
-  if not WM and mod == "ewmhCORE":
-    debug("skipping: : " + mod, Level=2)
+  if not WM and mod == "desktop":
+    print("skipping: : " + mod)
     continue
-  modFile = scriptPath + "/" + mod + ".py"
-  #debug(modFile, Level=2)
+  modFile = scriptPath + "/core/" + mod + ".py"
+  #print(modFile)
   script = ""
   for pythonLine in open(modFile).readlines(): 
     script = script + pythonLine
     #don't add CORE file defs to auto complete
-    if pythonLine.strip().startswith('def') and "CORE" not in modFile:
-      defName = pythonLine.split('def')[-1].split('(')[0].strip()
-      if defName.startswith("_"):
-        continue
-      importedCMD.append(defName)
-      debug('imported: ' + str(importedCMD))
-  #debug("running: " + script, Level=2)
+  #print("running: " + script)
   try:
     exec(script)
   except Exception as e:
-    debug('Error Loading ' + modFile, Level=3)
-    debug(repr(e), Level=3)
+    print('Error Loading ' + modFile)
+    #Error loading, Exit with error
+    raise e
+    #exit()
 
 lowerImportedCMD = [x.lower() for x in importedCMD]
 
-#startup janit
-loadUserConfig()
-loadDesktopEntrys()
-initCon()
+

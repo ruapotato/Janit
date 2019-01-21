@@ -2,7 +2,7 @@ import subprocess
 
 def _service(args, action="disable"):
   if len(args) != 1 or args[0] == "":
-    debug(action + " OS", Level=3)
+    janit.debug(action + " OS", Level=3)
     return
   if args[0] in _getMachines() or action=="start" or action=="enable":
     systemctlStr = "systemctl " + action + " systemd-nspawn@"+ args[0] +".service"
@@ -23,19 +23,19 @@ def stop(args):
 
 def OS(args):
   if len(args) != 1 or args[0] == "":
-    debug("No OS specified", Level=3)
+    janit.debug("No OS specified", Level=3)
     return
-  #debug(str(args), Level=3)
+  #janit.debug(str(args), Level=3)
   if args[0] in _getMachines():
-    user = os.getlogin()
-    openTTY()
-    time.sleep(.2)
+    user = janit.os.getlogin()
+    janit.openTTY()
+    janit.time.sleep(.2)
     print("Found " + args[0])
     yield ('...')
     yield ('machinectl shell ' + user + '@' + args[0] + " /bin/bash")
     return
   else:
-    debug("Cannot find '" + args[0] + "' Running machines:", Level=3)
+    janit.debug("Cannot find '" + args[0] + "' Running machines:", Level=3)
     return (['machinectl list'])
 
 
@@ -75,14 +75,14 @@ def tab_stop(*args):
 
 def _getMachines():
   stdOUT = subprocess.check_output(['machinectl', 'list'])
-  #debug("OUT='" + stdOUT + "'", Level=3)
+  #janit.debug("OUT='" + stdOUT + "'", Level=3)
   machines = []
   for line in str(stdOUT).split('\\n'):
     if "MACHINE CLASS" in line:
       continue
     if line == "":
       break
-    #debug(line, Level=3)
+    #janit.debug(line, Level=3)
     machines.append(line.split(" ")[0])
   return machines
 

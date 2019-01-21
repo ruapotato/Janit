@@ -23,7 +23,7 @@ From source
   * sudo ln -s /path/to/janit.py /usr/bin/janit
 
 
-licence
+license
 -------
 GPL3
 By David Hamner

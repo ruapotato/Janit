@@ -145,7 +145,7 @@ def updateDisplay(**kwargs):
     else:
       displayCallbackArgs = kwargs #TODO add append new args as we go..
     callBackDisplay = True
-    debug("Skipped updateDisplay!... callback setup " + str(list(displayCallbackArgs.keys())), Level=2)
+    debug("Skipped updateDisplay!... callback setup " + str(list(displayCallbackArgs.keys())), Level=1)
     
     
 
@@ -196,7 +196,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   newClickMap = []
   
   if drawing:
-    debug("Critical Error, Some other display thread running", Level=2)
+    debug("Critical Error, Some other display thread running", Level=1)
     return
   drawing = True
   
@@ -228,9 +228,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   if pop:
     inputData.pop(-1)
   
-  debug("Yo David1", Level=2)
   if rerender == True:
-    debug("Yo David2 TURE", Level=2)
     renderedData[outPutScreen] = []
   
   
@@ -279,9 +277,9 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       desktopSwitcher = getDesktopString()
       #desktopSwitcher =  getWindows()[2]
       deadSpaceText = deadSpaceText[:-len(desktopSwitcher)] + desktopSwitcher
-    except Exception:
+    except Exception as E:
       WM = False
-      debug("Error loading window manager, Disabling", Level=3)
+      debug("Error loading window manager, Disabling: " + str(E), Level=3)
     
   #adjust inputline (if we have a long input line)
   adjustedInputLine = inputline - len(displayText.split("\n")) + 1

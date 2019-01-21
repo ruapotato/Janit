@@ -56,7 +56,7 @@ def bashAttach(nativeBash=True,OS='na'):
   debug("running shell CMD: " + bashCMD + " " + OS, Level=1)
   #start bash shell
   bashProcessList.append( subprocess.Popen(bashCMD, preexec_fn=os.setsid, stdin=slaves[myScreen], stdout=slaves[myScreen], stderr=slaves[myScreen], universal_newlines=True, shell=True) )
-  
+  debug("ran shell CMD: " + bashCMD + " with OS:" + str(masters), Level=1)
   #check if we have a new OS shell that connected (chroot/systemd)
   if bashCMD != "bash":
     pass #DEPRECATED
