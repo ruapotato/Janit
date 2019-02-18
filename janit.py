@@ -190,19 +190,19 @@ def main():
           janit.c = "kDN5"
 
         #            right
-        elif janit.rawC == b'\x1bOC':
+        elif janit.rawC == b'\x1b[C':
           janit.c = "KEY_RIGHT"
 
         #            left
-        elif janit.rawC == b'\x1bOD':
+        elif janit.rawC == b'\x1b[D':
           janit.c = "KEY_LEFT"
 
         #            up
-        elif janit.rawC == b'\x1bOA':
+        elif janit.rawC == b'\x1b[A':
           janit.c = "KEY_UP"
 
         #            down
-        elif janit.rawC == b'\x1bOB':
+        elif janit.rawC == b'\x1b[B':
           janit.c = "KEY_DOWN"
 
         #            Delete

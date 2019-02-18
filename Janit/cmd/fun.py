@@ -53,3 +53,6 @@ def freethefish(args):
 def stopthefish(args):
     janit.debug("Fish status change: " + str(janit.fishRest), Level=3)
     janit.fishRest = True
+
+def starwars(args):
+  return(["telnet towel.blinkenlights.nl"])

@@ -247,8 +247,8 @@ def debug(error, newLine='\n', Level=1):
     debugLog.close()
 
 #screen is the tty number to show the msg on. current is the active tty
-def _print(msg, std='out', append=False, screen='current'):
-  plusColor = '\033[0;32m' + msg + '\n\033[0m'
+def print(msg, std='out', append=False, screen='current'):
+  plusColor = '\033[0;32m' + str(msg) + '\n\033[0m'
   
   if screen=='current':
     os.write(slaves[outPutScreen], plusColor.encode())
