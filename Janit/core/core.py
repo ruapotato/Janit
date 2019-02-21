@@ -74,7 +74,7 @@ global termSize
 global oldTermSize
 global openWindows
 global bashThreads
-
+global renderWhere
 
 RUNNING = True
 
@@ -385,6 +385,7 @@ def initCon():
   global topColor
   global scriptPath
   global stdscr
+  global renderWhere
 
       #getAutoComplete
       #autocompleteString = "autocompleteInfo.append(" + mod + ".autoComp)"
@@ -451,6 +452,16 @@ def initCon():
   errorColor = colorMap[colors['white']][colors['red']]
   menuColor = colorMap[colors['blue']][colors['white']]
   topColor = colorMap[colors['default']][colors['white']]
+  
+  #setup 
+  termSize = stdscr.getmaxyx()
+  #[[screen1, startLine, startcol, numLines, numCol],
+  #[screen2, startLine, startcol, numLines, numCol]]
+  
+  #renderWhere = [[1,0,0,int((termSize[0]-2)/2),termSize[1]],
+                 #[0,int((termSize[0]-2)/2),0,int((termSize[0]-2)/2),termSize[1]]]
+  renderWhere = [[1,0,0,int(termSize[0]-2),termSize[1]]]
+  debug(renderWhere, Level=2)
   
   """
   promptColor = colorMap[colors['default']][colors['white']]

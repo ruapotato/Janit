@@ -1,6 +1,6 @@
 #!/usr/bin/python3
 #Janit GPL3
-#Copyright (C) 2018 David Hamner
+#Copyright (C) 2019 David Hamner
 
 #This program is free software: you can redistribute it and/or modify
 #it under the terms of the GNU General Public License as published by
@@ -376,12 +376,29 @@ def main():
         janit.TTYReady = False
         janit.outPutScreen = janit.outPutScreen + 1
         switched = True
+
+        #TODO rename outPutScreen to inPutScreen
+        renderNotFound = True
+        for rendered in janit.renderWhere:
+          if rendered[0] == janit.outPutScreen:
+            renderNotFound = False
+        #New screen not being displayed
+        if renderNotFound:
+          janit.renderWhere[0][0] = janit.outPutScreen
+      
       if janit.c == 'kLFT5' or (janit.c == "KEY_LEFT" and janit.keyLayout == "Windows" and janit.InputFocus == "janit"):
         janit.c = ""
         janit.TTYReady = False
         if janit.outPutScreen > 0:
           janit.outPutScreen = janit.outPutScreen - 1
           switched = True
+          renderNotFound = True
+          for rendered in janit.renderWhere:
+            if rendered[0] == janit.outPutScreen:
+              renderNotFound = False
+          #New screen not being displayed
+          if renderNotFound:
+            janit.renderWhere[0][0] = janit.outPutScreen
    
       
       if len(janit.outputData) <= janit.outPutScreen:
@@ -516,7 +533,12 @@ def main():
             janit.forceWhileLoop = True
             janit.updateDisplay(rerender = True, interfaceOnly=True)
             janit.c = ""
-            
+           
+          #handle display command
+          #EX: 1 2/3
+          test = janit.commandText.replace(' ','').replace('/','')
+          if test != janit.commandText and test.isdigit():
+            janit.split(janit.commandText)
           #This cannot be in this file! TODO: Move to ssh.py
           #check if this is an ssh command
           if janit.commandText in janit.tabSSH():

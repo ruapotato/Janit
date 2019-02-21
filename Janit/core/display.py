@@ -192,6 +192,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   global CLICK_MAP
   global forceWhileLoop
   global c
+  global renderWhere
   
   newClickMap = []
   
@@ -545,107 +546,117 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   #####################################################
 
     
-  #debug( str(len(outputData[outPutScreen][-1])), Level=2)
-  try:
-    #lol
-    if (outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady and not interfaceOnly) or rerender:
-      #oldData = readScreen()
-      
-      for l in range(0, lines):
-        screenWeDisplayed.append([])
-        if l+1 in skipLines:
-          continue
-        useBlankSpace = False
-        #if screenSize passes buffer size
-        if l > len(outputData[outPutScreen]):
-          useBlankSpace = True
-        r=0
-        for r in range(0,rows):
-          if r > len(outputData[outPutScreen][l]):
+  #renderwhere example:
+  #[[screen1, startLine, startcol, numLines, numCol],
+  #[screen2, startLine, startcol, numLines, numCol]]
+  for part in renderWhere:
+    debug("Render " + str(part), Level=2)
+    try:
+      #lol
+      if (outputData[part[0]] != "" and TTYReady and not interfaceOnly) or rerender:
+      #if (outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady and not interfaceOnly) or rerender:
+        #oldData = readScreen()
+        
+        for l in range(part[1], part[1] + part[3]):
+          relativeLine = l - part[1]
+          screenWeDisplayed.append([])
+          if l+1 in skipLines:
+            continue
+          useBlankSpace = False
+          #if screenSize passes buffer size
+          if relativeLine > len(outputData[part[0]]):
             useBlankSpace = True
-          #stdscr.move(l+1, r)
-          
-          if not useBlankSpace:
-            char = outputData[outPutScreen][l][r].data
-            bgColor = outputData[outPutScreen][l][r].bg ##TODO support this.. curses color_pairs kinda suck
-            fgColor = outputData[outPutScreen][l][r].fg
-            bold = outputData[outPutScreen][l][r].bold
-          else:
-            char = " "
-            bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
-            fgColor = "default"
-            bold = False
+          r=0
+          for r in range(part[2], part[2] + part[4]):
+            if r > len(outputData[part[0]][relativeLine]):
+              useBlankSpace = True
+            #stdscr.move(l+1, r)
             
-          #build clean dispaly data
-          cleanDic = {}
-          cleanDic['char'] = char
-          cleanDic['bgColor'] = bgColor
-          cleanDic['fgColor'] = fgColor
-          cleanDic['bold'] = bold
-          
-          
-          screenWeDisplayed[l].append(cleanDic)
-          #list might be a diff size
-          try:
-            renderedChar = renderedData[outPutScreen][l][r]['char']
-            renderedBgColor = renderedData[outPutScreen][l][r]['bgColor']
-            renderedFgColor = renderedData[outPutScreen][l][r]['fgColor']
-            renderedBold = renderedData[outPutScreen][l][r]['bold']
-            
-            
-          except Exception:
-            renderedChar = ""
-          
-          #Skip if drawn before
-          if not rerender:
-            if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
-              #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
-              #str(time.localtime()
-              continue
+            if not useBlankSpace:
+              char = outputData[part[0]][relativeLine][r].data
+              bgColor = outputData[part[0]][relativeLine][r].bg ##TODO support this.. curses color_pairs kinda suck
+              fgColor = outputData[part[0]][relativeLine][r].fg
+              bold = outputData[part[0]][relativeLine][r].bold
+            else:
+              char = " "
+              bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
+              fgColor = "default"
+              bold = False
               
-          #if fgColor == 'default':
-            #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
-            #fgColor = 'black'
-          if fgColor not in colors.keys():
-            fgColor = 'default'
-          if bgColor not in colors.keys():
-            bgColor = 'default'
-          if bgColor == 'white':
-            bgColor = 'default'
-          #only let default + default get called 
-          if bgColor != 'default' and fgColor == 'default':
-            bgColor = 'white'
-          #elif fgColor != 'default' and bgColor == 'default':
-            #fgColor = 'white'
-          #if bgColor == 'default':
-            #bgColor = 'white'
-          #if fgColor == 'default' and BLACKTERM:
-            #fgColor = 'white'
+            #build clean dispaly data
+            cleanDic = {}
+            cleanDic['char'] = char
+            cleanDic['bgColor'] = bgColor
+            cleanDic['fgColor'] = fgColor
+            cleanDic['bold'] = bold
+            
+            
+            screenWeDisplayed[relativeLine].append(cleanDic)
+            #list might be a diff size
+            try:
+              renderedChar = renderedData[part[0]][l][r]['char']
+              renderedBgColor = renderedData[part[0]][l][r]['bgColor']
+              renderedFgColor = renderedData[part[0]][l][r]['fgColor']
+              renderedBold = renderedData[part[0]][l][r]['bold']
+              
+              
+            except Exception:
+              renderedChar = ""
+            
+            #Skip if drawn before
+            if not rerender:
+              if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
+                #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
+                #str(time.localtime()
+                continue
+                
+            #if fgColor == 'default':
+              #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
+              #fgColor = 'black'
+            if fgColor not in colors.keys():
+              fgColor = 'default'
+            if bgColor not in colors.keys():
+              bgColor = 'default'
+            if bgColor == 'white':
+              bgColor = 'default'
+            #only let default + default get called 
+            if bgColor != 'default' and fgColor == 'default':
+              bgColor = 'white'
+            #elif fgColor != 'default' and bgColor == 'default':
+              #fgColor = 'white'
+            #if bgColor == 'default':
+              #bgColor = 'white'
+            #if fgColor == 'default' and BLACKTERM:
+              #fgColor = 'white'
 
-          #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
-          #charColor = colorMap[0][4]
-          if fgColor != 'default' and bgColor == 'default':
-            charColor = defaultColorMap[colors[fgColor] + 1]
-            #debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
-          elif  bgColor == 'default' and fgColor == 'default':
-            charColor = defaultColorMap[0]
-          else:
-            charColor = colorMap[colors[bgColor]][colors[fgColor]]
-          #charColor = 1
-          #if charColor != 0:
-            #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
-          stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
-          
-          #else:
-            #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
-            #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
-          #except Exception:
-            #debug("Fucked up code" , Level=2)
-            #renderedData[outPutScreen] = []
-      #save updated display
-      renderedData[outPutScreen] = screenWeDisplayed
-  except Exception as e:
-    debug("failed to update bashscreen\n" + str(e), Level=2)
+            #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
+            #charColor = colorMap[0][4]
+            if fgColor != 'default' and bgColor == 'default':
+              charColor = defaultColorMap[colors[fgColor] + 1]
+              #debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
+            elif  bgColor == 'default' and fgColor == 'default':
+              charColor = defaultColorMap[0]
+            else:
+              charColor = colorMap[colors[bgColor]][colors[fgColor]]
+            #charColor = 1
+            #if charColor != 0:
+              #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
+            stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
+            
+            #else:
+              #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
+              #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
+            #except Exception:
+              #debug("Fucked up code" , Level=2)
+              #renderedData[outPutScreen] = []
+        #save updated display
+        #TODO this need updated
+        renderedData[part[0]] = screenWeDisplayed
+      else:
+        debug("Skipping update", Level=2)
+    except Exception as e:
+      debug("failed to update bashscreen\n" + str(e), Level=2)
+      raise(e)
       
   
   
@@ -698,3 +709,31 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     debug("Display Updated. Exiting", Level=-1)
     return
     
+
+  
+  
+  
+def split(splitStr):
+  #janit.renderWhere
+  #your renderWhere is showing... lol
+  #[[screen1, startLine, startcol, numLines, numCol],
+  #[screen2, startLine, startcol, numLines, numCol]]
+  #[[1,0,0,int((termSize[0]-2)/2),termSize[1]],
+  #[0,int((termSize[0]-2)/2),0,int((termSize[0]-2)/2),termSize[1]]]
+  
+  #1 2/3 = split vertical 1 and 2 and horizontal with 3 on the bottom
+  #space = split vertical
+  #/ = split horizontal
+  
+  #in case we need to change term size
+  global lastSplit
+  lastSplit = splitStr
+  
+  termSize = stdscr.getmaxyx()
+  debug(termSize, Level=2)
+  
+  
+  
+  
+  
+  
