@@ -571,12 +571,12 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             if r > len(outputData[part[0]][relativeLine]):
               useBlankSpace = True
             #stdscr.move(l+1, r)
-            
+            relativeCol = r - part[2]
             if not useBlankSpace:
-              char = outputData[part[0]][relativeLine][r].data
-              bgColor = outputData[part[0]][relativeLine][r].bg ##TODO support this.. curses color_pairs kinda suck
-              fgColor = outputData[part[0]][relativeLine][r].fg
-              bold = outputData[part[0]][relativeLine][r].bold
+              char = outputData[part[0]][relativeLine][relativeCol].data
+              bgColor = outputData[part[0]][relativeLine][relativeCol].bg ##TODO support this.. curses color_pairs kinda suck
+              fgColor = outputData[part[0]][relativeLine][relativeCol].fg
+              bold = outputData[part[0]][relativeLine][relativeCol].bold
             else:
               char = " "
               bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
@@ -725,12 +725,49 @@ def split(splitStr):
   #space = split vertical
   #/ = split horizontal
   
+  #reset last display data
+  global renderWhere
+  oldRender = renderWhere
+  renderWhere = []
+
+  
   #in case we need to change term size
-  global lastSplit
+  global lastSplit  
   lastSplit = splitStr
   
   termSize = stdscr.getmaxyx()
-  debug(termSize, Level=2)
+  
+  lines,col = termSize[0]-2,termSize[1]
+  
+  #0 1/2 becomes [0,1,2]
+  
+  #positions = splitStr.replace(' ','~').replace('/','~')
+  #TTYs = positions.split('~')
+  #positions = "~" + positions + "~"
+  
+  displayLine = lines
+  numberHoriz = len(splitStr.split("/"))
+  horizSize = int(lines/numberHoriz)
+  position = [0,0]
+  for horizWin in splitStr.split("/"):
+    #0 1
+    numberVirt = len(horizWin.split(' '))
+    virtSize = int(col/numberVirt)
+    #write position
+    for tty in horizWin.split(' '):
+      #use tty and info
+      data = [int(tty),position[0], position[1],horizSize, virtSize]
+      renderWhere.append(data)
+      debug("Display info: "+ str(data), Level=0)
+      position[1] = position[1] + virtSize
+  
+    #update position
+    position[0] = position[0] + horizSize
+    position[1] = 0
+  
+
+  
+  
   
   
   
