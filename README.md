@@ -51,7 +51,7 @@ Janit Man:
     * Left in the input side.
     * Right shows the virtual desktops (and which is active) 
 
-  * Target system;
+  * Target system:
     * From the menu you can enter a path to a file (~ and ./ will be turned into an absolute path) 
        * <tab> at this point will show the applications that can run the file type 
        * Running a command will now pass the target into the program as an argument 
@@ -60,6 +60,19 @@ Janit Man:
        * Example: a target of: “/home/Data/my Favorite Show/S01/e01.mp4” would become ../e02.mp4
     * Run “back” to try to toggle to the previous alike file
 
+  * Splitting terminals:
+    * You can split any open terminal in janit
+      * <TermNumber> is shown in top left most corner
+      * <TermNumber> separated by spaces, will split horizontally
+        * Example: 0 1
+      * <TermNumber> separated by slash, will split vertically
+        * Example: 0/1
+      * Example: 
+        * Open 4 windows with Ctrl + Right
+        * Run: 1 2/3 4
+        * You should see the terminal split 4 ways
+        * Run: 1
+        * You should only see one terminal again
 
 
 Todo:

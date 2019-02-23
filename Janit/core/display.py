@@ -563,14 +563,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
           if l+1 in skipLines:
             continue
           useBlankSpace = False
-          #if screenSize passes buffer size
-          if relativeLine > len(outputData[part[0]]):
-            useBlankSpace = True
           r=0
           for r in range(part[2], part[2] + part[4]):
-            if r > len(outputData[part[0]][relativeLine]):
-              useBlankSpace = True
-            #stdscr.move(l+1, r)
             relativeCol = r - part[2]
             if not useBlankSpace:
               char = outputData[part[0]][relativeLine][relativeCol].data
@@ -603,13 +597,15 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             except Exception:
               renderedChar = ""
             
-            #Skip if drawn before
+            #Skip if drawn before TODO
+            """
             if not rerender:
               if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
                 #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
                 #str(time.localtime()
                 continue
-                
+            """
+            
             #if fgColor == 'default':
               #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
               #fgColor = 'black'
@@ -638,9 +634,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
               charColor = defaultColorMap[0]
             else:
               charColor = colorMap[colors[bgColor]][colors[fgColor]]
-            #charColor = 1
-            #if charColor != 0:
-              #debug("Yo trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(charColor) , Level=2)
+
             stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
             
             #else:
@@ -656,7 +650,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         debug("Skipping update", Level=2)
     except Exception as e:
       debug("failed to update bashscreen\n" + str(e), Level=2)
-      raise(e)
+      #raise(e)
       
   
   
@@ -678,8 +672,13 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
   if InputFocus == 'bash':
     #update cursor
+    offset = [0,0]
+    for screenDat in renderWhere:
+      if screenDat[0] == outPutScreen:
+        offset[0] = screenDat[1]
+        offset[1] = screenDat[2]
     try:
-      stdscr.move(screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x)
+      stdscr.move(screens[outPutScreen].cursor.y + offset[0] + 1, screens[outPutScreen].cursor.x + offset[1])
     except Exception:
       debug("Critical Error updating cursor.", Level=2)
       debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)

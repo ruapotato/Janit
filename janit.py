@@ -291,12 +291,26 @@ def main():
         janit.inputline = janit.termSize[0] - 1
         janit.outputStart = janit.termSize[0] - 4
         #loop all screen and resize:
+        for screenData in janit.renderWhere:
+          if len(janit.screens) - 1 < screenData[0]:
+            #TTY is not setup
+            janit.debug("SKIPPING ", Level=2)
+            continue
+          janit.debug("Data: " + str(screenData), Level=2)
+          janit.screens[screenData[0]].resize(screenData[3], screenData[4])
+          janit.screens[screenData[0]].set_margins(screenData[3], screenData[4])
+          winSize = janit.struct.pack("HHHH", screenData[3], screenData[4], 0, 0)
+          janit.fcntl.ioctl(janit.masters[screenData[0]], janit.termios.TIOCSWINSZ, winSize)
+          janit.commandText = ""
+
+        """
         for screenIndex in range(0, len(janit.screens)):
           janit.screens[screenIndex].resize(janit.termSize[0] - 2, janit.termSize[1])
           janit.screens[screenIndex].set_margins(janit.termSize[0] - 2, janit.termSize[1])
           #build resize string
+        """
         #resize ttys
-        vt100String = str.encode("\x1b[8;" + str(janit.termSize[0] - 2) + ";" + str(janit.termSize[1]) + "t") #Might not be needed
+        #vt100String = str.encode("\x1b[8;" + str(janit.termSize[0] - 2) + ";" + str(janit.termSize[1]) + "t") #Might not be needed
         #write resize to terms
         #tput cols; tput lines
         #I don't know if this helps at all....
@@ -537,8 +551,20 @@ def main():
           #handle display command
           #EX: 1 2/3
           test = janit.commandText.replace(' ','').replace('/','')
-          if test != janit.commandText and test.isdigit():
-            janit.split(janit.commandText)
+          if test.isdigit():
+            #check we have all needed TTYs open
+            test2 = janit.commandText.replace(' ','~').replace('/','~').split('~')
+            canRun = True
+            for ttyName in test2:
+              ttyName = int(ttyName)
+              if ttyName + 1 > len(janit.slaves):
+                janit.debug("Display: '" + str(ttyName) + "' is not open", Level=3)
+                canRun = False
+            if canRun:
+              janit.split(janit.commandText)
+              janit.doResize = True
+              janit.forceWhileLoop = True
+            continue
           #This cannot be in this file! TODO: Move to ssh.py
           #check if this is an ssh command
           if janit.commandText in janit.tabSSH():
