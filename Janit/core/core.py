@@ -450,7 +450,7 @@ def initCon():
   highlightColor = colorMap[colors['magenta']][colors['white']]
   outputColor = colorMap[colors['default']][colors['white']]
   errorColor = colorMap[colors['white']][colors['red']]
-  menuColor = colorMap[colors['blue']][colors['white']]
+  menuColor = colorMap[colors['blue']][colors['red']]
   topColor = colorMap[colors['default']][colors['white']]
   
   #setup 

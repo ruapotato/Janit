@@ -193,6 +193,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   global forceWhileLoop
   global c
   global renderWhere
+  global nonActiveTTY
   
   newClickMap = []
   
@@ -540,17 +541,22 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   lines = termSize[0] - 2
   rows = termSize[1]
   
-  
+  #used for non active ttys
+  lastUsedColor = "magenta"
+  colorOrder = ['blue','red','green','magenta']
+  tmpColor = lastUsedColor
   #####################################################
   ############### Print Bash Stuff ####################
   #####################################################
 
-    
+  
   #renderwhere example:
   #[[screen1, startLine, startcol, numLines, numCol],
   #[screen2, startLine, startcol, numLines, numCol]]
   for part in renderWhere:
-    debug("Render " + str(part), Level=2)
+    active = part[0] == outPutScreen
+    debug("Render " + str(part) + " active=" + str(active), Level=2)
+    
     try:
       #lol
       if (outputData[part[0]] != "" and TTYReady and not interfaceOnly) or rerender:
@@ -570,12 +576,26 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
               char = outputData[part[0]][relativeLine][relativeCol].data
               bgColor = outputData[part[0]][relativeLine][relativeCol].bg ##TODO support this.. curses color_pairs kinda suck
               fgColor = outputData[part[0]][relativeLine][relativeCol].fg
+              
+
+                
               bold = outputData[part[0]][relativeLine][relativeCol].bold
             else:
               char = " "
               bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
               fgColor = "default"
               bold = False
+            
+            #swich colors if tty is not active
+            if not active:
+              #find next color to use 
+              if colorOrder.index(lastUsedColor) + 1 >= len(colorOrder):
+                bgColor = colorOrder[0]
+              else:
+                bgColor = colorOrder[colorOrder.index(lastUsedColor) + 1]
+              #bgColor = "blue"
+              tmpColor = bgColor
+              fgColor = "white"  
               
             #build clean dispaly data
             cleanDic = {}
@@ -609,6 +629,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             #if fgColor == 'default':
               #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
               #fgColor = 'black'
+
             if fgColor not in colors.keys():
               fgColor = 'default'
             if bgColor not in colors.keys():
@@ -618,15 +639,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             #only let default + default get called 
             if bgColor != 'default' and fgColor == 'default':
               bgColor = 'white'
-            #elif fgColor != 'default' and bgColor == 'default':
-              #fgColor = 'white'
-            #if bgColor == 'default':
-              #bgColor = 'white'
-            #if fgColor == 'default' and BLACKTERM:
-              #fgColor = 'white'
 
-            #debug("Debug: " + str(colorMap) + "\nindex: " + str(colors[fgColor]) + ":" + str(colors[bgColor]), Level=2)
-            #charColor = colorMap[0][4]
             if fgColor != 'default' and bgColor == 'default':
               charColor = defaultColorMap[colors[fgColor] + 1]
               #debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
@@ -648,10 +661,11 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         renderedData[part[0]] = screenWeDisplayed
       else:
         debug("Skipping update", Level=2)
+      lastUsedColor = tmpColor
     except Exception as e:
       debug("failed to update bashscreen\n" + str(e), Level=2)
       #raise(e)
-      
+    
   
   
   
