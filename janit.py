@@ -228,14 +228,14 @@ def main():
           strsplit = str(janit.rawC).split(';')
           x = strsplit[-2]
           y = strsplit[-1]
-          click(x=x, y=y)
+          janit.click(x=x, y=y)
           janit.c = ""
           janit.rawC = ""
         elif janit.rawC.startswith(b'\x1b[<2'):
           strsplit = str(janit.rawC).split(';')
           x = strsplit[-2]
           y = strsplit[-1]
-          click(x=x, y=y, right=True)
+          janit.click(x=x, y=y, right=True)
           janit.c = ""
           janit.rawC = ""
         else:
@@ -989,7 +989,7 @@ def main():
 
 #setup mouse events TESTING remove 'False'
 if janit.WM and False: #mouse input is not done
-  curses.mousemask(curses.ALL_MOUSE_EVENTS)
+  janit.curses.mousemask(janit.curses.ALL_MOUSE_EVENTS)
 
 
 
