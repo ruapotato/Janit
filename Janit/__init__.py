@@ -14,7 +14,7 @@ import glob
 import string
 import signal
 
-import curses
+#import curses
 import fcntl
 import termios
 import pyte
@@ -47,10 +47,11 @@ for fileWithCMDs in os.listdir(scriptPath + "/core/"):
 
 #TODO don't import files that use used names
 sys.path.insert(0, scriptPath + '/core/')
+
 for mod in initModules:
   #don't import ewmhCORE if we don't need it
   #if not WM and mod == "ewmhCORE":
-  
+  print("Loading: " + mod)
   if not WM and mod == "desktop":
     print("skipping: : " + mod)
     continue
@@ -61,6 +62,7 @@ for mod in initModules:
     script = script + pythonLine
     #don't add CORE file defs to auto complete
   #print("running: " + script)
+  
   try:
     exec(script)
   except Exception as e:

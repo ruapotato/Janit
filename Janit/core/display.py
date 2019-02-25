@@ -16,8 +16,8 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
   menuAutoComp = rightSide
   debug("Filter: " + str(menuFilter))
   #debug("menuAutoComp: " + str(menuAutoComp))
-  termSize = stdscr.getmaxyx()
-  yx = stdscr.getyx()
+  termSize = vtSize()
+  #yx = stdscr.getyx()
   
 
   #setup emptyLine
@@ -83,19 +83,20 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
       time.sleep(.0001) #I don't know why we need to sleep... 
       return
     try:
-      stdscr.move(drawIndex, 0)
+      vtMove(drawIndex, 0)
       #debug("NOT :) Crit error drawing menu at index: " + str(drawIndex), Level=2)
     except Exception:
       debug("Crit error moving to index: " + str(drawIndex), Level=2)
       continue
     #draw base
     try:
-      stdscr.addstr(emptyLine,curses.color_pair(menuColor))
+      vtWrite(emptyLine)
+      #stdscr.addstr(emptyLine,curses.color_pair(menuColor))
     except Exception:
       debug("Crit error drawing menu at index: " + str(drawIndex), Level=2)
       return
     #draw text
-    stdscr.move(drawIndex, 0)
+    vtMove(drawIndex, 0)
     
     #mark term space used
     skipLines.append(drawIndex)
@@ -116,7 +117,8 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
       menuText = drawMainMenu + " " + appList[adjustedIndex]
     except Exception:
       continue
-    stdscr.addstr(menuText,curses.color_pair(menuColor))
+    vtWrite(menuText)
+    #stdscr.addstr(menuText,curses.color_pair(menuColor))
     adjustedIndex = adjustedIndex + 1
 
 def updateDisplay(**kwargs):
@@ -208,16 +210,17 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     displayCallbackArgs = {}
   
   debug("CALLED UPDATE")
-    
   
+  
+  vtCursorOff()
   #This works.... but is slow and could be better
   #It changes global doResize which is handled in main()... at some point
-  termSize = stdscr.getmaxyx()
+  termSize = vtSize()
   if oldTermSize != termSize:
     doResize = True
     debug("Setup Resize call")
-    stdscr.clear()
-    curses.resizeterm(termSize[0], termSize[1])
+    vtClear()
+    #curses.resizeterm(termSize[0], termSize[1])
     inputline = termSize[0] - 1
     forceWhileLoop = True
     c= "KEY_RESIZE"
@@ -225,13 +228,15 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   oldTermSize = termSize
   
   
-  yx = stdscr.getyx()
+  #yx = stdscr.getyx()
 
   if pop:
     inputData.pop(-1)
   
-  if rerender == True:
-    renderedData[outPutScreen] = []
+  debug(outPutScreen, Level=3)
+  if rerender == True and len(renderedData) > outPutScreen:
+    pass
+    #renderedData[outPutScreen] = []
   
   
 
@@ -249,8 +254,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
   
   ##########display input line
-  stdscr.move(inputline, 0)
-  stdscr.addstr(promptTxt,curses.color_pair(promptColor))
+  #stdscr.move(inputline, 0)
+  vtMove(inputline,0)
+  vtWrite(promptTxt)
+  #stdscr.addstr(promptTxt,curses.color_pair(promptColor))
   #make menu clickable
   newClickMap.append([(inputline, 0), (inputline, 3), "toggleMenu"])
   
@@ -292,8 +299,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   for line in displayText.split("\n"):
     try:
       #FIXING... TODO WORKING
-      stdscr.move(adjustedInputLine, promptIndex)
-      stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
+      vtMove(adjustedInputLine, promptIndex)
+      #stdscr.move(adjustedInputLine, promptIndex)
+      vtWrite(line + deadSpaceText)
+      #stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
       adjustedInputLine = adjustedInputLine + 1
     except Exception as e:
       #something went wrong drawing
@@ -385,8 +394,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   #topbarDisplay = displayRaw + emptyPart 
   topbarDisplay = displayRaw + emptyPart 
   #draw bar
-  stdscr.move(0, 0)
-  stdscr.addstr(topbarDisplay,curses.color_pair(topColor))
+  vtMove(0,0)
+  vtWrite(topbarDisplay)
+  #stdscr.move(0, 0)
+  #stdscr.addstr(topbarDisplay,curses.color_pair(topColor))
   
   
   
@@ -421,10 +432,12 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         
       #text = "placeHolder"
       #draw 
-      stdscr.move(botLine-drawLevel,0)
-      stdscr.addstr(emptyLine,curses.color_pair(completeColor))
-      stdscr.move(botLine-drawLevel,index)
-      stdscr.addstr(text,curses.color_pair(completeColor))
+      vtMove(botLine-drawLevel,0)
+      vtWrite(emptyLine)
+      #stdscr.addstr(emptyLine,curses.color_pair(completeColor))
+      vtMove(botLine-drawLevel,index)
+      vtWrite(text)
+      #stdscr.addstr(text,curses.color_pair(completeColor))
       #make as skip...
       skipLines.append(botLine-drawLevel)
       #update renderedData if we can...
@@ -456,17 +469,19 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             break
           #TODO fix this crash right...
           try:
-            stdscr.move(drawIndex, 0)
+            vtMove(drawIndex, 0)
           except Exception:
             debug("Critical Error debug info <drawIndex>: " + str(drawIndex), Level=2)
             continue
           #draw base
-          stdscr.addstr(emptyLine,curses.color_pair(menuColor))
+          vtWrite(emptyLine)
+          #stdscr.addstr(emptyLine,curses.color_pair(menuColor))
           #draw text
-          stdscr.move(drawIndex, 0)
+          vtMove(drawIndex, 0)
           #adjustedIndex = abs((outputStart - menuSize) - drawIndex)
           #debug(adjustedIndex)
-          stdscr.addstr(list(mainMenuCategories[menuLenIndex].keys())[0],curses.color_pair(menuColor))
+          vtWrite(list(mainMenuCategories[menuLenIndex].keys())[0])
+          #stdscr.addstr(list(mainMenuCategories[menuLenIndex].keys())[0],curses.color_pair(menuColor))
           
           #mark term space used
           skipLines.append(drawIndex)
@@ -507,8 +522,9 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         menuSize = len(mainMenuCategories)
         if MENU_CAN_RUN != "":
           #draw text
-          stdscr.move(botLine-drawLevel, 0)
-          stdscr.addstr(MENU_CAN_RUN,curses.color_pair(menuColor))
+          vtMove(botLine-drawLevel, 0)
+          vtWrite(MENU_CAN_RUN)
+          #stdscr.addstr(MENU_CAN_RUN,curses.color_pair(menuColor))
           
           #mark term space used
           skipLines.append(botLine-drawLevel)
@@ -639,7 +655,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             #only let default + default get called 
             if bgColor != 'default' and fgColor == 'default':
               bgColor = 'white'
-
+            
+            """
             if fgColor != 'default' and bgColor == 'default':
               charColor = defaultColorMap[colors[fgColor] + 1]
               #debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
@@ -647,8 +664,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
               charColor = defaultColorMap[0]
             else:
               charColor = colorMap[colors[bgColor]][colors[fgColor]]
-
-            stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
+            """
+            #stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
+            vtMove(l+1, r)
+            vtWrite(char)
             
             #else:
               #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
@@ -664,7 +683,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       lastUsedColor = tmpColor
     except Exception as e:
       debug("failed to update bashscreen\n" + str(e), Level=2)
-      #raise(e)
+      raise(e)
     
   
   
@@ -672,9 +691,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   #update highlights
   for highlight in highlights:
     #[startY,startX,size]
-    text = stdscr.instr(highlight[0], highlight[1], abs(highlight[2]))
-    stdscr.move(highlight[0], highlight[1])
-    stdscr.addstr(text,curses.color_pair(highlightColor))
+    #text = stdscr.instr(highlight[0], highlight[1], abs(highlight[2]))
+    vtMove(highlight[0], highlight[1])
+    vtWrite(text)
+    #stdscr.addstr(text,curses.color_pair(highlightColor))
   #push update
   #stdscr.refresh()
   
@@ -683,7 +703,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
     
   #move back and update
-  
+  vtCursorOn()
   if InputFocus == 'bash':
     #update cursor
     offset = [0,0]
@@ -692,18 +712,19 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         offset[0] = screenDat[1]
         offset[1] = screenDat[2]
     try:
-      stdscr.move(screens[outPutScreen].cursor.y + offset[0] + 1, screens[outPutScreen].cursor.x + offset[1])
+      vtMove(screens[outPutScreen].cursor.y + offset[0] + 1, screens[outPutScreen].cursor.x + offset[1])
     except Exception:
       debug("Critical Error updating cursor.", Level=2)
       debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)
   else:
     try:
-      stdscr.move(*inputIndex)
+      #\033[<L>;<C>H
+      vtMove(*inputIndex)
     except Exception:
       pass
   
   
-  stdscr.refresh()
+  #stdscr.refresh()
   drawing = False
   #check if we already have more data to update
   #sleep for 1frame
@@ -748,7 +769,7 @@ def split(splitStr):
   global lastSplit  
   lastSplit = splitStr
   
-  termSize = stdscr.getmaxyx()
+  termSize = vtSize()
   
   lines,col = termSize[0]-2,termSize[1]
   
@@ -780,10 +801,29 @@ def split(splitStr):
   
 
   
+def vtClear():
+  sys.stdout.write('\033[2J')
+  sys.stdout.flush()
   
+def vtMove(l,c):
+  sys.stdout.write('\033[' + str(int(l) + 1) + ';' + str(int(c) + 1) + 'f')
+  sys.stdout.flush()
   
+def vtWrite(vt100):
+  sys.stdout.write(vt100)
+  sys.stdout.flush()
   
+def vtSize():
+  tmp = os.popen('stty size', 'r').read().split()
+  return [int(tmp[0]), int(tmp[1])]
   
+def vtCursorOff():
+  vtWrite('\033[?25l')
+  #os.system('setterm -cursor off')
+  
+def vtCursorOn():
+  vtWrite('\033[?25h')
+  #os.system('setterm -cursor on')
   
   
   

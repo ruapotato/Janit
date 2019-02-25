@@ -54,7 +54,7 @@ def runInThread(function, args):
 
 def main():
 
-  janit.termSize = janit.stdscr.getmaxyx()
+  janit.termSize = janit.vtSize()
   janit.oldTermSize = janit.termSize
   TryAutocomplete = False
   janit.MENU_CAN_RUN = ""
@@ -85,7 +85,7 @@ def main():
     emptyLine = emptyLine + " "
 
 
-
+  
   #setup input prompt
   #stdscr.move(janit.inputline, 0)
   #stdscr.addstr(promptTxt,janit.curses.color_pair(promptColor))
@@ -286,7 +286,7 @@ def main():
       if janit.c == 'KEY_RESIZE' or janit.doResize:
         #print("Resizing TTYs")
         janit.TTYReady = False
-        janit.termSize = janit.stdscr.getmaxyx()
+        janit.termSize = janit.vtSize()
         janit.maxInputSize = janit.termSize[1] - 5
         janit.inputline = janit.termSize[0] - 1
         janit.outputStart = janit.termSize[0] - 4
@@ -354,7 +354,7 @@ def main():
 
 
       #change input focus
-      janit.debug("INFO: RUN WITH c=" + janit.c)
+      janit.debug("INFO: RUN WITH c='" + janit.c + "'")
       if janit.c == 'kDN5':
         janit.InputFocus = "janit"
         #force janit to update
@@ -515,7 +515,7 @@ def main():
 
 
         ##########################run command!! :) #############################
-        if janit.c == '\r': #fuck \r... \n???
+        if janit.c == '\n':
           janit.menuShowing = False
           #add new line to ouput if no text was entered
           if janit.commandText.strip() == "":
@@ -562,6 +562,7 @@ def main():
                 canRun = False
             if canRun:
               janit.split(janit.commandText)
+              janit.debug("FIshfi", Level=2)
               janit.doResize = True
               janit.forceWhileLoop = True
             continue
@@ -975,6 +976,7 @@ def main():
         janit.forceWhileLoop = True
       else:
         janit.debug("Main Loop Error: " + str(E), Level=3)
+        raise(E)
       
 
   #MAIN LOOP OVER
@@ -1027,23 +1029,28 @@ for mod in janit.initModules:
   try:
     exec(script)
   except Exception as e:
-    pass
+    raise(e)
 
 janit.lowerImportedCMD = [x.lower() for x in janit.importedCMD]
+
+
+
 
 #startup janit
 janit.loadUserConfig()
 janit.loadDesktopEntrys()
 janit.initCon()
+
 #try to exit clean
 try:
   main()
 except BaseException as e:
   print(repr(e))
   janit.time.sleep(0.1)
-  janit.curses.endwin()
+  raise(e)
+  #janit.curses.endwin()
 
 
 janit.time.sleep(0.1)
-janit.curses.endwin()
+#janit.curses.endwin()
 sys.exit()

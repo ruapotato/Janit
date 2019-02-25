@@ -1,27 +1,7 @@
 #!/usr/bin/python3
-import time
-import os
-import sys
-import threading
-import subprocess
-import re
-import random
-import struct
-import importlib
-import socket
-import glob
-import string
-import signal
-
-import curses
-import fcntl
-import termios
-import pyte
-import pty
-import tty
 
 #debug settings
-debugging = False
+debugging = True
 CriticalDebug = True
 
 #shit fix for black terms
@@ -212,8 +192,8 @@ oldTermSize = ()
 
 
 #setup COLOR
-stdscr = curses.initscr()
-curses.noecho()
+#stdscr = curses.initscr()
+#curses.noecho()
 #stdscr.keypad(1)
 
 
@@ -235,11 +215,12 @@ def debug(error, newLine='\n', Level=1):
   global outPutScreen
   critBug = Level > 1
   critBug = critBug and CriticalDebug
-  
+
   
   if Level >= 3:
-    plusColor = '\033[0;31m' + error + '\n\033[0m'
-    os.write(slaves[outPutScreen], plusColor.encode())
+    plusColor = '\033[0;31m' + str(error) + '\n\033[0m'
+    #TODO fix this
+    #os.write(slaves[outPutScreen], plusColor.encode())
   
   if debugging or critBug:
     debugLog = open('/tmp/janitDebug.txt', 'a+')
@@ -247,15 +228,20 @@ def debug(error, newLine='\n', Level=1):
     debugLog.close()
 
 #screen is the tty number to show the msg on. current is the active tty
+"""
 def print(msg, std='out', append=False, screen='current'):
-  plusColor = '\033[0;32m' + str(msg) + '\n\033[0m'
-  
-  if screen=='current':
-    os.write(slaves[outPutScreen], plusColor.encode())
-  elif isinstance(screen, int) and screen <= len(slaves):
-    os.write(slaves[screen], plusColor.encode())
-  else:
-    os.write(slaves[outPutScreen], plusColor.encode())
+  try:
+    plusColor = '\033[0;32m' + str(msg) + '\n\033[0m'
+    
+    if screen=='current':
+      os.write(slaves[outPutScreen], plusColor.encode())
+    elif isinstance(screen, int) and screen <= len(slaves):
+      os.write(slaves[screen], plusColor.encode())
+    else:
+      os.write(slaves[outPutScreen], plusColor.encode())
+  except Exception as E:
+    debug("Error printing", Level=2)
+"""
 
 #ctrl + z does not show up as a key in janit. We have to handle this out of the main loop.
 def ctrlZhandler(signum, frame):
@@ -267,6 +253,7 @@ def ctrlZhandler(signum, frame):
   if InputFocus == "bash":
     rawC = b'\032'
     os.write(masters[outPutScreen], rawC)
+
 
 signal.signal(signal.SIGTSTP, ctrlZhandler)
 
@@ -384,7 +371,6 @@ def initCon():
   global highlightColor
   global topColor
   global scriptPath
-  global stdscr
   global renderWhere
 
       #getAutoComplete
@@ -394,7 +380,10 @@ def initCon():
 
       #exec(autocompleteString)
   
-
+  os.system("stty -icanon -echo")
+  #os.system("stty -icanon -drain")
+  #os.system("ocrnl")
+  """
   curses.start_color()
   curses.use_default_colors()
   
@@ -444,7 +433,8 @@ def initCon():
   
   
   
-  
+  """
+  """
   promptColor = colorMap[colors['default']][colors['white']]
   completeColor = colorMap[colors['magenta']][colors['white']]
   highlightColor = colorMap[colors['magenta']][colors['white']]
@@ -452,9 +442,9 @@ def initCon():
   errorColor = colorMap[colors['white']][colors['red']]
   menuColor = colorMap[colors['blue']][colors['red']]
   topColor = colorMap[colors['default']][colors['white']]
-  
+  """
   #setup 
-  termSize = stdscr.getmaxyx()
+  termSize = vtSize()
   #[[screen1, startLine, startcol, numLines, numCol],
   #[screen2, startLine, startcol, numLines, numCol]]
   
@@ -636,7 +626,7 @@ def openTTY():
   outPutScreen = len(outputData)
   #init new bash session
   if len(outputData) <= outPutScreen:
-    termSize = stdscr.getmaxyx()
+    termSize = vtSize()
     debug("NEW bash session")
     outputData.append([])
     renderedData.append([])
