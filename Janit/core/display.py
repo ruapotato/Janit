@@ -256,7 +256,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   ##########display input line
   #stdscr.move(inputline, 0)
   vtMove(inputline,0)
-  vtWrite(promptTxt)
+  vtWrite(colorAsVT('white','black',False) + promptTxt)
   #stdscr.addstr(promptTxt,curses.color_pair(promptColor))
   #make menu clickable
   newClickMap.append([(inputline, 0), (inputline, 3), "toggleMenu"])
@@ -558,9 +558,9 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   rows = termSize[1]
   
   #used for non active ttys
-  lastUsedColor = "magenta"
+  lastUsedInactiveColor = "magenta"
   colorOrder = ['blue','red','green','magenta']
-  tmpColor = lastUsedColor
+  tmpColor = lastUsedInactiveColor
   #####################################################
   ############### Print Bash Stuff ####################
   #####################################################
@@ -569,6 +569,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   #renderwhere example:
   #[[screen1, startLine, startcol, numLines, numCol],
   #[screen2, startLine, startcol, numLines, numCol]]
+  vtLines = [''] * termSize[0]
   for part in renderWhere:
     active = part[0] == outPutScreen
     debug("Render " + str(part) + " active=" + str(active), Level=2)
@@ -586,15 +587,15 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             continue
           useBlankSpace = False
           r=0
+          lineVT = ""
+          lastUsedColor = {}
+          
           for r in range(part[2], part[2] + part[4]):
             relativeCol = r - part[2]
             if not useBlankSpace:
               char = outputData[part[0]][relativeLine][relativeCol].data
               bgColor = outputData[part[0]][relativeLine][relativeCol].bg ##TODO support this.. curses color_pairs kinda suck
               fgColor = outputData[part[0]][relativeLine][relativeCol].fg
-              
-
-                
               bold = outputData[part[0]][relativeLine][relativeCol].bold
             else:
               char = " "
@@ -605,10 +606,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             #swich colors if tty is not active
             if not active:
               #find next color to use 
-              if colorOrder.index(lastUsedColor) + 1 >= len(colorOrder):
+              if colorOrder.index(lastUsedInactiveColor) + 1 >= len(colorOrder):
                 bgColor = colorOrder[0]
               else:
-                bgColor = colorOrder[colorOrder.index(lastUsedColor) + 1]
+                bgColor = colorOrder[colorOrder.index(lastUsedInactiveColor) + 1]
               #bgColor = "blue"
               tmpColor = bgColor
               fgColor = "white"  
@@ -646,41 +647,25 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
               #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
               #fgColor = 'black'
 
-            if fgColor not in colors.keys():
-              fgColor = 'default'
-            if bgColor not in colors.keys():
-              bgColor = 'default'
-            if bgColor == 'white':
-              bgColor = 'default'
-            #only let default + default get called 
-            if bgColor != 'default' and fgColor == 'default':
-              bgColor = 'white'
             
-            """
-            if fgColor != 'default' and bgColor == 'default':
-              charColor = defaultColorMap[colors[fgColor] + 1]
-              #debug("WTF: " + str(defaultColorMap[colors[fgColor]]) + fgColor, Level=2)
-            elif  bgColor == 'default' and fgColor == 'default':
-              charColor = defaultColorMap[0]
-            else:
-              charColor = colorMap[colors[bgColor]][colors[fgColor]]
-            """
-            #stdscr.addstr(l+1, r, char,curses.color_pair(charColor))
-            vtMove(l+1, r)
-            vtWrite(char)
+
+            if not lastUsedColor == cleanDic:
+              vtLines[l] = vtLines[l] + colorAsVT(cleanDic['fgColor'],cleanDic['bgColor'],cleanDic['bold'])
+              lastUsedColor = cleanDic
             
-            #else:
-              #stdscr.addstr(l+1, r, char,curses.color_pair(errorColor))
-              #debug("Critical Error trying to draw screen \nfg: " + fgColor + "\nbg: " + bgColor + "\nIntex:" + str(colorMap) , Level=2)
-            #except Exception:
-              #debug("Fucked up code" , Level=2)
-              #renderedData[outPutScreen] = []
+            vtLines[l] = vtLines[l] + char
+            #lineVT = lineVT + char
+        
+        for lineIndex in range(0, len(vtLines)):
+          vtMove(lineIndex + 1, 0)
+          vtWrite(vtLines[lineIndex])
+            
         #save updated display
         #TODO this need updated
-        renderedData[part[0]] = screenWeDisplayed
+        #renderedData[part[0]] = screenWeDisplayed
       else:
         debug("Skipping update", Level=2)
-      lastUsedColor = tmpColor
+      lastUsedInactiveColor = tmpColor
     except Exception as e:
       debug("failed to update bashscreen\n" + str(e), Level=2)
       raise(e)
@@ -810,8 +795,11 @@ def vtMove(l,c):
   sys.stdout.flush()
   
 def vtWrite(vt100):
-  sys.stdout.write(vt100)
-  sys.stdout.flush()
+  try:
+    sys.stdout.write(vt100)
+    sys.stdout.flush()
+  except Exception as E:
+    debug("failed write VT\n" + str(e), Level=2)
   
 def vtSize():
   tmp = os.popen('stty size', 'r').read().split()
@@ -825,5 +813,47 @@ def vtCursorOn():
   vtWrite('\033[?25h')
   #os.system('setterm -cursor on')
   
+
+def colorAsVT(fg,bg,bold):
+  returnVT = ""
+  if bold:
+    returnVT = returnVT + '\033[1m'
+  else:
+    returnVT = returnVT + '\033[0m\033[27m'
+  
+  if fg == 'black':
+    returnVT = returnVT +  '\033[30m'
+  if fg == 'red':
+    returnVT = returnVT +  '\033[31m'
+  if fg == 'green':
+    returnVT = returnVT +  '\033[32m'
+  if fg == 'yellow':
+    returnVT = returnVT +  '\033[33m'
+  if fg == 'blue':
+    returnVT = returnVT +  '\033[34m'
+  if fg == 'magenta':
+    returnVT = returnVT +  '\033[35m'
+  if fg == 'cyan':
+    returnVT = returnVT +  '\033[36m'
+  if fg == 'white':
+    returnVT = returnVT +  '\033[37m'
   
   
+  if bg == 'black':
+    returnVT = returnVT +  '\033[40m'
+  if bg == 'red':
+    returnVT = returnVT +  '\033[41m'
+  if bg == 'green':
+    returnVT = returnVT +  '\033[42m'
+  if bg == 'yellow':
+    returnVT = returnVT +  '\033[43m'
+  if bg == 'blue':
+    returnVT = returnVT +  '\033[44m'
+  if bg == 'magenta':
+    returnVT = returnVT +  '\033[45m'
+  if bg == 'cyan':
+    returnVT = returnVT +  '\033[46m'
+  if bg == 'white':
+    returnVT = returnVT +  '\033[47m'
+    
+  return returnVT
