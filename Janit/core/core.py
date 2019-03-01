@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 
 #debug settings
-debugging = True
+debugging = False
 CriticalDebug = True
 
 #shit fix for black terms
@@ -220,7 +220,7 @@ def debug(error, newLine='\n', Level=1):
   if Level >= 3:
     plusColor = '\033[0;31m' + str(error) + '\n\033[0m'
     #TODO fix this
-    #os.write(slaves[outPutScreen], plusColor.encode())
+    os.write(slaves[outPutScreen], plusColor.encode())
   
   if debugging or critBug:
     debugLog = open('/tmp/janitDebug.txt', 'a+')

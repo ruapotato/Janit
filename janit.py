@@ -553,16 +553,21 @@ def main():
           test = janit.commandText.replace(' ','').replace('/','')
           if test.isdigit():
             #check we have all needed TTYs open
-            test2 = janit.commandText.replace(' ','~').replace('/','~').split('~')
+            test2 = janit.commandText.replace(' ','~').replace('/','~')
+            #don't start with a split or end with one
+            test2 = test2.strip("~")
+            test2 = test2.split('~')
+            
             canRun = True
             for ttyName in test2:
               ttyName = int(ttyName)
               if ttyName + 1 > len(janit.slaves):
                 janit.debug("Display: '" + str(ttyName) + "' is not open", Level=3)
+                janit.commandText = ""
                 canRun = False
             if canRun:
-              janit.split(janit.commandText)
-              janit.debug("FIshfi", Level=2)
+              janit.split(janit.commandText.strip(' /'))
+              #janit.debug("FIshfi", Level=2)
               janit.doResize = True
               janit.forceWhileLoop = True
             continue

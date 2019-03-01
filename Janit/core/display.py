@@ -233,7 +233,6 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   if pop:
     inputData.pop(-1)
   
-  debug(outPutScreen, Level=3)
   if rerender == True and len(renderedData) > outPutScreen:
     pass
     #renderedData[outPutScreen] = []
