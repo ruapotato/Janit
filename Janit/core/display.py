@@ -90,7 +90,7 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
       continue
     #draw base
     try:
-      vtWrite(emptyLine)
+      vtWrite(colorAsVT('white','blue',False) + emptyLine)
       #stdscr.addstr(emptyLine,curses.color_pair(menuColor))
     except Exception:
       debug("Crit error drawing menu at index: " + str(drawIndex), Level=2)
@@ -117,7 +117,7 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
       menuText = drawMainMenu + " " + appList[adjustedIndex]
     except Exception:
       continue
-    vtWrite(menuText)
+    vtWrite(colorAsVT('white','blue',False) + menuText)
     #stdscr.addstr(menuText,curses.color_pair(menuColor))
     adjustedIndex = adjustedIndex + 1
 
@@ -200,7 +200,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   newClickMap = []
   
   if drawing:
-    debug("Critical Error, Some other display thread running", Level=1)
+    debug("Critical Error, Some other display thread running", Level=2)
     return
   drawing = True
   
@@ -337,6 +337,9 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     debug("###############: " + str(screens[outPutScreen].report_device_attributes()))
   except Exception:
     debug("Screen not ready...", Level=2)
+    TTYReady = False
+    rerender = False
+    drawing = False
     return
   
   displayRaw = str(outPutScreen) + "|" + focusName + " " + secondaryAtribute + " "
@@ -432,7 +435,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       #text = "placeHolder"
       #draw 
       vtMove(botLine-drawLevel,0)
-      vtWrite(emptyLine)
+      vtWrite(colorAsVT('white','magenta',False) + emptyLine)
       #stdscr.addstr(emptyLine,curses.color_pair(completeColor))
       vtMove(botLine-drawLevel,index)
       vtWrite(text)
@@ -473,7 +476,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             debug("Critical Error debug info <drawIndex>: " + str(drawIndex), Level=2)
             continue
           #draw base
-          vtWrite(emptyLine)
+          vtWrite(colorAsVT('white','blue',False) + emptyLine)
           #stdscr.addstr(emptyLine,curses.color_pair(menuColor))
           #draw text
           vtMove(drawIndex, 0)
@@ -571,10 +574,17 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   vtLines = [''] * termSize[0]
   for part in renderWhere:
     active = part[0] == outPutScreen
-    debug("Render " + str(part) + " active=" + str(active), Level=2)
+    debug("Render " + str(part) + " active=" + str(active), Level=1)
     
     try:
       #lol
+      #debug(str(part[0]) + " " + str(len(outputData)), Level=2)
+      if len(outputData) < int(part[0]) - 1:
+        debug('TTYs not ready...', Level=2)
+        TTYReady = False
+        rerender = False
+        drawing = False
+        return
       if (outputData[part[0]] != "" and TTYReady and not interfaceOnly) or rerender:
       #if (outputData[outPutScreen] != "" and renderedData[outPutScreen] != outputData[outPutScreen] and TTYReady and not interfaceOnly) or rerender:
         #oldData = readScreen()
@@ -667,7 +677,10 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       lastUsedInactiveColor = tmpColor
     except Exception as e:
       debug("failed to update bashscreen\n" + str(e), Level=2)
-      raise(e)
+      TTYReady = False
+      rerender = False
+      drawing = False
+      #raise(e)
     
   
   
