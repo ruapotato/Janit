@@ -309,6 +309,7 @@ def main():
         #print("Resizing TTYs")
         janit.TTYReady = False
         janit.termSize = janit.vtSize()
+        janit.debug("Resizing to: " + str(janit.termSize), Level=2)
         janit.maxInputSize = janit.termSize[1] - 5
         janit.inputline = janit.termSize[0] - 1
         janit.outputStart = janit.termSize[0] - 4

@@ -210,8 +210,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     displayCallbackArgs = {}
   
   debug("CALLED UPDATE")
-  
-  vtCursorOff()
+  vtSaveCursor()
+  #vtCursorOff()
   #This works.... but is slow and could be better
   #It changes global doResize which is handled in main()... at some point
   termSize = vtSize()
@@ -698,7 +698,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
     
   #move back and update
-  vtCursorOn()
+  #vtCursorOn()
+  vtRestoreCursor()
   if InputFocus == 'bash':
     #update cursor
     offset = [0,0]
@@ -814,6 +815,12 @@ def vtWrite(vt100):
 def vtSize():
   tmp = os.popen('stty size', 'r').read().split()
   return [int(tmp[0]), int(tmp[1])]
+  
+def vtSaveCursor():
+  vtWrite('\033[s')
+  
+def vtRestoreCursor():
+  vtWrite('\033[u')
   
 def vtCursorOff():
   vtWrite('\033[?25l')
