@@ -2,32 +2,46 @@
 def freethefish(args):
   #TODO have fish exit screen clean, wait and re-enter.
   #TODO start fish in randint place
-  termSize = janit.stdscr.getmaxyx()
+  termSize = janit.vtSize()
   fishyx = [int(termSize[0]/2),0]
   oldFishyx = fishyx
   fishText = "><>"
   orgText = ""
   janit.fishRest = False
+
   
   while janit.RUNNING and not janit.fishRest:
-    #janit.debug("Fish status: " + str(janit.fishRest), Level=3)
-    yx = janit.stdscr.getyx()
-    
+    #janit.debug("Fish status: " + str(janit.fishRest), Level=3)    
     if orgText != "":
-      
+      for i in range(0, len(orgText)):
+        try:
+          janit.outputData[janit.outPutScreen][fishyx[0]][fishyx[1] + i].data = orgText[i]
+        except Exception:
+          pass
       #debug("Moving to: " + str(oldFishyx))
-      janit.stdscr.move(oldFishyx[0], oldFishyx[1])
-      janit.stdscr.addstr(orgText)
       #debug("added: " + str(orgText))
 
-    orgText = janit.stdscr.instr(fishyx[0], fishyx[1], 3)
+    #orgText = janit.stdscr.instr(fishyx[0], fishyx[1], 3)
+    for i in range(0,3):
+      try:
+        orgText = orgText + janit.outputData[janit.outPutScreen][fishyx[0]][fishyx[1] + i].data
+      except Exception:
+        pass
+    
+    #outputData[janit.outPutScreen][fishyx[0]][fishyx[1]].data
+    
     #janit.debug(orgText)
     #janit.debug(fishyx)
     
-          
-    janit.stdscr.move(fishyx[0], fishyx[1])
-    janit.stdscr.addstr(fishText)
     
+    for i in range(0, len(fishText)):
+      try:
+        janit.outputData[janit.outPutScreen][fishyx[0]][fishyx[1] + i].data = fishText[i]
+      except Exception:
+        pass
+    #janit.stdscr.move(fishyx[0], fishyx[1])
+    #janit.stdscr.addstr(fishText)
+    janit.debug("HELLO", Level=3)
     oldFishyx = [fishyx[0], fishyx[1]] #Why The Fuck can't I put: oldFishyx = fishyx ???
     ###move fish
     direction = janit.random.randint(1,3)
@@ -44,8 +58,6 @@ def freethefish(args):
       fishyx = [int(termSize[0]/2),0]
     #update screen
     #debug(yx)
-    janit.stdscr.move(yx[0], yx[1])
-    janit.stdscr.refresh()
     #sleep
     janit.time.sleep(.5)
 

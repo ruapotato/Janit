@@ -211,7 +211,6 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
   debug("CALLED UPDATE")
   
-  
   vtCursorOff()
   #This works.... but is slow and could be better
   #It changes global doResize which is handled in main()... at some point
@@ -334,14 +333,14 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     secondaryAtribute = ""
   #try reading form outPutScreen #TODO just check if screens[outPutScreen] is ready
   try:
-    debug("###############: " + str(screens[outPutScreen].report_device_attributes()))
+    debug("###############: " + str(dir(screens[outPutScreen]))) #TODO create less spam (in log) for test
   except Exception:
     debug("Screen not ready...", Level=2)
     TTYReady = False
     rerender = False
     drawing = False
     return
-  
+    
   displayRaw = str(outPutScreen) + "|" + focusName + " " + secondaryAtribute + " "
   #find number of unused spaces (for nice clean output) 
   numberFree = termSize[1] - len(displayRaw)
@@ -352,7 +351,6 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   else:
     for fishMan in range(0, numberFree):
       emptyPart = emptyPart + " "
-  
   
   
   #############display open winodws
@@ -712,7 +710,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       vtMove(screens[outPutScreen].cursor.y + offset[0] + 1, screens[outPutScreen].cursor.x + offset[1])
     except Exception:
       debug("Critical Error updating cursor.", Level=2)
-      debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)
+      #debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)
   else:
     try:
       #\033[<L>;<C>H

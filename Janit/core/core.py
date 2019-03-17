@@ -55,11 +55,12 @@ global oldTermSize
 global openWindows
 global bashThreads
 global renderWhere
-
+global historyBuffer
+global bashBuffSize
 RUNNING = True
 
 bashBuffSize = 400
-
+historyBuffer = [[]]
 CLICK_MAP = []
 #Types atm:
 #menu: loads .desktop apps
@@ -612,6 +613,7 @@ def openTTY():
   #TODO we don't need this many global vars in here
   global outPutScreen #used to ctrl which screen is active
   global outputData #   only used to init new bash session
+  global historyBuffer# needs to be the size of the open screens
   global renderedData #init as well...
   global slaves #bash std out err
   global masters #bash sessions input
@@ -623,6 +625,7 @@ def openTTY():
   global termSize
   global bashThreads
   
+  
   outPutScreen = len(outputData)
   #init new bash session
   if len(outputData) <= outPutScreen:
@@ -630,16 +633,23 @@ def openTTY():
     debug("NEW bash session")
     outputData.append([])
     renderedData.append([])
+    historyBuffer.append([])
+    
     #kick off shell thread (the middle bash part)
     masterNew, slaveNew = pty.openpty()
     masters.append(masterNew)
     slaves.append(slaveNew)
     #open new virt term
-    newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
+    #newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
+    newScreen = pyte.screens.HistoryScreen(termSize[1],termSize[0] - 2,history=1000,ratio=0.5)
     #debug("80 : " + str(termSize[1]))
     screens.append(newScreen)
     streams.append(pyte.ByteStream(screens[-1]))
-
+    
+    streams[-1].escape["N"] = "next_page"
+    streams[-1].escape["P"] = "prev_page"
+    
+    #debug(dir(streams.copy), Level=3)
     #wait for tty to be ready
     time.sleep(.02)
     #try to a connect over socket

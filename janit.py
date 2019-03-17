@@ -69,9 +69,11 @@ def main():
 
   #setup init V-term
   janit.debug(str((janit.termSize[1], janit.termSize[0] - 2)))
-  newScreen = janit.pyte.Screen(janit.termSize[1], janit.termSize[0] - 2)
+  
+  
+  newScreen = janit.pyte.screens.HistoryScreen(janit.termSize[1],janit.termSize[0] - 2,history=1000,ratio=0.5)
   #newScreen.set_margins(janit.termSize[0] - 2, janit.termSize[1])
-  newScreen.set_margins(janit.termSize[0] - 2, janit.termSize[1]/2)
+  #newScreen.set_margins(janit.termSize[0] - 2, janit.termSize[1]/2)
   #newScreen.alignment_display()
   #debug("80 : " + str(janit.termSize[1]))
   
@@ -238,8 +240,28 @@ def main():
           janit.click(x=x, y=y, right=True)
           janit.c = ""
           janit.rawC = ""
+        #History page up/down
+        elif janit.rawC.startswith(b'\x1b[5~'):
+          janit.screens[janit.outPutScreen].prev_page()
+          #janit.debug(str(janit.screens[janit.outPutScreen].history.position), Level=2)
+          janit.c = ""
+          janit.rawC = ""
+          janit.updateDisplay(rerender = True)
+        elif janit.rawC.startswith(b'\x1b[6~'):
+          janit.screens[janit.outPutScreen].next_page()
+          #janit.debug(str(janit.screens[janit.outPutScreen].history.position), Level=2)
+          janit.c = ""
+          janit.rawC = ""
+          janit.updateDisplay(rerender = True)
         else:
           janit.debug("Unhandled KEY: "+ str(janit.rawC), Level=2) #TODO don't let this happen
+
+          #janit.debug(str(janit.pyte.screens.HistoryScreen(80,44,history=100,ratio=0.5).display), Level=2)
+
+
+          #janit.screens[janit.outPutScreen].position = 0
+          #janit.screens[janit.outPutScreen].index = 0
+          #janit.debug(str(janit.screens[janit.outPutScreen].), Level=2)
       else:
         #the only esc key that is one char long is... esc... :)
         if janit.c == "\x1b":
@@ -496,11 +518,12 @@ def main():
           janit.rawC = b'\003'
         
         if type(janit.rawC) == bytes:
+          #janit.debug("Bytes to bash", Level=2)
           janit.os.write(janit.masters[janit.outPutScreen], janit.rawC)
         elif type(janit.rawC) == str:
           janit.os.write(janit.masters[janit.outPutScreen], janit.rawC.encode())
         else:
-          janit.debug("info: " + str(type(janit.rawC)), Level=1)
+          janit.debug("Cannot write to bash screen: " + str(type(janit.rawC)), Level=2)
 
       ########################################################################
       ############################time for janit##############################
@@ -536,7 +559,7 @@ def main():
               if janit.lowerCMD == cmd.lower():
                 janit.enteredCMD = cmd
                 break
-          janit.debug("CMD: " + janit.enteredCMD, Level=2)
+          janit.debug("CMD: " + janit.enteredCMD, Level=1)
           if janit.enteredCMD in janit.importedCMD:
             importedDef = janit.enteredCMD
             argz = janit.commandText.split(" ")[1:]
@@ -806,6 +829,7 @@ def main():
               tabData = globals()[mightHave](tmpArgs)
             except Exception as e:
               janit.debug("Error running : " + str(globals().keys()) + "(" + str(tmpArgs) + ") " + str(repr(e)), Level=3)
+              raise(e)
               tabData = ""
             #debug(str(tabData), Level=3)
             #debug("README: " + str(tabData), Level=2)

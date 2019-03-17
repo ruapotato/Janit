@@ -93,7 +93,9 @@ def bashScreenRef(**kwargs):
   global outPutScreen
   global InputFocus
   global TTYReady
-  
+  global historyBuffer
+  global bashBuffSize
+
   #store current output screen
   debug("OPENING SCREEN WITH DISPLAY: " + str(outPutScreen))
   thisOutputScreen = outPutScreen
@@ -109,6 +111,7 @@ def bashScreenRef(**kwargs):
     streams[thisOutputScreen].feed(outputBit)
     #read screen data
     tmpData = screens[thisOutputScreen].buffer
+    #debug(str(screens[thisOutputScreen].HistoryScreen(5,5,history=100,ration=0.5)), Level=2)
     #for l in range(0, 24):
       #for r in range(0,80):
         #debug(str(l) + " " + str(r) + str(screens[thisOutputScreen].buffer[l][r]), Level=2)
