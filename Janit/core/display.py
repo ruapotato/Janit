@@ -810,7 +810,7 @@ def vtWrite(vt100):
     sys.stdout.write(vt100)
     sys.stdout.flush()
   except Exception as E:
-    debug("failed write VT\n" + str(e), Level=2)
+    debug("failed write VT\n" + str(E), Level=2)
   
 def vtSize():
   tmp = os.popen('stty size', 'r').read().split()

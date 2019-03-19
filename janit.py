@@ -341,9 +341,9 @@ def main():
           #activeStream.feed(vt100String)
 
         #send base resize CMD(bypassing the vt100String)
-        for stdInThing in janit.masters:
-          winSize = janit.struct.pack("HHHH", janit.termSize[0] - 2, janit.termSize[1], 0, 0)
-          janit.fcntl.ioctl(stdInThing, janit.termios.TIOCSWINSZ, winSize)
+        #for stdInThing in janit.masters:
+          #winSize = janit.struct.pack("HHHH", janit.termSize[0] - 2, janit.termSize[1], 0, 0)
+          #janit.fcntl.ioctl(stdInThing, janit.termios.TIOCSWINSZ, winSize)
 
         #check if resize has stopped
         try:
