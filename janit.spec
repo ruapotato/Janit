@@ -44,6 +44,8 @@ Write some description about your package here
 %install
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/Janit
+install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/Janit/core
+install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/bin
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/Examples
 install -m 0755 -d $RPM_BUILD_ROOT/usr/share/janit/Examples/Configs
@@ -54,23 +56,29 @@ install -m 0644 README.md $RPM_BUILD_ROOT/usr/share/janit/README.md
 
 #only need r/w for root and just read for others
 install -m 0644 Janit/__init__.py $RPM_BUILD_ROOT/usr/share/janit/Janit/__init__.py
-install -m 0644 Janit/displayCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/displayCORE.py
-install -m 0644 Janit/ewmhCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/ewmhCORE.py
-install -m 0644 Janit/bashCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/bashCORE.py
-install -m 0644 Janit/menuCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/menuCORE.py
-install -m 0644 Janit/chrootCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/chrootCORE.py
-install -m 0644 Janit/serialCMDs.py $RPM_BUILD_ROOT/usr/share/janit/Janit/serialCMDs.py
-install -m 0644 Janit/exampleCMDs.py $RPM_BUILD_ROOT/usr/share/janit/Janit/exampleCMDs.py
-install -m 0644 Janit/sshCMDs.py $RPM_BUILD_ROOT/usr/share/janit/Janit/sshCMDs.py
-install -m 0644 Janit/funCMD.py $RPM_BUILD_ROOT/usr/share/janit/Janit/funCMD.py
-install -m 0644 Janit/janitCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/janitCORE.py
-install -m 0644 Janit/liveusbCMDs.py $RPM_BUILD_ROOT/usr/share/janit/Janit/liveusbCMDs.py
-install -m 0644 Janit/mouseCORE.py $RPM_BUILD_ROOT/usr/share/janit/Janit/mouseCORE.py
-install -m 0644 Janit/nspawnCMD.py $RPM_BUILD_ROOT/usr/share/janit/Janit/nspawnCMD.py
+
+#core things
+install -m 0644 Janit/core/bash.py $RPM_BUILD_ROOT/usr/share/janit/Janit/core/bash.py
+install -m 0644 Janit/core/chroot.py $RPM_BUILD_ROOT/usr/share/janit/Janit/core/chroot.py
+install -m 0644 Janit/core/core.py $RPM_BUILD_ROOT/usr/share/janit/Janit/core/core.py
+install -m 0644 Janit/core/desktop.py $RPM_BUILD_ROOT/usr/share/janit/Janit/core/desktop.py
+install -m 0644 Janit/core/display.py $RPM_BUILD_ROOT/usr/share/janit/Janit/core/display.py
+install -m 0644 Janit/core/menu.py $RPM_BUILD_ROOT/usr/share/janit/Janit/core/menu.py
+install -m 0644 Janit/core/mouse.py $RPM_BUILD_ROOT/usr/share/janit/Janit/core/mouse.py
+install -m 0644 Janit/core/ssh.py $RPM_BUILD_ROOT/usr/share/janit/Janit/core/ssh.py
+
+#commands
+install -m 0644 Janit/cmd/example.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/example.py
+install -m 0644 Janit/cmd/fun.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/fun.py
+install -m 0644 Janit/cmd/keyboard.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/keyboard.py
+install -m 0644 Janit/cmd/liveusb.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/liveusb.py
+install -m 0644 Janit/cmd/man.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/man.py
+install -m 0644 Janit/cmd/nspawn.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/nspawn.py
+install -m 0644 Janit/cmd/serial.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/serial.py
+install -m 0644 Janit/cmd/shell.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/shell.py
+install -m 0644 Janit/cmd/ssh.py $RPM_BUILD_ROOT/usr/share/janit/Janit/cmd/shh.py
 
 
-
-install -m 0644 bin/bashServer.py $RPM_BUILD_ROOT/usr/share/janit/bin/bashServer.py
 install -m 0644 bin/openJanit.sh $RPM_BUILD_ROOT/usr/share/janit/bin/openJanit.sh
 install -m 0644 bin/setupChroots.sh $RPM_BUILD_ROOT/usr/share/janit/bin/setupChroots.sh
 install -m 0644 bin/testCli.py $RPM_BUILD_ROOT/usr/share/janit/bin/testCli.py
@@ -91,5 +99,5 @@ install -m 0644 Examples/Configs/serial/janit.cfg $RPM_BUILD_ROOT/usr/share/jani
 #/etc/mydumpadmin/settings.conf
 
 %changelog
-* Sat Dec 29 2018 David Hamner  1.0.0
+* Sat Mar 21 2019 David Hamner  0.1
   - Initial rpm release
