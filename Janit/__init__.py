@@ -18,7 +18,7 @@ import signal
 import fcntl
 import termios
 try:
-  import pytee
+  import pyte
 except Exception:
   print("\nError finding pyte.\nTry running: sudo pip3 install pyte")
   exit()
