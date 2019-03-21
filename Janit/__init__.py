@@ -17,9 +17,21 @@ import signal
 #import curses
 import fcntl
 import termios
-import pyte
+try:
+  import pytee
+except Exception:
+  print("\nError finding pyte.\nTry running: sudo pip3 install pyte")
+  exit()
 import pty
 import tty
+
+try:
+  import ewmh
+  WM = True
+except Exception:
+  print("Error finding ewmh.\nTry running: sudo pip3 install ewmh")
+  print("Disabled window manager")
+  WM = False
 #import importlib
 
 #import ./Janit/*.py
@@ -35,7 +47,7 @@ scriptPath = os.path.dirname(os.path.realpath(__file__))
 initModules = []
 importedCMD = []
 
-WM = True #TODO needs moved out of __init__
+
 #setup initModules
 for fileWithCMDs in os.listdir(scriptPath + "/core/"):
 

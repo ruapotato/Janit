@@ -286,7 +286,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       deadSpaceText = deadSpaceText[:-len(desktopSwitcher)] + desktopSwitcher
     except Exception as E:
       WM = False
-      debug("Error loading window manager, Disabling: " + str(E), Level=3)
+      debug("\nError loading window manager, Disabling. ", Level=3)
+      debug("Try: sudo pip3 install ewmh\n", Level=3)
     
   #adjust inputline (if we have a long input line)
   adjustedInputLine = inputline - len(displayText.split("\n")) + 1
