@@ -31,6 +31,7 @@ Source0:        janit-1.0.tar.gz
 Requires:       python3
 Requires:       python3-setuptools
 Requires:       python3-pyte
+Requires:       python3-curses
 Requires:       python3-ewmh
 Recommends:     xautomation
 
@@ -89,6 +90,9 @@ install -m 0644 Examples/Configs/serial/janit.cfg $RPM_BUILD_ROOT/usr/share/jani
 
 #install -m 0644 README.md $RPM_BUILD_ROOT/etc/mydumpadmin/README.md
 #install -m 0644 settings.conf $RPM_BUILD_ROOT/etc/mydumpadmin/settings.conf
+
+%post
+ln -s $RPM_BUILD_ROOT/usr/share/janit/janit.py $RPM_BUILD_ROOT/usr/bin/janit || true
 
 %files
 /usr/share/janit
