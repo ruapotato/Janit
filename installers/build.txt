@@ -1,0 +1,9 @@
+Rename main janit folder to janit-1
+  tar czf janit-1.0.tar.gz ./janit-1
+  Upload janit-1.0.tar.gz and janit.spec to OBS
+or:
+  copy janit-1.0.tar.gz to ./SOURCES/janit-1.0.tar.gz
+  rpmbuild -ba ./SPECS/janit.spec 
+
+Convert the rpm to deb
+sudo alien --to-deb --scripts ./janit-1-lp150.38.1.noarch.rpm

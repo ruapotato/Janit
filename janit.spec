@@ -31,7 +31,6 @@ Source0:        janit-1.0.tar.gz
 Requires:       python3
 Requires:       python3-setuptools
 Requires:       python3-pyte
-Requires:       python3-curses
 Requires:       python3-ewmh
 Recommends:     xautomation
 
