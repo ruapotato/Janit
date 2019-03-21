@@ -758,6 +758,7 @@ def split(splitStr):
   #reset last display data
   global renderWhere
   oldRender = renderWhere
+  debug("Old renderWhere: " + str(oldRender), Level=1)
   renderWhere = []
 
   
@@ -795,6 +796,7 @@ def split(splitStr):
     position[0] = position[0] + horizSize
     position[1] = 0
   
+  debug("Updated renderWhere: " + str(renderWhere), Level=1)
 
   
 def vtClear():

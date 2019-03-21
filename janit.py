@@ -309,7 +309,20 @@ def main():
         #print("Resizing TTYs")
         janit.TTYReady = False
         janit.termSize = janit.vtSize()
-        janit.debug("Resizing to: " + str(janit.termSize), Level=2)
+        janit.debug("Resizing to: " + str(janit.termSize), Level=1)
+        
+        if str(janit.outPutScreen) in janit.lastSplit:
+          #resplit screen after resize
+          janit.split(janit.lastSplit)
+          #janit.debug("Split: " + janit.lastSplit, Level=2)
+        else:
+          janit.split(str(janit.outPutScreen))
+          #janit.debug("Split: " + str(janit.outPutScreen), Level=2)
+          #renderWhere[0][
+        #janit.debug("Data0: " + str(janit.renderWhere), Level=2)
+        
+        
+        
         janit.maxInputSize = janit.termSize[1] - 5
         janit.inputline = janit.termSize[0] - 1
         janit.outputStart = janit.termSize[0] - 4
@@ -319,43 +332,14 @@ def main():
             #TTY is not setup
             janit.debug("SKIPPING ", Level=2)
             continue
-          janit.debug("Data: " + str(screenData), Level=2)
+          #janit.debug("Data: " + str(screenData), Level=2)
           janit.screens[screenData[0]].resize(screenData[3], screenData[4])
           janit.screens[screenData[0]].set_margins(screenData[3], screenData[4])
           winSize = janit.struct.pack("HHHH", screenData[3], screenData[4], 0, 0)
           janit.fcntl.ioctl(janit.masters[screenData[0]], janit.termios.TIOCSWINSZ, winSize)
           janit.commandText = ""
-
-        """
-        for screenIndex in range(0, len(janit.screens)):
-          janit.screens[screenIndex].resize(janit.termSize[0] - 2, janit.termSize[1])
-          janit.screens[screenIndex].set_margins(janit.termSize[0] - 2, janit.termSize[1])
-          #build resize string
-        """
-        #resize ttys
-        #vt100String = str.encode("\x1b[8;" + str(janit.termSize[0] - 2) + ";" + str(janit.termSize[1]) + "t") #Might not be needed
-        #write resize to terms
-        #tput cols; tput lines
-        #I don't know if this helps at all....
-        #for activeStream in janit.streams:
-          #activeStream.feed(vt100String)
-
-        #send base resize CMD(bypassing the vt100String)
-        #for stdInThing in janit.masters:
-          #winSize = janit.struct.pack("HHHH", janit.termSize[0] - 2, janit.termSize[1], 0, 0)
-          #janit.fcntl.ioctl(stdInThing, janit.termios.TIOCSWINSZ, winSize)
-
-        #check if resize has stopped
-        try:
-          pass
-          #stdscr.move(janit.inputline, 0)
-        except Exception:
-          #term resized too fast, try again
-          janit.forceWhileLoop = True
-          continue
-        
-        
-        janit.InputFocus = "janit"
+          
+        #janit.InputFocus = "janit"
         janit.forceWhileLoop = True
         janit.c = ""
         janit.doResize = False
@@ -428,6 +412,8 @@ def main():
         janit.TTYReady = False
         if janit.outPutScreen > 0:
           janit.outPutScreen = janit.outPutScreen - 1
+          if len(janit.renderWhere) == 1:
+            janit.lastSplit = str(janit.outPutScreen)
           switched = True
           renderNotFound = True
           for rendered in janit.renderWhere:
@@ -591,6 +577,7 @@ def main():
                 canRun = False
             if canRun:
               janit.split(janit.commandText.strip(' /'))
+              janit.lastSplit = janit.commandText.strip(' /')
               #janit.debug("FIshfi", Level=2)
               janit.doResize = True
               janit.forceWhileLoop = True

@@ -1,4 +1,5 @@
-####################Starting with the most important##############################
+####################Starting with the most important##############################\
+#broken :'( TODO 
 def freethefish(args):
   #TODO have fish exit screen clean, wait and re-enter.
   #TODO start fish in randint place

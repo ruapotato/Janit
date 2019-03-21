@@ -57,6 +57,8 @@ global bashThreads
 global renderWhere
 global historyBuffer
 global bashBuffSize
+global lastSplit
+
 RUNNING = True
 
 bashBuffSize = 400
@@ -181,7 +183,7 @@ scriptPath = os.path.dirname(os.path.realpath(__file__))
 #used for displayupdate
 skipLines = []
 
-
+lastSplit = "1" #keep track of the last screen split
 
 
 #set to true when screen need resized
@@ -641,6 +643,7 @@ def openTTY():
     slaves.append(slaveNew)
     #open new virt term
     #newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
+    debug("Opening tty with size: " + str(termSize), Level=1)
     newScreen = pyte.screens.HistoryScreen(termSize[1],termSize[0] - 2,history=1000,ratio=0.5)
     #debug("80 : " + str(termSize[1]))
     screens.append(newScreen)
@@ -649,6 +652,13 @@ def openTTY():
     streams[-1].escape["N"] = "next_page"
     streams[-1].escape["P"] = "prev_page"
     
+    
+    #resize tty:
+    screens[-1].resize(termSize[0] - 2, termSize[1])
+    screens[-1].set_margins(termSize[0] - 2, termSize[1])
+    winSize = struct.pack("HHHH", termSize[0] - 2, termSize[1], 0, 0)
+    fcntl.ioctl(masters[-1], termios.TIOCSWINSZ, winSize)
+  
     #debug(dir(streams.copy), Level=3)
     #wait for tty to be ready
     time.sleep(.02)

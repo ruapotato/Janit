@@ -5,7 +5,7 @@ import time
 #CMD: test, Showes args given
 def test(args):
   yield 'clear'
-  yield 'echo "' + str(janit.historyBuffer) + '"'
+  yield 'echo "' + str(janit.renderWhere) + '"'
 
 def enterTerm(args):
   #user visable string is printed
