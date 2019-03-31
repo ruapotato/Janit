@@ -574,7 +574,7 @@ def main():
             canRun = True
             for ttyName in test2:
               ttyName = int(ttyName)
-              if ttyName + 1 > len(janit.slaves):
+              if ttyName + 1 > len(janit.masters):
                 janit.debug("Display: '" + str(ttyName) + "' is not open", Level=3)
                 janit.commandText = ""
                 canRun = False
@@ -1067,10 +1067,13 @@ try:
 except BaseException as e:
   print(repr(e))
   janit.time.sleep(0.1)
+  janit.os.system('stty sane')
+  janit.vtResetAll()
   raise(e)
   #janit.curses.endwin()
 
-
+janit.os.system('stty sane')
 janit.time.sleep(0.1)
+janit.vtResetAll()
 #janit.curses.endwin()
 sys.exit()

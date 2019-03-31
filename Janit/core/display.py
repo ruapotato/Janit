@@ -211,7 +211,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
   debug("CALLED UPDATE")
   vtSaveCursor()
-  #vtCursorOff()
+  vtCursorOff()
   #This works.... but is slow and could be better
   #It changes global doResize which is handled in main()... at some point
   termSize = vtSize()
@@ -679,7 +679,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
       TTYReady = False
       drawing = False
       #callback 
-      time.sleep(.1)
+      #time.sleep(.1)
       callBackDisplay = False
       debug("Returning display callback", Level=-1)
       displayCallbackArgs['callback'] = True
@@ -705,13 +705,9 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     #stdscr.addstr(text,curses.color_pair(highlightColor))
   #push update
   #stdscr.refresh()
-  
-  
-
-  
     
   #move back and update
-  #vtCursorOn()
+  vtCursorOn()
   vtRestoreCursor()
   if InputFocus == 'bash':
     #update cursor
@@ -845,6 +841,8 @@ def vtCursorOn():
   vtWrite('\033[?25h')
   #os.system('setterm -cursor on')
   
+def vtResetAll():
+  vtWrite('\033c')
 
 def colorAsVT(fg,bg,bold):
   returnVT = ""

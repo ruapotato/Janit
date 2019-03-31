@@ -11,6 +11,8 @@ It gives you:
 Want it?
 --------
 * OpenSuSE: [One click](https://software.opensuse.org/package/janit?search_term=janit)
+* Ubuntu: Install ./installers/janit.deb
+* Fedora: Install ./installers/janit.rpm
 
 From source
 -----------
@@ -30,10 +32,14 @@ By David Hamner
 
 Janit Man:
 ----------
+  * manual command
+    * run 'manual' for additional help
+    
   * Navigation:
     * ctrl + left/right to open/change terminal window (That’s the multiplexing part) 
     * ctrl + up/down with switch between terminal window and menu system
     * The <enter key> from the menu without a command will switch to the Terminal too
+    * Page up/Page Down will scroll through history buffer
  
   * Menu system:
     * Run an application by entering:  name <tab to auto-complete>
@@ -77,10 +83,10 @@ Janit Man:
 
 Todo:
 -----
-  * TTYs share a "rendered" buffer... They need thier own(Not all chars are changed when you switch ttys)
   * key up and down (in menu and as history) 
   * add target management (ttys will have its own bar to display the name.)
   * show apps run more often first (for auto comp) 
-
   * .desktop with multiple entrys will not load right
   * clean long lines
+  * Finish mouse input
+  * Performance improvements

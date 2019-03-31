@@ -62,7 +62,7 @@ def bashAttach(nativeBash=True,OS='na'):
   # They have "forked".
 
   if child_pid == 0:
-    debug("This is the child process fork, pid %s" % os.getpid(), Level=2)
+    debug("This is the child process fork, pid %s" % os.getpid())
     #debug("Child process will run a subprocess controlled by the parent process", Level=2)
     #debug("All output, including this text, will be written to a pty and handled ", Level=2)
     #debug("by the parent process.", Level=2)
@@ -77,14 +77,14 @@ def bashAttach(nativeBash=True,OS='na'):
       
   
   else:
-    debug("This is the parent process fork, pid %s" % os.getpid(), Level=2)
+    debug("This is the parent process fork, pid %s" % os.getpid())
     #debug("the fd being read from, %s, is not stdout nor stderr; it is " % bashProcessList[-1], Level=2)
     #debug("simply what the child is trying to write to its tty. ", Level=2)
     #debug("stdout/stderr are combined along with terminal escape codes.", Level=2)
-    debug(getSlaves(), Level=2)
+    debug(getSlaves())
     #print()
     # Read initial output of child process before "typing" anything in its pty
-    sys.stdout.write(os.read(masters[-1], 1024).decode())
+    #sys.stdout.write(os.read(masters[-1], 1024).decode())
     #print()
 
     # Run any bash commands you want. I/O to the fd is handled as if you are typing
@@ -98,7 +98,7 @@ def bashAttach(nativeBash=True,OS='na'):
       try:
         data = os.read(masters[myScreen], 1026)
       except Exception:
-        time.sleep(.2)
+        #time.sleep(.2)
         continue
       yield data
 

@@ -247,7 +247,7 @@ def print(msg, std='out', append=False, screen='current'):
   try:
     plusColor = '\033[0;32m' + str(msg) + '\n\033[0m'
     
-    debug(f"Master: {len(masters)}\nSlaves: {len(slaves)}", Level=2)
+    #debug(f"Master: {len(masters)}\nSlaves: {len(slaves)}", Level=2)
     
 
     if screen=='current':
