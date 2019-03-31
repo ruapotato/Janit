@@ -24,7 +24,6 @@ global outputStart
 global outPutScreen #used to ctrl which screen is active
 global outputData #   only used to init new bash session
 global renderedData #init as well...
-global slaves #bash std out err
 global masters #bash sessions input
 global autocomplete
 global menuShowing
@@ -113,9 +112,16 @@ defaultColorMap = []
 
 #bash settings
 runDir = "/tmp/"
-master, slave = pty.openpty()
-masters = [master]
-slaves = [slave]
+#(child_pid, newMasterHandle) = pty.fork()
+#masters = [newMasterHandle]
+masters = []
+slaves = []
+slaveFd, tmpfile = tempfile.mkstemp()
+os.write(slaveFd, b'\x00' * mmap.PAGESIZE)
+os.lseek(slaveFd, 0, os.SEEK_SET)
+#master, slave = pty.openpty()
+#masters = [master]
+#masters = [slave]
 TTYReady = False
 
 #modules for command 0_o
@@ -218,12 +224,16 @@ def debug(error, newLine='\n', Level=1):
   global outPutScreen
   critBug = Level > 1
   critBug = critBug and CriticalDebug
-
+  slaves = getSlaves()
   
   if Level >= 3:
-    plusColor = '\033[0;31m' + str(error) + '\n\033[0m'
-    #TODO fix this
-    os.write(slaves[outPutScreen], plusColor.encode())
+    try:
+      plusColor = '\033[0;31m' + str(error) + '\n\033[0m'
+      tty = open(slaves[outPutScreen], "wb+", buffering=0)
+      tty.write(plusColor.encode())
+    except Exception:
+      critBug = True
+    #os.write(masters[outPutScreen], plusColor.encode())
   
   if debugging or critBug:
     debugLog = open('/tmp/janitDebug.txt', 'a+')
@@ -233,17 +243,26 @@ def debug(error, newLine='\n', Level=1):
 #screen is the tty number to show the msg on. current is the active tty
 
 def print(msg, std='out', append=False, screen='current'):
+  slaves = getSlaves()
   try:
     plusColor = '\033[0;32m' + str(msg) + '\n\033[0m'
     
+    debug(f"Master: {len(masters)}\nSlaves: {len(slaves)}", Level=2)
+    
+
     if screen=='current':
-      os.write(slaves[outPutScreen], plusColor.encode())
-    elif isinstance(screen, int) and screen <= len(slaves):
-      os.write(slaves[screen], plusColor.encode())
+      tty = open(slaves[outPutScreen], "wb+", buffering=0)
+      #os.write(masters[outPutScreen], plusColor.encode())
+    elif isinstance(screen, int) and screen <= len(masters):
+      tty = open(slaves[screen], "wb+", buffering=0)
+      #os.write(masters[screen], plusColor.encode())
     else:
-      os.write(slaves[outPutScreen], plusColor.encode())
+      tty = open(slaves[outPutScreen], "wb+", buffering=0)
+      #os.write(masters[outPutScreen], plusColor.encode())
+    tty.write(plusColor.encode())
   except Exception as E:
-    debug("Error printing", Level=2)
+    debug("Error printing: " + str(E), Level=2)
+    #raise(E)
 
 
 #ctrl + z does not show up as a key in janit. We have to handle this out of the main loop.
@@ -617,7 +636,7 @@ def openTTY():
   global outputData #   only used to init new bash session
   global historyBuffer# needs to be the size of the open screens
   global renderedData #init as well...
-  global slaves #bash std out err
+  global masters #bash std out err
   global masters #bash sessions input
   global screens
   global streams
@@ -638,9 +657,9 @@ def openTTY():
     historyBuffer.append([])
     
     #kick off shell thread (the middle bash part)
-    masterNew, slaveNew = pty.openpty()
-    masters.append(masterNew)
-    slaves.append(slaveNew)
+    #masterNew, slaveNew = pty.openpty()
+    #masters.append(masterNew)
+    #masters.append(slaveNew)
     #open new virt term
     #newScreen = pyte.Screen(termSize[1], termSize[0] - 2)
     debug("Opening tty with size: " + str(termSize), Level=1)

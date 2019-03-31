@@ -677,8 +677,20 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     except Exception as e:
       debug("failed to update bashscreen\n" + str(e), Level=2)
       TTYReady = False
-      rerender = False
       drawing = False
+      #callback 
+      time.sleep(.1)
+      callBackDisplay = False
+      debug("Returning display callback", Level=-1)
+      displayCallbackArgs['callback'] = True
+      displayCallbackArgs['age'] = age + 1
+      displayCallbackArgs['rerender'] = True
+      #debug(displayCallbackArgs, Level=2)
+      debug("Retrying update...", Level=2)
+      updateDisplayCore(**displayCallbackArgs)
+      
+      
+      #updateDisplay(locals())
       #raise(e)
     
   

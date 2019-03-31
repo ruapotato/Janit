@@ -13,6 +13,8 @@ import socket
 import glob
 import string
 import signal
+import mmap
+import tempfile
 
 #import curses
 import fcntl

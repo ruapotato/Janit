@@ -19,6 +19,7 @@
 import sys
 import os
 
+
 import Janit as janit
 #setup path
 mainDir = janit.os.path.dirname(os.path.realpath(__file__))
@@ -531,11 +532,13 @@ def main():
           if janit.commandText.strip() == "":
             janit.InputFocus = "bash"
             if janit.keyLayout == "Linux":
-              janit.os.write(janit.slaves[janit.outPutScreen], "\nCtrl + ↓\n to swich back to menu".encode())
-              janit.os.write(janit.masters[janit.outPutScreen], "\n".encode())
+              janit.print("\nCtrl + ↓\n to swich back to menu")
+              #janit.os.write(janit.slaves[janit.outPutScreen], "\nCtrl + ↓\n to swich back to menu".encode())
+              #janit.os.write(janit.masters[janit.outPutScreen], "\n".encode())
             elif janit.keyLayout == "Windows":
-              janit.os.write(janit.slaves[janit.outPutScreen], "\nShift + Tab\n to swich back to menu".encode())
-              janit.os.write(janit.masters[janit.outPutScreen], "\n".encode())
+              janit.print("\nShift + Tab\n to swich back to menu")
+              #janit.os.write(janit.slaves[janit.outPutScreen], "\nShift + Tab\n to swich back to menu".encode())
+              #janit.os.write(janit.masters[janit.outPutScreen], "\n".encode())
             continue
           
           janit.lowerCMD = janit.commandText.split(" ")[0].lower()
