@@ -224,10 +224,11 @@ def debug(error, newLine='\n', Level=1):
   global outPutScreen
   critBug = Level > 1
   critBug = critBug and CriticalDebug
-  slaves = getSlaves()
+
   
   if Level >= 3:
     try:
+      slaves = getSlaves()
       plusColor = '\033[0;31m' + str(error) + '\n\033[0m'
       tty = open(slaves[outPutScreen], "wb+", buffering=0)
       tty.write(plusColor.encode())
@@ -243,7 +244,10 @@ def debug(error, newLine='\n', Level=1):
 #screen is the tty number to show the msg on. current is the active tty
 
 def print(msg, std='out', append=False, screen='current'):
-  slaves = getSlaves()
+  try:
+    slaves = getSlaves()
+  except Exception as E:
+    debug("Could not pull tty for print", Level=2)
   try:
     plusColor = '\033[0;32m' + str(msg) + '\n\033[0m'
     
