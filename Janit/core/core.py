@@ -346,7 +346,7 @@ def loadUserConfig(Failed=False):
         keyLayout = "Windows"
 
       #load serial connections
-      #serial:Switch 1:1:115200
+      #serial:Switch name:1.1.1:115200
       if configLine.startswith("serial"):
         splitSerialConfig = configLine.split(":")
         readableName = splitSerialConfig[1]
