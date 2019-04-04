@@ -1,5 +1,9 @@
-from ewmh import EWMH
-ewmh = EWMH()
+try:
+  from ewmh import EWMH
+  ewmh = EWMH()
+except Exception:
+  WM = False
+  
 
 
 #setting justInt will retirn just the int of the destkop you'er on
