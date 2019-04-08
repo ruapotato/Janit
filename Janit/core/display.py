@@ -602,12 +602,12 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             relativeCol = r - part[2]
             if not useBlankSpace:
               char = outputData[part[0]][relativeLine][relativeCol].data
-              bgColor = outputData[part[0]][relativeLine][relativeCol].bg ##TODO support this.. curses color_pairs kinda suck
+              bgColor = outputData[part[0]][relativeLine][relativeCol].bg
               fgColor = outputData[part[0]][relativeLine][relativeCol].fg
               bold = outputData[part[0]][relativeLine][relativeCol].bold
             else:
               char = " "
-              bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
+              bgColor = "white"
               fgColor = "default"
               bold = False
             
@@ -624,21 +624,19 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
               
             #build clean dispaly data
             cleanDic = {}
-            cleanDic['char'] = char
+            #cleanDic['char'] = char
             cleanDic['bgColor'] = bgColor
             cleanDic['fgColor'] = fgColor
             cleanDic['bold'] = bold
+            #screenWeDisplayed[relativeLine].append(cleanDic)
             
             
-            screenWeDisplayed[relativeLine].append(cleanDic)
             #list might be a diff size
             try:
               renderedChar = renderedData[part[0]][l][r]['char']
               renderedBgColor = renderedData[part[0]][l][r]['bgColor']
               renderedFgColor = renderedData[part[0]][l][r]['fgColor']
               renderedBold = renderedData[part[0]][l][r]['bold']
-              
-              
             except Exception:
               renderedChar = ""
             
@@ -656,13 +654,16 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
               #fgColor = 'black'
 
             
-
             if not lastUsedColor == cleanDic:
               vtLines[l] = vtLines[l] + colorAsVT(cleanDic['fgColor'],cleanDic['bgColor'],cleanDic['bold'])
               lastUsedColor = cleanDic
             
             vtLines[l] = vtLines[l] + char
             #lineVT = lineVT + char
+        
+        #update out of order
+        #vtMove(lineIndex + 1, 0)
+        #find current line and update down TODO
         
         for lineIndex in range(0, len(vtLines)):
           vtMove(lineIndex + 1, 0)
