@@ -119,7 +119,7 @@ def main():
   janit.inputOffset = 0
   level = 1
   janit.forceWhileLoop = True
-  janit.c = "KEY_RESIZE"
+  janit.c = ""
   janit.rawC = ""
   firstRun = True
 
@@ -305,47 +305,7 @@ def main():
       ############################################################################################################
       #####KEYs are setup, janit.rawC is input data, janit.c is a char or a readable name like KEY_FISH###########
       ############################################################################################################
-      #Resize!
-      if janit.c == 'KEY_RESIZE' or janit.doResize:
-        #print("Resizing TTYs")
-        janit.TTYReady = False
-        janit.termSize = janit.vtSize()
-        janit.debug("Resizing to: " + str(janit.termSize), Level=1)
-        
-        if str(janit.outPutScreen) in janit.lastSplit:
-          #resplit screen after resize
-          janit.split(janit.lastSplit)
-          #janit.debug("Split: " + janit.lastSplit, Level=2)
-        else:
-          janit.split(str(janit.outPutScreen))
-          #janit.debug("Split: " + str(janit.outPutScreen), Level=2)
-          #renderWhere[0][
-        #janit.debug("Data0: " + str(janit.renderWhere), Level=2)
-        
-        
-        
-        janit.maxInputSize = janit.termSize[1] - 5
-        janit.inputline = janit.termSize[0] - 1
-        janit.outputStart = janit.termSize[0] - 4
-        #loop all screen and resize:
-        for screenData in janit.renderWhere:
-          if len(janit.screens) - 1 < screenData[0]:
-            #TTY is not setup
-            janit.debug("SKIPPING ", Level=2)
-            continue
-          #janit.debug("Data: " + str(screenData), Level=2)
-          janit.screens[screenData[0]].resize(screenData[3], screenData[4])
-          janit.screens[screenData[0]].set_margins(screenData[3], screenData[4])
-          winSize = janit.struct.pack("HHHH", screenData[3], screenData[4], 0, 0)
-          janit.fcntl.ioctl(janit.masters[screenData[0]], janit.termios.TIOCSWINSZ, winSize)
-          janit.commandText = ""
-          
-        #janit.InputFocus = "janit"
-        janit.forceWhileLoop = True
-        janit.c = ""
-        janit.doResize = False
-        continue
-      #setup outputSpace
+      #Resize! Not here... moved to core.py
 
 
       #change Desktops
@@ -472,8 +432,6 @@ def main():
       if switched:
         #force update
         janit.os.write(janit.masters[janit.outPutScreen], " \b".encode())
-        #janit.updateDisplay(rerender = True)
-        #c = 'KEY_RESIZE' #force resize
         janit.c = ""
         janit.forceWhileLoop = True
         continue

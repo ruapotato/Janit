@@ -215,14 +215,14 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   #This works.... but is slow and could be better
   #It changes global doResize which is handled in main()... at some point
   termSize = vtSize()
-  if oldTermSize != termSize:
-    doResize = True
-    debug("Setup Resize call")
-    vtClear()
+  #if oldTermSize != termSize:
+    #doResize = True
+    #debug("Setup Resize call")
+    #vtClear()
     #curses.resizeterm(termSize[0], termSize[1])
-    inputline = termSize[0] - 1
-    forceWhileLoop = True
-    c= "KEY_RESIZE"
+    #inputline = termSize[0] - 1
+    #forceWhileLoop = True
+    #c= "KEY_RESIZE"
   #update oldTermSize  
   oldTermSize = termSize
   
