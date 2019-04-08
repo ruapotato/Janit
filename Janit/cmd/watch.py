@@ -10,6 +10,32 @@ def watch(args):
     yield '' #press enter
   elif args[0] == "messages":
     yield 'dmesg -w'
+  elif args[0] == "temperature":
+    yield '''getTemp () {
+    for zone in `ls /sys/class/thermal/ | grep thermal_zone`
+    do
+      echo -n "`cat /sys/class/thermal/$zone/type`: "
+      echo `cat /sys/class/thermal/$zone/temp | sed "s/\(.\)..$/.\\1°C/"`
+    done
+    }
+
+    getProcesses() {
+      top -b -n 1 | head -n 12  | tail -n 6
+    }
+
+    update () {
+      while :
+      do
+        clear
+        getTemp
+        echo -e "\nTop 5 CPU hogs:"
+        getProcesses
+        sleep 5
+      done
+    }
+
+
+    update'''.replace('    ', '') #remove the nice looking indent
   
 def _dirtyData():
   lines = open('/proc/meminfo').readlines()
@@ -18,4 +44,4 @@ def _dirtyData():
       return(int(line.split(' ')[-2]))
     
 def tab_watch(args):
-  return ['watch sync', 'watch messages']
+  return ['watch sync', 'watch messages', 'watch temperature']
