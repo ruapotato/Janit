@@ -554,7 +554,14 @@ def main():
             #this will let the threads kill themselfs.
             janit.RUNNING = False
             for bash in janit.masters:
-              janit.os.write(bash, "exit\n".encode())
+              if janit.role != "serial":
+                janit.os.write(bash, "exit\n".encode())
+              else: #serial term
+                #quit picocom nice
+                janit.os.write(bash, "\x01".encode()) #ctrl + a
+                janit.time.sleep(.2)
+                janit.os.write(bash, "\x18".encode()) #ctrl + x
+                janit.time.sleep(.2)
           
           
           if janit.commandText.startswith("\\"):
@@ -1023,6 +1030,8 @@ janit.initCon()
 try:
   main()
 except BaseException as e:
+  if janit.role == "serial":
+    janit.os.system("pkill picocom")
   print(repr(e))
   janit.time.sleep(0.1)
   janit.os.system('stty sane')

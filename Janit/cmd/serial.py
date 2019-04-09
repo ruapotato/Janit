@@ -35,8 +35,9 @@ def _readKeys():
   for ttyUSB in janit.glob.glob("/dev/ttyUSB*"):
     command = f"udevadm info -q path -n {ttyUSB}".split()
     out,error = janit.subprocess.Popen(command, stdout=janit.subprocess.PIPE,stderr=janit.subprocess.STDOUT).communicate()
-    KEY = str(out).split("/")[7]
+    KEY = str(out).split("/")[8]
     KEY = KEY.split('-')[-1]
+    KEY = KEY.split(':')[0] #bug fix for ubuntu
     returnData[KEY] = ttyUSB
     #janit.print(f"{ttyUSB}: {KEY}")
   return returnData
@@ -47,6 +48,6 @@ def serialKeys(args):
   clear;echo 'TTY: Key';for ttyUSB in `ls /dev/ttyUSB*`
   do
     echo -n "$ttyUSB: "
-    udevadm info -q path -n $ttyUSB | cut -d '/' -f8 | cut -d '-' -f2
+    udevadm info -q path -n $ttyUSB | cut -d '/' -f9 | cut -d '-' -f2 | cut -d ':' -f1
   done
   """
