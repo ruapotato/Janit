@@ -991,7 +991,7 @@ for mod in janit.initModules:
   #don't import ewmhCORE if we don't need it
   #if not WM and mod == "ewmhCORE":
   modFile = mainDir + "/Janit/cmd/" + mod + ".py"
-  #print(modFile)
+  print(modFile)
   script = ""
   for pythonLine in open(modFile).readlines(): 
     script = script + pythonLine

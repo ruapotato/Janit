@@ -302,42 +302,45 @@ def resizeHandler(signum, frame):
   global renderWhere
   #forceWhileLoop = True
   #c = "KEY_RESIZE"
-  TTYReady = False
-  
-  termSize = vtSize()
-  debug("Resizing to: " + str(termSize), Level=1)
+  try:
+    TTYReady = False
+    
+    termSize = vtSize()
+    debug("Resizing to: " + str(termSize), Level=1)
 
-  if str(outPutScreen) in lastSplit:
-    #resplit screen after resize
-    split(lastSplit)
-    #janit.debug("Split: " + janit.lastSplit, Level=2)
-  else:
-    split(str(outPutScreen))
-    #janit.debug("Split: " + str(janit.outPutScreen), Level=2)
-    #renderWhere[0][
-  #janit.debug("Data0: " + str(janit.renderWhere), Level=2)
+    if str(outPutScreen) in lastSplit:
+      #resplit screen after resize
+      split(lastSplit)
+      #janit.debug("Split: " + janit.lastSplit, Level=2)
+    else:
+      split(str(outPutScreen))
+      #janit.debug("Split: " + str(janit.outPutScreen), Level=2)
+      #renderWhere[0][
+    #janit.debug("Data0: " + str(janit.renderWhere), Level=2)
 
 
 
-  maxInputSize = termSize[1] - 5
-  inputline = termSize[0] - 1
-  outputStart = termSize[0] - 4
-  #loop all screen and resize:
-  for screenData in renderWhere:
-    if len(screens) - 1 < screenData[0]:
-      #TTY is not setup
-      debug("SKIPPING ", Level=2)
-      continue
-    #janit.debug("Data: " + str(screenData), Level=2)
-    screens[screenData[0]].resize(screenData[3], screenData[4])
-    screens[screenData[0]].set_margins(screenData[3], screenData[4])
-    winSize = struct.pack("HHHH", screenData[3], screenData[4], 0, 0)
-    fcntl.ioctl(masters[screenData[0]], termios.TIOCSWINSZ, winSize)
-    commandText = ""
-  #janit.InputFocus = "janit"
-  vtClear()
-  debug("Done resizing ", Level=2)
-  updateDisplay(rerender = True)
+    maxInputSize = termSize[1] - 5
+    inputline = termSize[0] - 1
+    outputStart = termSize[0] - 4
+    #loop all screen and resize:
+    for screenData in renderWhere:
+      if len(screens) - 1 < screenData[0]:
+        #TTY is not setup
+        debug("SKIPPING ", Level=2)
+        continue
+      #janit.debug("Data: " + str(screenData), Level=2)
+      screens[screenData[0]].resize(screenData[3], screenData[4])
+      screens[screenData[0]].set_margins(screenData[3], screenData[4])
+      winSize = struct.pack("HHHH", screenData[3], screenData[4], 0, 0)
+      fcntl.ioctl(masters[screenData[0]], termios.TIOCSWINSZ, winSize)
+      commandText = ""
+    #janit.InputFocus = "janit"
+    vtClear()
+    debug("Done resizing ", Level=2)
+    updateDisplay(rerender = True)
+  except Exception:
+    debug("Cannot resize", Level=2)
   #forceWhileLoop = True
   #c = ""
   #doResize = False
