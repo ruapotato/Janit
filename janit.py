@@ -306,7 +306,14 @@ def main():
       #####KEYs are setup, janit.rawC is input data, janit.c is a char or a readable name like KEY_FISH###########
       ############################################################################################################
       #Resize! Not here... moved to core.py
-
+      #Resize!
+      if janit.doResize:
+        janit.doResize = False
+        janit.commandText = ""
+        #janit.InputFocus = "janit"
+        janit.c = ""
+        janit.updateDisplay()
+        continue
 
       #change Desktops
       if janit.WM and janit.InputFocus == 'janit':

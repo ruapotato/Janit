@@ -554,7 +554,6 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   inputDataMaxIndex = outputStart - len(inputData)
   
   screenWeDisplayed = [[]]
-  useBlankSpace = False
   lines = termSize[0] - 2
   rows = termSize[1]
   
@@ -602,12 +601,12 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             relativeCol = r - part[2]
             if not useBlankSpace:
               char = outputData[part[0]][relativeLine][relativeCol].data
-              bgColor = outputData[part[0]][relativeLine][relativeCol].bg
+              bgColor = outputData[part[0]][relativeLine][relativeCol].bg ##TODO support this.. curses color_pairs kinda suck
               fgColor = outputData[part[0]][relativeLine][relativeCol].fg
               bold = outputData[part[0]][relativeLine][relativeCol].bold
             else:
               char = " "
-              bgColor = "white"
+              bgColor = "white" ##TODO support this.. curses color_pairs kinda suck
               fgColor = "default"
               bold = False
             
@@ -628,42 +627,14 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             cleanDic['bgColor'] = bgColor
             cleanDic['fgColor'] = fgColor
             cleanDic['bold'] = bold
-            #screenWeDisplayed[relativeLine].append(cleanDic)
             
-            
-            #list might be a diff size
-            try:
-              renderedChar = renderedData[part[0]][l][r]['char']
-              renderedBgColor = renderedData[part[0]][l][r]['bgColor']
-              renderedFgColor = renderedData[part[0]][l][r]['fgColor']
-              renderedBold = renderedData[part[0]][l][r]['bold']
-            except Exception:
-              renderedChar = ""
-            
-            #Skip if drawn before TODO
-            """
-            if not rerender:
-              if char == renderedChar and bold == renderedBold and bgColor == renderedBgColor and fgColor == renderedFgColor:
-                #debug("hmmm: " +str(l) + ":" + str(r) + " '" + str(renderedChar) + "' == '" + str(char) + "'", Level=2)
-                #str(time.localtime()
-                continue
-            """
-            
-            #if fgColor == 'default':
-              #stdscr.addstr(l+1, r, char,curses.color_pair(outputColor))
-              #fgColor = 'black'
 
-            
             if not lastUsedColor == cleanDic:
               vtLines[l] = vtLines[l] + colorAsVT(cleanDic['fgColor'],cleanDic['bgColor'],cleanDic['bold'])
               lastUsedColor = cleanDic
             
             vtLines[l] = vtLines[l] + char
             #lineVT = lineVT + char
-        
-        #update out of order
-        #vtMove(lineIndex + 1, 0)
-        #find current line and update down TODO
         
         for lineIndex in range(0, len(vtLines)):
           vtMove(lineIndex + 1, 0)
