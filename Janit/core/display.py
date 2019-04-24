@@ -209,24 +209,22 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   if callback:
     displayCallbackArgs = {}
   
-  debug("CALLED UPDATE")
+  debug("CALLED UPDATE", Level=-1)
   vtSaveCursor()
   vtCursorOff()
-  #This works.... but is slow and could be better
-  #It changes global doResize which is handled in main()... at some point
+  
+  #Don't refresh while resizing
   termSize = vtSize()
-  #if oldTermSize != termSize:
-    #doResize = True
-    #debug("Setup Resize call")
-    #vtClear()
-    #curses.resizeterm(termSize[0], termSize[1])
-    #inputline = termSize[0] - 1
-    #forceWhileLoop = True
-    #c= "KEY_RESIZE"
-  #update oldTermSize  
+  if oldTermSize != termSize:
+    #vtWrite(colorAsVT('white','white',False))
+    vtClear()
+    #resizing, wait
+    debug("Waiting for resize", Level=-1)
+    time.sleep(.5)
+    oldTermSize = termSize
+    updateDisplay(**displayCallbackArgs)
   oldTermSize = termSize
-  
-  
+    
   #yx = stdscr.getyx()
 
   if pop:

@@ -336,7 +336,7 @@ def resizeHandler(signum, frame):
       fcntl.ioctl(masters[screenData[0]], termios.TIOCSWINSZ, winSize)
       commandText = ""
     #janit.InputFocus = "janit"
-    vtClear()
+    #vtClear()
     debug("Done resizing ", Level=2)
     updateDisplay(rerender = True)
   except Exception:
