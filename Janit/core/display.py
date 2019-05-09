@@ -736,6 +736,10 @@ def split(splitStr):
   
   #reset last display data
   global renderWhere
+  global screens
+  global masters
+  
+  
   oldRender = renderWhere
   debug("Old renderWhere: " + str(oldRender), Level=1)
   renderWhere = []
@@ -776,6 +780,20 @@ def split(splitStr):
     position[1] = 0
   
   debug("Updated renderWhere: " + str(renderWhere), Level=1)
+  
+  #resize ttys
+  for screenData in renderWhere:
+    if len(screens) - 1 < screenData[0]:
+      #TTY is not setup
+      debug("SKIPPING ", Level=2)
+      continue
+    #janit.debug("Data: " + str(screenData), Level=2)
+    debug("Resize Part: " + str((screenData[3], screenData[4])), Level=2)
+    screens[screenData[0]].resize(screenData[3], screenData[4])
+    screens[screenData[0]].set_margins(screenData[3], screenData[4])
+    winSize = struct.pack("HHHH", screenData[3], screenData[4], 0, 0)
+    fcntl.ioctl(masters[screenData[0]], termios.TIOCSWINSZ, winSize)
+    commandText = ""
 
   
 def vtClear():

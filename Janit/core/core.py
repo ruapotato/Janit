@@ -315,6 +315,9 @@ def resizeHandler():
   global lastResize
   global RUNNING
   global DORESIZE
+  global maxInputSize
+  global inputline
+  global outputStart
   
   while RUNNING:
     time.sleep(.7)
@@ -337,7 +340,7 @@ def resizeHandler():
         TTYReady = False
         
         termSize = vtSize()
-        debug("Resizing to: " + str(termSize), Level=1)
+        debug("Resizing to: " + str(termSize), Level=2)
 
         if str(outPutScreen) in lastSplit:
           #resplit screen after resize
@@ -354,24 +357,15 @@ def resizeHandler():
         maxInputSize = termSize[1] - 5
         inputline = termSize[0] - 1
         outputStart = termSize[0] - 4
+        debug(renderWhere, Level=2)
         #loop all screen and resize:
-        for screenData in renderWhere:
-          if len(screens) - 1 < screenData[0]:
-            #TTY is not setup
-            debug("SKIPPING ", Level=2)
-            continue
-          #janit.debug("Data: " + str(screenData), Level=2)
-          screens[screenData[0]].resize(screenData[3], screenData[4])
-          screens[screenData[0]].set_margins(screenData[3], screenData[4])
-          winSize = struct.pack("HHHH", screenData[3], screenData[4], 0, 0)
-          fcntl.ioctl(masters[screenData[0]], termios.TIOCSWINSZ, winSize)
-          commandText = ""
         #janit.InputFocus = "janit"
         #vtClear()
         debug("Done resizing ", Level=2)
         updateDisplay(rerender = True)
-      except Exception:
+      except Exception as E:
         debug("Cannot resize", Level=2)
+        raise(E)
   #forceWhileLoop = True
   #c = ""
   #doResize = False
