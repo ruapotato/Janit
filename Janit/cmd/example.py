@@ -6,6 +6,8 @@ import time
 def test(args):
   yield 'clear'
   yield 'echo "' + str(janit.renderWhere) + '"'
+  janit.os.environ['PS1'] = "TEST> " # visible in this process + all children
+
 
 def enterTerm(args):
   #user visable string is printed

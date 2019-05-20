@@ -126,7 +126,12 @@ def bashScreenRef(**kwargs):
     #debug("outputBit: " + str(outputBit))
     
     #feed vt100 into pyte
-    streams[thisOutputScreen].feed(outputBit)
+    if thisOutputScreen != outPutScreen:
+      streams[thisOutputScreen].feed(outputBit)
+    else:
+      VT = outputBit.decode('utf-8') 
+      vtWrite(VT)
+      #TODO write to slaves too, for clean history loading/switching. 
     #read screen data
     tmpData = screens[thisOutputScreen].buffer
     #debug(str(screens[thisOutputScreen].HistoryScreen(5,5,history=100,ration=0.5)), Level=2)
@@ -137,28 +142,12 @@ def bashScreenRef(**kwargs):
 
     
 
-    if tmpData != "":
-      outputData[thisOutputScreen] = tmpData
+    #if tmpData != "":
+      #outputData[thisOutputScreen] = tmpData
       
-      """
-      #I might reuse this code for history buffer. 
-      for line in tmpData:
-        #add data to outputData for this screen
-        outputData[thisOutputScreen].append(line)
-        outputIndex = outputIndex + 1
-        
-      #trim data (so we don't end up with really big lists. 2X bashBuffSize is max size)
-      if outputIndex/2 > bashBuffSize:
-        debug("buff clear")
-        outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
-        #don't let it go too far over the limit
-        #outputData[thisOutputScreen].pop()
-      """
-      #outputData[thisOutputScreen] = outputData[thisOutputScreen][-bashBuffSize:]
-      #only push update if this is the active screen.
-      if outPutScreen == thisOutputScreen and TTYReady:
-        debug("printing data to stdout")
-        updateDisplay(std="out")
+      #if outPutScreen == thisOutputScreen and TTYReady:
+        #debug("printing data to stdout")
+        #updateDisplay(std="out")
       
 
 def bashRun(cmd, ctlTerm=False):

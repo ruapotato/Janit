@@ -83,20 +83,21 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
       time.sleep(.0001) #I don't know why we need to sleep... 
       return
     try:
-      vtMove(drawIndex, 0)
+      pass#vtMove(drawIndex, 0)
       #debug("NOT :) Crit error drawing menu at index: " + str(drawIndex), Level=2)
     except Exception:
       debug("Crit error moving to index: " + str(drawIndex), Level=2)
       continue
     #draw base
+    """
     try:
       vtWrite(colorAsVT('white','blue',False) + emptyLine)
-      #stdscr.addstr(emptyLine,curses.color_pair(menuColor))
     except Exception:
       debug("Crit error drawing menu at index: " + str(drawIndex), Level=2)
       return
+    """
     #draw text
-    vtMove(drawIndex, 0)
+    #vtMove(drawIndex, 0)
     
     #mark term space used
     skipLines.append(drawIndex)
@@ -117,7 +118,7 @@ def drawMenuPart(leftSide, rightSide, leftSideLine=0):
       menuText = drawMainMenu + " " + appList[adjustedIndex]
     except Exception:
       continue
-    vtWrite(colorAsVT('white','blue',False) + menuText)
+    #vtWrite(colorAsVT('white','blue',False) + menuText)
     #stdscr.addstr(menuText,curses.color_pair(menuColor))
     adjustedIndex = adjustedIndex + 1
 
@@ -159,6 +160,10 @@ def updateDisplay(**kwargs):
 #interfaceOnly skips updating stdout
 
 def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False, callback=False, showAutoComplete=True, age=0):
+  pass
+  return #TODO rename to repaintDisplay for switching TTYs 
+
+
   global outputData
   global renderedData
   global outPutScreen
@@ -210,14 +215,14 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     displayCallbackArgs = {}
   
   debug("CALLED UPDATE", Level=-1)
-  vtSaveCursor()
-  vtCursorOff()
+  #vtSaveCursor()
+  #vtCursorOff()
   
   #Don't refresh while resizing
   termSize = vtSize()
   if oldTermSize != termSize:
     #vtWrite(colorAsVT('white','white',False))
-    vtClear()
+    ##vtClear()
     #resizing, wait
     debug("Waiting for resize", Level=-1)
     time.sleep(.5)
@@ -251,8 +256,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   
   ##########display input line
   #stdscr.move(inputline, 0)
-  vtMove(inputline,0)
-  vtWrite(colorAsVT('white','black',False) + promptTxt)
+  #vtMove(inputline,0)
+  #vtWrite(colorAsVT('white','black',False) + promptTxt)
   #stdscr.addstr(promptTxt,curses.color_pair(promptColor))
   #make menu clickable
   newClickMap.append([(inputline, 0), (inputline, 3), "toggleMenu"])
@@ -276,16 +281,6 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     deadSpaceText = deadSpaceText + " "
     
     
-  #add desktopSwitcher to end of deadSpace
-  if WM:
-    try:
-      desktopSwitcher = getDesktopString()
-      #desktopSwitcher =  getWindows()[2]
-      deadSpaceText = deadSpaceText[:-len(desktopSwitcher)] + desktopSwitcher
-    except Exception as E:
-      WM = False
-      debug("\nError loading window manager, Disabling. ", Level=3)
-      debug("Try: sudo pip3 install ewmh\n", Level=3)
     
   #adjust inputline (if we have a long input line)
   adjustedInputLine = inputline - len(displayText.split("\n")) + 1
@@ -296,9 +291,9 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   for line in displayText.split("\n"):
     try:
       #FIXING... TODO WORKING
-      vtMove(adjustedInputLine, promptIndex)
+      #vtMove(adjustedInputLine, promptIndex)
       #stdscr.move(adjustedInputLine, promptIndex)
-      vtWrite(line + deadSpaceText)
+      #vtWrite(line + deadSpaceText)
       #stdscr.addstr(line + deadSpaceText,curses.color_pair(promptColor))
       adjustedInputLine = adjustedInputLine + 1
     except Exception as e:
@@ -351,50 +346,12 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
     for fishMan in range(0, numberFree):
       emptyPart = emptyPart + " "
   
-  
-  #############display open winodws
-  if role == "menu":
-    windowSwitcherMaxSize = len(emptyPart)
-    try:
-      windowList = getWindows()
-    except Exception:
-      windowList = []
-    if len(windowList) == 0:
-        windowList =['']
-    windowNameDisplaySize = int(windowSwitcherMaxSize/len(windowList))
-    winodwListDisplayText = ""
-    
-    #put window data in global var
-    openWindows = []
-    for winName in windowList:
-      openWindows.append("\\"+winName)
-
-    #TODO keep track of where shit is: newClickMap.append([(inputline, 0), (inputline, 3), "toggleMenu"])
-    #try to display the text wihtout going over windowSwitcherMaxSize
-    if windowNameDisplaySize >= 1:
-      for windowsIndex in range(0, len(windowList)):
-        toAdd = ""
-        if len(windowList[windowsIndex]) + 1 > windowNameDisplaySize:
-          if windowNameDisplaySize > 2:
-            toAdd = "\\" + windowList[windowsIndex][:windowNameDisplaySize -3] + ". "
-          else:
-            toAdd = "\\" + windowList[windowsIndex][:windowNameDisplaySize -1] + " "
-        else:
-          toAdd = "\\" + windowList[windowsIndex][:windowNameDisplaySize] + " "
-        
-        winodwListDisplayText = winodwListDisplayText + toAdd
-        
-      #set emptyPart to winodwListDisplayText.. but keep the end of emptyPart...
-      if len(emptyPart) > len(winodwListDisplayText):
-        emptyPart = winodwListDisplayText + emptyPart[len(winodwListDisplayText):]
-      else:
-        emptyPart = winodwListDisplayText
-        
+       
   #topbarDisplay = displayRaw + emptyPart 
   topbarDisplay = displayRaw + emptyPart 
   #draw bar
-  vtMove(0,0)
-  vtWrite(topbarDisplay)
+  #vtMove(0,0)
+  #vtWrite(topbarDisplay)
   #stdscr.move(0, 0)
   #stdscr.addstr(topbarDisplay,curses.color_pair(topColor))
   
@@ -431,13 +388,13 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         
       #text = "placeHolder"
       #draw 
-      vtMove(botLine-drawLevel,0)
-      vtWrite(colorAsVT('white','magenta',False) + emptyLine)
-      #stdscr.addstr(emptyLine,curses.color_pair(completeColor))
-      vtMove(botLine-drawLevel,index)
-      vtWrite(text)
-      #stdscr.addstr(text,curses.color_pair(completeColor))
-      #make as skip...
+      
+      #vtMove(botLine-drawLevel,0)
+      #tWrite(colorAsVT('white','magenta',False) + emptyLine)
+      #vtMove(botLine-drawLevel,index)
+      #vtWrite(text)
+      
+      #make as skip...`
       skipLines.append(botLine-drawLevel)
       #update renderedData if we can...
       try:
@@ -468,18 +425,18 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             break
           #TODO fix this crash right...
           try:
-            vtMove(drawIndex, 0)
+            pass#vtMove(drawIndex, 0)
           except Exception:
             debug("Critical Error debug info <drawIndex>: " + str(drawIndex), Level=2)
             continue
           #draw base
-          vtWrite(colorAsVT('white','blue',False) + emptyLine)
+          #vtWrite(colorAsVT('white','blue',False) + emptyLine)
           #stdscr.addstr(emptyLine,curses.color_pair(menuColor))
           #draw text
-          vtMove(drawIndex, 0)
+          #vtMove(drawIndex, 0)
           #adjustedIndex = abs((outputStart - menuSize) - drawIndex)
           #debug(adjustedIndex)
-          vtWrite(list(mainMenuCategories[menuLenIndex].keys())[0])
+          #vtWrite(list(mainMenuCategories[menuLenIndex].keys())[0])
           #stdscr.addstr(list(mainMenuCategories[menuLenIndex].keys())[0],curses.color_pair(menuColor))
           
           #mark term space used
@@ -521,8 +478,8 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         menuSize = len(mainMenuCategories)
         if MENU_CAN_RUN != "":
           #draw text
-          vtMove(botLine-drawLevel, 0)
-          vtWrite(MENU_CAN_RUN)
+          #vtMove(botLine-drawLevel, 0)
+          #vtWrite(MENU_CAN_RUN)
           #stdscr.addstr(MENU_CAN_RUN,curses.color_pair(menuColor))
           
           #mark term space used
@@ -568,7 +525,7 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   #[[screen1, startLine, startcol, numLines, numCol],
   #[screen2, startLine, startcol, numLines, numCol]]
   vtLines = [''] * termSize[0]
-  for part in renderWhere:
+  for part in []:#renderWhere:
     active = part[0] == outPutScreen
     debug("Render " + str(part) + " active=" + str(active), Level=1)
     
@@ -634,9 +591,9 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
             vtLines[l] = vtLines[l] + char
             #lineVT = lineVT + char
         
-        for lineIndex in range(0, len(vtLines)):
-          vtMove(lineIndex + 1, 0)
-          vtWrite(vtLines[lineIndex])
+        #for lineIndex in range(0, len(vtLines)):
+          #vtMove(lineIndex + 1, 0)
+          #vtWrite(vtLines[lineIndex])
             
         #save updated display
         #TODO this need updated
@@ -670,15 +627,16 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
   for highlight in highlights:
     #[startY,startX,size]
     #text = stdscr.instr(highlight[0], highlight[1], abs(highlight[2]))
-    vtMove(highlight[0], highlight[1])
-    vtWrite(text)
+    #vtMove(highlight[0], highlight[1])
+    #vtWrite(text)
+    pass
     #stdscr.addstr(text,curses.color_pair(highlightColor))
   #push update
   #stdscr.refresh()
     
   #move back and update
-  vtCursorOn()
-  vtRestoreCursor()
+  #vtCursorOn()
+  #vtRestoreCursor()
   if InputFocus == 'bash':
     #update cursor
     offset = [0,0]
@@ -687,14 +645,14 @@ def updateDisplayCore(pop=False, rerender=False, std='out', interfaceOnly=False,
         offset[0] = screenDat[1]
         offset[1] = screenDat[2]
     try:
-      vtMove(screens[outPutScreen].cursor.y + offset[0] + 1, screens[outPutScreen].cursor.x + offset[1])
+      pass#vtMove(screens[outPutScreen].cursor.y + offset[0] + 1, screens[outPutScreen].cursor.x + offset[1])
     except Exception:
       debug("Critical Error updating cursor.", Level=2)
       #debug((screens[outPutScreen].cursor.y + 1, screens[outPutScreen].cursor.x), Level=2)
   else:
     try:
       #\033[<L>;<C>H
-      vtMove(*inputIndex)
+      pass#vtMove(*inputIndex)
     except Exception:
       pass
   
@@ -795,15 +753,18 @@ def split(splitStr):
     fcntl.ioctl(masters[screenData[0]], termios.TIOCSWINSZ, winSize)
     commandText = ""
 
+
   
 def vtClear():
   sys.stdout.write('\033[2J')
   sys.stdout.flush()
   
 def vtMove(l,c):
-  sys.stdout.write('\033[' + str(int(l) + 1) + ';' + str(int(c) + 1) + 'f')
-  sys.stdout.flush()
-  
+  pass
+  #sys.stdout.write('\033[' + str(int(l) + 1) + ';' + str(int(c) + 1) + 'f')
+  #sys.stdout.flush()
+#def vtWrite(na):
+  #debug("BAD VT CALL: " + str(na), Level=2)
 def vtWrite(vt100):
   try:
     sys.stdout.write(vt100)

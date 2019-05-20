@@ -84,7 +84,7 @@ DORESIZE = False
 openWindows = []
 
 #prompt settings
-promptTxt = "# "
+promptTxt = "janit> "
 
 #vars used to hold pyte objs
 streams = []
@@ -204,20 +204,7 @@ oldTermSize = ()
 
 
 
-#setup COLOR
-#stdscr = curses.initscr()
-#curses.noecho()
-#stdscr.keypad(1)
-
-
-
-
-
-
-
 #####################Define function used by console##############################
-
-
 
 #Level 1 is info (Sent to a log file only if debug in True)
 #Level 2 will go into a log file
@@ -366,11 +353,7 @@ def resizeHandler():
       except Exception as E:
         debug("Cannot resize", Level=2)
         raise(E)
-  #forceWhileLoop = True
-  #c = ""
-  #doResize = False
-  
-  ##print("Resizing:")
+
 #signal.signal(signal.SIGWINCH, resizeHandler)
 #setup resize Handler 
 resizer = threading.Thread(target=resizeHandler, args=[])
@@ -384,7 +367,7 @@ def mkconfig():
     os.makedirs(configFolder)
 
   #write default config:
-  config = "initCMD=tty\nrole=menu\nwm=True\n"
+  config = "initCMD=clear; echo Welcome to Janit; echo 'Ctrl + Right |New shell'; echo 'Ctrl + Left  |Old shells'; echo 'Ctrl + Down  |Enter menu'; echo 'Ctrl + Up    |Enter shell'; tty\nrole=menu\nwm=True\n"
   with open(configFolder+"janit.cfg", "w+") as newConfigFile:
     newConfigFile.write(config)
 
@@ -488,76 +471,7 @@ def initCon():
   global scriptPath
   global renderWhere
 
-      #getAutoComplete
-      #autocompleteString = "autocompleteInfo.append(" + mod + ".autoComp)"
-
-      #debug(autocompleteString)
-
-      #exec(autocompleteString)
-  
   os.system("stty -icanon -echo")
-  #os.system("stty -icanon -drain")
-  #os.system("ocrnl")
-  """
-  curses.start_color()
-  curses.use_default_colors()
-  
-  colorIndex = 0
-
-  #setup defaultColorMap
-  #setup default default
-  try:
-    curses.init_pair(colorIndex, -1, -1)
-    defaultColorMap.append(colorIndex)
-  except Exception:
-    debug("Error adding color: " + str([colorIndex, -1, -1]), Level=2)
-    #curses.init_pair(colorIndex, 1, 0)
-    #defaultColorMap.append(colorIndex)
-  yourmom = range(0, 8)
-  #but why bob...
-  for bob in yourmom:
-    try:
-      curses.init_pair(colorIndex, bob, -1)
-      defaultColorMap.append(colorIndex)
-    except Exception:
-      debug("Error adding color: " + str([colorIndex, bob, -1]), Level=2)
-    
-    
-    colorIndex = colorIndex + 1
-
-
-
-  #black text
-  for i in range(0, 8):
-    colorMap.append([])
-    for i_again in range(0, 8):
-      colorMap[-1].append([])
-      try:
-        if i == 7:
-          curses.init_pair(colorIndex, i_again, -1)
-          #debug("added color: " + str([colorIndex, i_again, i]), Level=2)
-        else:
-          curses.init_pair(colorIndex, i_again, i)
-          #debug("added color: " + str([colorIndex, i_again, i]), Level=2)
-      except Exception:
-        debug("Error adding color: " + str([colorIndex, i_again, i]), Level=2)
-          #curses.init_pair(colorIndex, 0, 0)
-      #keep track of what the colorIndex is for this color
-      colorMap[-1][-1] = colorIndex
-      colorIndex = colorIndex + 1
-  
-  
-  
-  """
-  """
-  promptColor = colorMap[colors['default']][colors['white']]
-  completeColor = colorMap[colors['magenta']][colors['white']]
-  highlightColor = colorMap[colors['magenta']][colors['white']]
-  outputColor = colorMap[colors['default']][colors['white']]
-  errorColor = colorMap[colors['white']][colors['red']]
-  menuColor = colorMap[colors['blue']][colors['red']]
-  topColor = colorMap[colors['default']][colors['white']]
-  """
   #setup 
   termSize = vtSize()
   #[[screen1, startLine, startcol, numLines, numCol],
@@ -568,23 +482,7 @@ def initCon():
   renderWhere = [[1,0,0,int(termSize[0]-2),termSize[1]]]
   debug(renderWhere, Level=2)
   
-  """
-  promptColor = colorMap[colors['default']][colors['white']]
-  completeColor = colorMap[colors['magenta']][colors['white']]
-  outputColor = colorMap[colors['default']][colors['white']]
-  errorColor = colorMap[colors['white']][colors['red']]
-  menuColor = colorMap[colors['blue']][colors['white']]
-  topColor = colorMap[colors['default']][colors['white']]
-  """
-    #if color is light we want black text
-    #if i in [7,6,3]:
-      #curses.init_pair(i, curses.COLOR_BLACK, i);
-    #else:
-      #curses.init_pair(i, curses.COLOR_WHITE, i);
-    #curses.init_pair(i, i, -1); #with default backgound
 
-
-#return
 def findAlike(filePath, direction='next'):
   """
   recursively walk directory to specified depth
@@ -635,33 +533,6 @@ def findAlike(filePath, direction='next'):
 
   #failed
   return filePath
-
-#def print(text, std='out', append=False, screen='current'):
-#  pass
-"""
-  global outputData
-  global outPutScreen
-  global outputStart
-  global inputData
-
-  if screen == 'current':
-    screen = outPutScreen
-
-
-  if not append:
-    if std == 'out':
-      outputData[screen].append(text)
-    elif std == 'in':
-      inputData.append(text)
-  else:
-    if std == 'out':
-      outputData[screen][-1] = outputData[screen][-1] + text
-    elif std == 'in':
-      inputData[-1] = inputData[-1] + text
-  debug("Run full screen update")
-  updateDisplay(std=std)
-"""
-
 
 #returns a list of autocomplete that work
 
@@ -785,54 +656,9 @@ def openTTY():
 
 
 
-
-
-#################Done Defining################
-#################Start console################
-
-#bad old way of importing 
-"""
-#setup initModules
-for fileWithCMDs in os.listdir(scriptPath + "/plugins/"):
-
-  #filter stuff
-  if "__pycache__" in fileWithCMDs:
-    continue
-  #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
-  initModules.append(fileWithCMDs.split('.py')[0])
-  #debug(fileWithCMDs)
-  #debug("audo comp:", Level=2)
-  #debug(initModules, Level=2)
-
-
-sys.path.insert(0, scriptPath + '/plugins/')
-for mod in initModules:
-  #don't import ewmhCORE if we don't need it
-  #if not WM and mod == "ewmhCORE":
-  
-  if not WM and mod == "ewmhCORE":
-    debug("skipping: : " + mod, Level=2)
-    continue
-  modFile = scriptPath + '/plugins/' + mod + ".py"
-  #debug(modFile, Level=2)
-  script = ""
-  for pythonLine in open(modFile).readlines():
-    script = script + pythonLine
-    #don't add CORE file defs to auto complete
-    if pythonLine.strip().startswith('def') and "CORE" not in modFile:
-      defName = pythonLine.split('def')[-1].split('(')[0].strip()
-      if defName.startswith("_"):
-        continue
-      importedCMD.append(defName)
-      debug('imported: ' + str(importedCMD))
-  #debug("running: " + script, Level=2)
-  try:
-    exec(script)
-  except Exception as e:
-    debug('Error Loading ' + modFile, Level=3)
-    debug(repr(e), Level=3)
-
-lowerImportedCMD = [x.lower() for x in importedCMD]
-"""
-
-
+def updatePrompt():
+  if objectOfAttention != []:
+    fileName = objectOfAttention[-1][-1]
+    vtWrite('\r' + fileName.strip('/').split('/')[-1] + ":" + promptTxt + commandText + " " + '\033[1D')
+  else:
+    vtWrite('\r' + promptTxt + commandText + " " + '\033[1D')
