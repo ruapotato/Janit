@@ -278,7 +278,8 @@ signal.signal(signal.SIGTSTP, ctrlZhandler)
 def resizeTrigger(signum, frame):
   global DORESIZE
   DORESIZE = True
-  vtClear()
+  #TODO resize virt tv terms
+  #vtClear()
   
 
 signal.signal(signal.SIGWINCH, resizeTrigger)
