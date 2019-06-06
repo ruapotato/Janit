@@ -22,991 +22,991 @@ import os
 
 import Janit as janit
 #setup path
-mainDir = janit.os.path.dirname(os.path.realpath(__file__))
-sys.path.insert(0, mainDir)
+main_dir = janit.os.path.dirname(os.path.realpath(__file__))
+sys.path.insert(0, main_dir)
 
 
 #print(dir(janit))
 
 #run command in a thread
-def runInThread(function, args):
-  #janit.debug("RUNNING function: " + str(globals()[function]([])), Level=1)
-  try:
-    for bashOut in globals()[function](args):
-      #check if this is a cmd for us...
-      if bashOut == "...":
-        janit.InputFocus = "bash"
-        janit.forceWhileLoop =True
-        continue
-      #pipe bash commands to active bash session
-      bashOut = bashOut + '\n'
-      os.write(janit.masters[janit.outPutScreen], bashOut.encode())
-      #debug("Piping: " + str(bashOut))
-  except TypeError as e:
-    janit.debug("done in thread:" + str(e), Level=2)
-    return #no bash commands yielded
-  except Exception as e:
-    janit.debug("Error running: " + function + "(" + str(args) + ") " + str(repr(e)), Level=3)
+def run_in_thread(function, args):
+    #janit.debug("RUNNING function: " + str(globals()[function]([])), Level=1)
+    try:
+        for bash_out in globals()[function](args):
+            #check if this is a cmd for us...
+            if bash_out == "...":
+                janit._input_focus = "bash"
+                janit.force_while_loop =True
+                continue
+            #pipe bash commands to active bash session
+            bash_out = bash_out + '\n'
+            os.write(janit.masters[janit.out_put_screen], bash_out.encode())
+            #debug("Piping: " + str(bash_out))
+    except type_error as e:
+        janit.debug("done in thread:" + str(e), Level=2)
+        return #no bash commands yielded
+    except Exception as e:
+        janit.debug("Error running: " + function + "(" + str(args) + ") " + str(repr(e)), Level=3)
+        return
+    janit.debug("done in thread ", Level=2)
     return
-  janit.debug("done in thread ", Level=2)
-  return
 
 
 
 def main():
 
-  janit.termSize = janit.vtSize()
-  janit.oldTermSize = janit.termSize
-  TryAutocomplete = False
-  janit.MENU_CAN_RUN = ""
-  #TODO update janit.maxInputSize on resize...
-  janit.maxInputSize = janit.termSize[1] - 5
-  janit.inputline = janit.termSize[0] - 1
+    janit.term_size = janit.vt_size()
+    janit.old_term_size = janit.term_size
+    try_autocomplete = False
+    janit.MENU_CAN_RUN = ""
+    #TODO update janit.max_input_size on resize...
+    janit.max_input_size = janit.term_size[1] - 5
+    janit.inputline = janit.term_size[0] - 1
 
 
-  #setup outputSpace
-  janit.outputStart = janit.termSize[0] - 4
+    #setup output_space
+    janit.output_start = janit.term_size[0] - 4
 
 
-  #setup init V-term
-  janit.debug(str((janit.termSize[1], janit.termSize[0] - 2)))
-  
-  
-  newScreen = janit.pyte.screens.HistoryScreen(janit.termSize[1],janit.termSize[0] - 2,history=1000,ratio=0.5)
-  #newScreen.set_margins(janit.termSize[0] - 2, janit.termSize[1])
-  #newScreen.set_margins(janit.termSize[0] - 2, janit.termSize[1]/2)
-  #newScreen.alignment_display()
-  #debug("80 : " + str(janit.termSize[1]))
-  
-  janit.screens.append(newScreen)
-  janit.streams.append(janit.pyte.ByteStream(janit.screens[-1]))
+    #setup init V-term
+    janit.debug(str((janit.term_size[1], janit.term_size[0] - 2)))
 
 
-  #setup colors n stuff
-  emptyLine = ""
-  for jojo in range(0, janit.termSize[1]):
-    emptyLine = emptyLine + " "
+    new_screen = janit.pyte.screens.HistoryScreen(janit.term_size[1],janit.term_size[0] - 2,history=1000,ratio=0.5)
+    #new_screen.set_margins(janit.term_size[0] - 2, janit.term_size[1])
+    #new_screen.set_margins(janit.term_size[0] - 2, janit.term_size[1]/2)
+    #new_screen.alignment_display()
+    #debug("80 : " + str(janit.term_size[1]))
+
+    janit.screens.append(new_screen)
+    janit.streams.append(janit.pyte.ByteStream(janit.screens[-1]))
 
 
-  
-  #setup input prompt
-  #stdscr.move(janit.inputline, 0)
-  #stdscr.addstr(promptTxt,janit.curses.color_pair(promptColor))
-  #stdscr.refresh()
+    #setup colors n stuff
+    empty_line = ""
+    for jojo in range(0, janit.term_size[1]):
+        empty_line = empty_line + " "
 
 
 
-  #check for chroot/systemd-machine running bashServer.py with /tmp shared(connections are made via sockets)
-  #OS_LIST = bashServerList()
-  #newChroot = False
-
-  #set input focus (bash or janit)
-  janit.InputFocus = "bash"
-
-  #mouse stuff
-  mouseEvent = []
-  clickTime = time.time()
-  selectionMode = False
-
-  #setup vars for main loop
-  janit.commandText = ""
-  displayText = ""
-  
-  commandSentence = ""
-
-  
-  janit.canComplete = []
-  janit.inputOffset = 0
-  level = 1
-  janit.forceWhileLoop = True
-  janit.c = ""
-  janit.rawC = ""
-  firstRun = True
+    #setup input prompt
+    #stdscr.move(janit.inputline, 0)
+    #stdscr.addstr(prompt_txt,janit.curses.color_pair(prompt_color))
+    #stdscr.refresh()
 
 
-  #kick off shell thread (the middle bash part)
-  janit.bashThreads = []
 
-  #for ubuntu use
-  #janit.bashThreads.append(janit.threading.Thread(target=janit.bashScreenRef, kwargs={"nativeBash": False, "OS": 'ubuntu'}))
-  #for native OS
-  janit.bashThreads.append(janit.threading.Thread(target=janit.bashScreenRef))
-  janit.bashThreads[-1].start()
-  
-  janit.debug("INIT: " +janit.initCMD)
-  #test the bash shit..
-  janit.bashRun(janit.initCMD)
+    #check for chroot/systemd-machine running bash_server.py with /tmp shared(connections are made via sockets)
+    #OS_LIST = bash_server_list()
+    #new_chroot = False
 
-  #wait for tty to be ready and run cmd
-  
-  time.sleep(.02)
+    #set input focus (bash or janit)
+    janit._input_focus = "bash"
 
-  #done setting shit up. This is the main loop
-  while janit.RUNNING:
-    try:
-      janit.debug('tick')
+    #mouse stuff
+    mouse_event = []
+    click_time = time.time()
+    selection_mode = False
 
-      # get keyboard input, returns -1 if none available (janit.forceWhileLoop set to true will let you set janit.c manually)
-      if not janit.forceWhileLoop:
+    #setup vars for main loop
+    janit.command_text = ""
+    display_text = ""
+
+    command_sentence = ""
+
+
+    janit.can_complete = []
+    janit.input_offset = 0
+    level = 1
+    janit.force_while_loop = True
+    janit.c = ""
+    janit.raw_c = ""
+    first_run = True
+
+
+    #kick off shell thread (the middle bash part)
+    janit.bash_threads = []
+
+    #for ubuntu use
+    #janit.bash_threads.append(janit.threading._thread(target=janit.bash_screen_ref, kwargs={"native_bash": False, "OS": 'ubuntu'}))
+    #for native OS
+    janit.bash_threads.append(janit.threading.Thread(target=janit.bash_screen_ref))
+    janit.bash_threads[-1].start()
+
+    janit.debug("INIT: " +janit.init_cmd)
+    #test the bash shit..
+    janit.bash_run(janit.init_cmd)
+
+    #wait for tty to be ready and run cmd
+
+    time.sleep(.02)
+
+    #done setting shit up. This is the main loop
+    while janit.RUNNING:
         try:
-          if not janit.TTYReady:
-            janit.TTYReady = True
-          janit.rawC = sys.stdin.buffer.peek()
-          janit.c = sys.stdin.read(1)
-        except Exception:
-          janit.debug("Error reading from term")
-          #try again
-          continue
-      else:
-        janit.forceWhileLoop = False
-        janit.rawC = ""
-      
-      TryAutocomplete = False #only set to try when tab is pressed
-
-      ####################remap keys... ################
-      #Mostly cuz I had to move away from janit.curses (Cannot get keys on a diff thread than the one that draws)
-      
-      
-      if len(janit.c) < len(janit.rawC) and not firstRun:
-        #clear read buffer
-        sys.stdin.read(len(janit.rawC) - len(janit.c))
-
-        #look for shit
-        #          Ctrl + Right
-        if janit.rawC == b'\x1b[1;5C':
-          janit.c = "kRIT5"
-
-        #            Ctrl + Left
-        elif janit.rawC == b'\x1b[1;5D':
-          janit.c = "kLFT5"
-
-        #            Ctrl + up
-        elif janit.rawC == b'\x1b[1;5A':
-          janit.c = "kUP5"
-
-        #            Ctrl + Down
-        elif janit.rawC == b'\x1b[1;5B':
-          janit.c = "kDN5"
-
-        #            right
-        elif janit.rawC == b'\x1b[C':
-          janit.c = "KEY_RIGHT"
-
-        #            left
-        elif janit.rawC == b'\x1b[D':
-          janit.c = "KEY_LEFT"
-
-        #            up
-        elif janit.rawC == b'\x1b[A':
-          janit.c = "KEY_UP"
-
-        #            down
-        elif janit.rawC == b'\x1b[B':
-          janit.c = "KEY_DOWN"
-
-        #            Delete
-        elif janit.rawC == b'\x1b[3~':
-          janit.c = "KEY_DC"
-
-        #            Shift + Tab
-        elif janit.rawC == b'\x1b[Z':
-          janit.c = "KEY_BTAB"
-
-        #            Alt + .
-        elif janit.rawC == b'\x1b.':
-          janit.c = "altDot"
-
-        #            Ctrl + Left
-        elif janit.rawC == b'\x1b[1;5D':
-          janit.c = "kLFT5"
-
-        #            Ctrl + Left
-        elif janit.rawC == b'\x1b[1;5D':
-          janit.c = "kLFT5"
-        elif janit.rawC.startswith(b'\x1b[<0;'):
-          strsplit = str(janit.rawC).split(';')
-          x = strsplit[-2]
-          y = strsplit[-1]
-          janit.click(x=x, y=y)
-          janit.c = ""
-          janit.rawC = ""
-        elif janit.rawC.startswith(b'\x1b[<2'):
-          strsplit = str(janit.rawC).split(';')
-          x = strsplit[-2]
-          y = strsplit[-1]
-          janit.click(x=x, y=y, right=True)
-          janit.c = ""
-          janit.rawC = ""
-        #History page up/down
-        elif janit.rawC.startswith(b'\x1b[5~'):
-          janit.screens[janit.outPutScreen].prev_page()
-          #janit.debug(str(janit.screens[janit.outPutScreen].history.position), Level=2)
-          janit.c = ""
-          janit.rawC = ""
-          #janit.updateDisplay(rerender = True)
-        elif janit.rawC.startswith(b'\x1b[6~'):
-          janit.screens[janit.outPutScreen].next_page()
-          #janit.debug(str(janit.screens[janit.outPutScreen].history.position), Level=2)
-          janit.c = ""
-          janit.rawC = ""
-          #janit.updateDisplay(rerender = True)
-        else:
-          janit.c = janit.rawC.decode("utf8")
-          #janit.debug("Unhandled KEY: "+ str(janit.rawC), Level=2) #TODO don't let this happen
-
-
-      else:
-        #the only esc key that is one char long is... esc... :)
-        if janit.c == "\x1b":
-          janit.c = "KEY_ESC"
-
-
-
-
-
-
-      ############################################################################################################
-      #####KEYs are setup, janit.rawC is input data, janit.c is a char or a readable name like KEY_FISH###########
-      ############################################################################################################
-      #Resize! Not here... moved to core.py
-      #Resize!
-      if janit.doResize:
-        janit.doResize = False
-        janit.commandText = ""
-        #janit.InputFocus = "janit"
-        janit.c = ""
-        #janit.updateDisplay()
-        continue
-
-      #change Desktops
-      #if janit.WM and janit.InputFocus == 'janit':
-        #if janit.c == 'KEY_LEFT':
-          #janit.setDesktop(left=True)
-        #elif janit.c == 'KEY_RIGHT':
-          #janit.setDesktop(right=True)
-      #TODO handle key_up in menu
-      #done processing arrows
-      if janit.InputFocus == "janit" and (janit.c == "KEY_LEFT" or janit.c == "KEY_RIGHT" or janit.c == "KEY_UP" or janit.c == "KEY_DOWN"):
-        janit.c = ""
-
-
-
-      #change input focus
-      janit.debug("INFO: RUN WITH c='" + janit.c + "'")
-      if janit.c == 'kDN5':
-        janit.InputFocus = "janit"
-        janit.vtWrite('\n')
-        janit.updatePrompt()
-        #force janit to update
-        janit.forceWhileLoop = True
-        janit.c = ""
-        continue
-      elif janit.c == 'kUP5':
-        janit.InputFocus = "bash"
-        janit.os.write(janit.masters[janit.outPutScreen], " \n".encode())
-        janit.menuShowing = False
-        #force bash up refresh
-        janit.os.write(janit.masters[janit.outPutScreen], " \b".encode())
-        continue
-      if janit.c == "KEY_BTAB":
-        janit.c = ""
-        if janit.keyLayout == "Windows":
-          #toggle janit.InputFocus
-          if janit.InputFocus == "bash":
-            janit.InputFocus = "janit"
-            janit.vtwrite('\n')
-            janit.updatePrompt()
-          else:
-            janit.InputFocus = "bash"
-            janit.vtWrite('\n')
-            janit.menuShowing = False
-            janit.os.write(janit.masters[janit.outPutScreen], " \n".encode())
-            janit.os.write(janit.masters[janit.outPutScreen], " \b".encode())
-
-          
-          janit.forceWhileLoop = True
-          continue
-
-      #kRIT5 = ctrl + right
-      #switch input janit.screens
-      switched = False
-      if janit.c == 'kRIT5' or (janit.c == "KEY_RIGHT" and janit.keyLayout == "Windows" and janit.InputFocus == "janit") or firstRun:
-        firstRun = False
-        janit.c = ""
-        janit.TTYReady = False
-        janit.outPutScreen = janit.outPutScreen + 1
-        switched = True
-
-        #TODO rename outPutScreen to inPutScreen
-        renderNotFound = True
-        for rendered in janit.renderWhere:
-          if rendered[0] == janit.outPutScreen:
-            renderNotFound = False
-        #New screen not being displayed
-        if renderNotFound:
-          janit.renderWhere[0][0] = janit.outPutScreen
-      
-      if janit.c == 'kLFT5' or (janit.c == "KEY_LEFT" and janit.keyLayout == "Windows" and janit.InputFocus == "janit"):
-        janit.c = ""
-        janit.TTYReady = False
-        if janit.outPutScreen > 0:
-          janit.outPutScreen = janit.outPutScreen - 1
-          if len(janit.renderWhere) == 1:
-            janit.lastSplit = str(janit.outPutScreen)
-          switched = True
-          renderNotFound = True
-          for rendered in janit.renderWhere:
-            if rendered[0] == janit.outPutScreen:
-              renderNotFound = False
-          #New screen not being displayed
-          if renderNotFound:
-            janit.renderWhere[0][0] = janit.outPutScreen
-   
-      
-      if len(janit.outputData) <= janit.outPutScreen:
-        janit.openTTY()
-      
-      if switched:
-        #force update
-        janit.os.write(janit.masters[janit.outPutScreen], " \b".encode())
-        janit.c = ""
-        janit.forceWhileLoop = True
-        continue
-      
-      janit.debug("screen: " + str(janit.outPutScreen))
-
-      #capture mouse input if we entered anything normal
-      if selectionMode and len(janit.c) == 1:
-        janit.curses.mousemask(janit.curses.ALL_MOUSE_EVENTS)
-        janit.debug("Set mouseMode to click interface")
-
-      #handle mouseEvent
-      if janit.c == "" and mouseEvent != []:
-        pass#TODO
-        #CLICK_MAP = [[(1,2),(1,4), 'toggleMenu']]
-        #check if click is in range
-        #read tag and do something.
-
-      
-      ###################################################################
-      ##############bash mode.. pipe shit to bash########################
-      ###################################################################
-      if janit.InputFocus == "bash":
-
-        #esc blocks next key input BUG
-        #if janit.rawC == "\x1b":
-        if janit.c == "CTRL_C":
-          janit.rawC = b'\003'
-        if janit.c == "CTRL_Z":
-          janit.rawC = b'\003'
-        
-        if type(janit.rawC) == bytes:
-          #janit.debug("Bytes to bash", Level=2)
-          janit.os.write(janit.masters[janit.outPutScreen], janit.rawC)
-        elif type(janit.rawC) == str:
-          janit.os.write(janit.masters[janit.outPutScreen], janit.rawC.encode())
-        else:
-          janit.debug("Cannot write to bash screen: " + str(type(janit.rawC)), Level=2)
-
-      ########################################################################
-      ############################time for janit##############################
-      ########################################################################
-      if janit.InputFocus == "janit" or janit.forceWhileLoop:
-        #rewrite
-        
-        #Catch/handle ctrl + ]
-        c_clean = str(janit.c.encode("utf8"))[2:-1]
-        if c_clean == "\\x1d":
-          #debug(c.encode("utf8"), Level=2)
-          continue
-
-
-        ##########################run command!! :) #############################
-        if janit.c == '\n':
-          janit.vtWrite('\n')
-          janit.menuShowing = False
-          #add new line to ouput if no text was entered
-          if janit.commandText.strip() == "":
-            janit.InputFocus = "bash"
-            if janit.keyLayout == "Linux":
-              janit.print("\nCtrl + ↓\n to swich back to menu")
-              #janit.os.write(janit.slaves[janit.outPutScreen], "\nCtrl + ↓\n to swich back to menu".encode())
-              #janit.os.write(janit.masters[janit.outPutScreen], "\n".encode())
-            elif janit.keyLayout == "Windows":
-              janit.print("\nShift + Tab\n to swich back to menu")
-              #janit.os.write(janit.slaves[janit.outPutScreen], "\nShift + Tab\n to swich back to menu".encode())
-              #janit.os.write(janit.masters[janit.outPutScreen], "\n".encode())
-            continue
-          
-          janit.lowerCMD = janit.commandText.split(" ")[0].lower()
-          janit.enteredCMD = janit.commandText.split(" ")[0]
-          #check if we need to change the string case
-          if (janit.lowerCMD in janit.lowerImportedCMD) and not (janit.enteredCMD in janit.importedCMD):
-            for cmd in janit.importedCMD:
-              if janit.lowerCMD == cmd.lower():
-                janit.enteredCMD = cmd
-                break
-          janit.debug("CMD: " + janit.enteredCMD, Level=1)
-          if janit.enteredCMD in janit.importedCMD:
-            importedDef = janit.enteredCMD
-            argz = janit.commandText.split(" ")[1:]
-            janit.debug("cmdDef: " + importedDef)
-            janit.debug("argz: " +str(argz))
-            janit.threading.Thread(target=runInThread, args=(importedDef,argz,)).start()
-            janit.debug("Started CMD: " + janit.enteredCMD, Level=2)
-            janit.forceWhileLoop = True
-            #janit.updateDisplay(rerender = True, interfaceOnly=True)
-            janit.c = ""
-           
-          #handle display command
-          #EX: 1 2/3
-          test = janit.commandText.replace(' ','').replace('/','')
-          if test.isdigit():
-            #check we have all needed TTYs open
-            test2 = janit.commandText.replace(' ','~').replace('/','~')
-            #don't start with a split or end with one
-            test2 = test2.strip("~")
-            test2 = test2.split('~')
-            
-            canRun = True
-            for ttyName in test2:
-              ttyName = int(ttyName)
-              if ttyName + 1 > len(janit.masters):
-                janit.debug("Display: '" + str(ttyName) + "' is not open", Level=3)
-                janit.commandText = ""
-                janit.updatePrompt()
-                canRun = False
-            if canRun:
-              janit.split(janit.commandText.strip(' /'))
-              janit.lastSplit = janit.commandText.strip(' /')
-              #janit.debug("FIshfi", Level=2)
-              janit.doResize = True
-              janit.forceWhileLoop = True
-            continue
-          #This cannot be in this file! TODO: Move to ssh.py
-          #check if this is an ssh command
-          if janit.commandText in janit.tabSSH():
-            janit.threading.Thread(target=runInThread, args=("ssh",janit.commandText,)).start()
-            #ssh(janit.commandText)
-
-          #check if we should exit
-          if janit.commandText == "exit":
-            #this will let the threads kill themselfs.
-            janit.RUNNING = False
-            for bash in janit.masters:
-              if janit.role != "serial":
-                janit.os.write(bash, "exit\n".encode())
-              else: #serial term
-                #quit picocom nice
-                janit.os.write(bash, "\x01".encode()) #ctrl + a
-                janit.time.sleep(.2)
-                janit.os.write(bash, "\x18".encode()) #ctrl + x
-                janit.time.sleep(.2)
-          
-          
-          if janit.commandText.startswith("\\"):
-            #setup lowercase list
-            lowerWindows = [x.lower() for x in janit.openWindows]
-            #if janit.commandText.lower() in lowerWindows: #janit.openWindows is updated in displayCore.py
-              #debug("TRY windowActive Oh...", Level=2)
-              #janit.setActiveWindow(janit.commandText)
-            #else:
-            for windowIndexer in range (0, len(janit.openWindows)):
-              #setup lower name to compare
-              winName = lowerWindows[windowIndexer][1:]
-              if winName in janit.commandText.lower():
-                janit.debug("TRY windowActive", Level=2)
-                #Used mixed case (upper and lower) to switch window
-                janit.setActiveWindow(janit.openWindows[windowIndexer][1:])
-            #for winName in lowerWindows:
-              #winName = winName[1:]
-              #if winName in janit.commandText:
-                #janit.setActiveWindow(winName)
-
-          #if we enter done... reset target shit
-          if janit.commandText == 'done':
-            janit.objectOfAttention = []
-            janit.menuFilter = janit.menuFilter = ["Applications", ""]
-            #janit.updateDisplay(rerender = True, interfaceOnly=True)
-          
-          if janit.commandText == 'next' or janit.commandText == 'previous' or janit.commandText == 'back':
-
-            #find current target
-            currentFile = ""
-            for obj in janit.objectOfAttention:
-              if obj[0] == "FILE":
-                currentFile = obj[1]
-            
-            
-            if currentFile != "":
-              #get new file
-              if janit.commandText == 'previous' or janit.commandText == 'back':
-                newFile = findAlike(currentFile, direction='back')
-              else:
-                newFile = findAlike(currentFile)
-              janit.debug(newFile)
-
-            #update target
-            for obj in janit.objectOfAttention:
-              if obj[1] == currentFile:
-                obj[1] = newFile
-
-            #reset stuff and fouce update
-            janit.commandText = ""
-            janit.updatePrompt()
-            #janit.updateDisplay(interfaceOnly=True, rerender = True)
-            janit.c = ""
-            janit.forceWhileLoop = True
-            continue
-          
-          
-          if janit.MENU_CAN_RUN:
-            #parse options
-            #Hack support for %U and %u (treat like %f)
-            janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.replace('%U', '%f')
-            janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.replace('%u', '%f')
-            janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.replace('%F', '%f')
-
-            #%f (single file)
-            if '%f' in janit.MENU_CAN_RUN:
-              for attention in janit.objectOfAttention:
-                if attention[0] == "FILE":
-                  janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.replace("%f", "'" + attention[1] + "'")
-            
-            janit.debug("running Menu cmd " + janit.MENU_CAN_RUN)
-            #cut off unhandled % things
-            janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.split("%")[0]
-            #print("# " + janit.MENU_CAN_RUN)
-            janit.bashRun(janit.MENU_CAN_RUN + ' &')
-          else:
-            janit.understand(janit.commandText)
-            janit.debug("command: " + janit.commandText.replace("\n", ""))
-          janit.commandText = ""
-          janit.c = ""
-          janit.updatePrompt()
-
-
-        #catch tab (for janit.autocompleteInfo)
-        if janit.c == "\t":
-          if janit.commandText == "":
-            #janit.updateDisplay(toggleMenu=True, interfaceOnly=True, rerender = True)
-            janit.menuShowing = not janit.menuShowing
-            janit.debug('menu toggled')
-          else:
-            TryAutocomplete = True
-          janit.c = ''
-        #handle backspace
-        if janit.c == "\x7f":
-          #debug("BACKSPACE>>>>>>>>>>>")
-          deletedKey = ""
-          #don't delete the prompt :)
-          if janit.commandText == "":
-            continue
-          if janit.inputOffset == 0:
-            deletedKey = janit.commandText[-1]
-            janit.commandText = janit.commandText[:-1]
-            janit.updatePrompt()
-          else:
-            deletedKey = janit.commandText[janit.inputOffset -1]
-            janit.commandText = janit.commandText[:janit.inputOffset-1] + janit.commandText[janit.inputOffset:]
-            janit.updatePrompt()
-
-          #update dispaly on multi line input
-          if deletedKey == "\n":
-            pass
-            #we need to update the middle text as well..
-            #janit.updateDisplay(interfaceOnly=False)
-          #reset janit.c so we don't add it to the command
-          janit.c = ""
-
-        #handle left
-        if janit.c == "KEY_LEFT":
-          #don't let you left key off the screen :)
-          if abs(janit.inputOffset) < len(janit.commandText) and janit.inputOffset <= 0:
-            janit.inputOffset = janit.inputOffset - 1
-          janit.c = ""
-
-        #handle key right
-        if janit.c == "KEY_RIGHT":
-          #only alow moving right if we have already moved left :)
-          if janit.inputOffset < 0:
-            janit.inputOffset = janit.inputOffset + 1
-          janit.c = ""
-        
-        if janit.c == "KEY_ESC":
-          janit.c = ""
-          janit.objectOfAttention = []
-          janit.menuFilter = janit.menuFilter = ["Applications", ""]
-        #find index to write this to the screen:
-        janit.promptIndex = len(janit.promptTxt)
-
-
-        #check if char in not a single char
-        #if len(janit.c) > 1:
-          #debug("Warning: Unhandled janit.curses string: '" + janit.c + "'")
-          #c = ""
-
-        #add char to janit.commandText
-        if janit.inputOffset == 0:
-          janit.commandText = janit.commandText + janit.c
-          janit.updatePrompt()
-          #dispaly char
-          #janit.vtWrite(janit.c)
-        else:
-          if janit.c != "":
-            janit.commandText = janit.commandText[:janit.inputOffset] + janit.c + janit.commandText[janit.inputOffset:]
-            janit.updatePrompt()
-
-
-        #rename ~ to real path
-        if janit.commandText == "~":
-          janit.commandText = janit.os.path.expanduser("~") + "/"
-          janit.updatePrompt()
-          
-        if janit.commandText == "./":
-          janit.commandText = janit.os.getcwd() + "/"
-          janit.updatePrompt()
-
-
-
-
-        #command text is half setup...
-
-        #find what to janit.autocomplete
-        janit.autocomplete = []
-
-        #if no target yet
-        if len(janit.objectOfAttention) == 0:
-          if janit.commandText.startswith("/") or janit.commandText.startswith("./") or janit.commandText.startswith("~"):
-            #lets janit.autocomplete a file Yo
-            janit.autocomplete = janit.findFiles(janit.commandText)
-        #find autocompleGrids #TODO this looks old and unused...
-
-        #find janit.autocomplete options
-        #reset stuff
-        janit.canComplete = []
-
-
-        #if we are finding a window
-        completeOnlyPartPath = False
-        possibleWindows = []
-        searchName = janit.commandText[1:].lower()
-        if janit.commandText.startswith("\\"):
-          #setup lowercase list
-          lowerWindows = [x.lower() for x in janit.openWindows]
-          if janit.commandText.endswith(":"):
-            #janit.commandText = janit.commandText[:-1]
-            completeOnlyPartPath = True
-            searchName = searchName[:-1]
-          for win in lowerWindows:
-            if searchName in win:
-              if  win.startswith("\\" + searchName):
-                if not completeOnlyPartPath:
-                  possibleWindows.append(janit.commandText + win[len(janit.commandText):])
-              else:
-                possibleWindows.append(janit.commandText + ":" + win[1:])
-
-
-        #find word we are entering atm
-        #for files just autocomp all of janit.commandText
-        if janit.commandText.startswith("/"):
-          lastWord = janit.commandText
-        #for other commands... strip off categories and autocomp what is left.
-        else:
-          lastWord = janit.commandText
-          for cat in janit.mainMenuCategoriesNameArr:
-            if lastWord.startswith(cat):
-              lastWord = lastWord[len(cat)+1:]
-              break
-        
-        janit.debug("lastWord: " + lastWord)
-
-        #call external janit.autocomplete
-        tmpCMD = janit.commandText.split(" ")[0].strip()
-        tmpArgs = " ".join(janit.commandText.split(" ")[1:])
-        #debug(str(tmpArgs), Level=2)
-        if len(janit.commandText.split(" ")) > 1 and tmpCMD.lower() in janit.lowerImportedCMD:
-          #check if we have a tab function
-          mightHave = "tab_" + tmpCMD.lower()
-          if mightHave in janit.importedCMD:
-
-            ###Add try
-            try:
-              #janit.debug(str("tab_test" in str(globals())), Level=3)
-              tabData = ""
-              tabData = globals()[mightHave](tmpArgs)
-            except Exception as e:
-              janit.debug("Error running : " + str(globals().keys()) + "(" + str(tmpArgs) + ") " + str(repr(e)), Level=3)
-              raise(e)
-              tabData = ""
-            #debug(str(tabData), Level=3)
-            #debug("README: " + str(tabData), Level=2)
-            if isinstance(tabData, str):
-              janit.autocomplete = janit.autocomplete + [tabData]
-            elif isinstance(tabData, list):
-              janit.autocomplete = janit.autocomplete + tabData
-
-
-        ####################################################################
-        ####################Setup what we can autoComp######################
-        ####################################################################
-        janit.autocomplete = janit.autocomplete + janit.menuAutoComp
-
-        #add categories/Desktop Entrys to auto complete
-        janit.autocomplete = janit.autocomplete + janit.mainMenuCatList
-        janit.autocomplete = janit.autocomplete + list(janit.desktopApplications.keys())
-
-        #add janit.importedCMD to auto complete
-        janit.autocomplete = janit.autocomplete + janit.importedCMD
-
-        #add open windows
-        janit.autocomplete = janit.autocomplete + possibleWindows #janit.openWindows
-
-        #add SSH
-        janit.autocomplete = janit.autocomplete + janit.tabSSH()
-
-        #don't care about case
-        allLower = [x.lower() for x in janit.autocomplete]
-        #loop what we can janit.autocomplete and filter by janit.commandText (janit.autocomplete -> janit.canComplete)
-        janit.canComplete = []
-        for possibilityIndex in range(0, len(allLower)):
-          if allLower[possibilityIndex].startswith(lastWord.lower()) and lastWord != "":
-            thisThing = [janit.promptIndex + len(janit.commandText) - len(lastWord), janit.autocomplete[possibilityIndex]]
-            if thisThing not in janit.canComplete:
-              janit.canComplete.append(thisThing)
-          ####needs cleaned
-          if commandSentence != "":
-            if allLower[possibilityIndex].startswith(lastWord.lower()):
-              janit.canComplete.append([janit.promptIndex + len(janit.commandText) - len(lastWord), janit.autocomplete[possibilityIndex]])
+            janit.debug('tick')
+
+            # get keyboard input, returns -1 if none available (janit.force_while_loop set to true will let you set janit.c manually)
+            if not janit.force_while_loop:
+                try:
+                    if not janit.TTYReady:
+                        janit.TTYReady = True
+                    janit.raw_c = sys.stdin.buffer.peek()
+                    janit.c = sys.stdin.read(1)
+                except Exception:
+                    janit.debug("Error reading from term")
+                    #try again
+                    continue
             else:
-              janit.canComplete.append([janit.promptIndex + len(janit.commandText + " "), janit.autocomplete[possibilityIndex]])
-        #debug("janit.canComplete " +  str(janit.canComplete),Level=3)
+                janit.force_while_loop = False
+                janit.raw_c = ""
+
+            try_autocomplete = False #only set to try when tab is pressed
+
+            ####################remap keys... ################
+            #Mostly cuz I had to move away from janit.curses (Cannot get keys on a diff thread than the one that draws)
 
 
+            if len(janit.c) < len(janit.raw_c) and not first_run:
+                #clear read buffer
+                sys.stdin.read(len(janit.raw_c) - len(janit.c))
 
-        ##READ janit.canComplete and append to command Text
-        #try a part autoComplete
-        #debug("TheBug: " + str(TryAutocomplete) + " " + str(len(janit.canComplete)) ,Level=3)
-        janit.commandTextLower = janit.commandText.lower()
+                #look for shit
+                #          Ctrl + Right
+                if janit.raw_c == b'\x1b[1;5C':
+                    janit.c = "kRIT5"
 
-        #setup tryComplete with chars in common
-        tryComplete = []
-        if TryAutocomplete and len(janit.canComplete) >= 1:
-          needsAdded = ""
-          #if we have more than one, find common chars
-          if len(janit.canComplete) > 1:
-            common = ""
-            testText = janit.canComplete[0][1]
-            foundDifference = False
-            for tmpIndex in range(0, len(testText)):
-              #debug("index: "+ str(tmpIndex), Level=3)
-              for testItem in janit.canComplete:
-                #check size:
-                if len(testItem[1]) <= tmpIndex:
-                  foundDifference = True
-                  break
-                #check char
-                if testItem[1][tmpIndex] != testText[tmpIndex]:
-                  foundDifference = True
-                  break
-              if foundDifference:
-                break
-              common = common + testText[tmpIndex]
-              #overwite janit.canComplete with common text
-              tryComplete = [[janit.canComplete[0][0], common]]
-              #debug("less Fuck",Level=3)
-          else:
-            tryComplete = janit.canComplete
+                #            Ctrl + Left
+                elif janit.raw_c == b'\x1b[1;5D':
+                    janit.c = "kLFT5"
 
-          
-          if tryComplete != []:
-            for char in tryComplete[0][1].split(janit.commandTextLower)[-1]:
-              testingFor = needsAdded.lower() + char.lower()
-              for completeOption in tryComplete:
-                thisOptionsText = completeOption[1]
-                #thisOptionsText = thisOptionsText.split(janit.commandText)[-1]
-                thisOptionsText = thisOptionsText[len(janit.commandText):]
-                #debug("if: " + thisOptionsText + " startswith " + testingFor, Level=2)
-                if thisOptionsText.lower().startswith(testingFor):
-                  needsAdded = needsAdded + char
-                  #debug("needsAdded: " + needsAdded, Level=2)
+                #            Ctrl + up
+                elif janit.raw_c == b'\x1b[1;5A':
+                    janit.c = "kUP5"
+
+                #            Ctrl + Down
+                elif janit.raw_c == b'\x1b[1;5B':
+                    janit.c = "kDN5"
+
+                #            right
+                elif janit.raw_c == b'\x1b[C':
+                    janit.c = "KEY_RIGHT"
+
+                #            left
+                elif janit.raw_c == b'\x1b[D':
+                    janit.c = "KEY_LEFT"
+
+                #            up
+                elif janit.raw_c == b'\x1b[A':
+                    janit.c = "KEY_UP"
+
+                #            down
+                elif janit.raw_c == b'\x1b[B':
+                    janit.c = "KEY_DOWN"
+
+                #            Delete
+                elif janit.raw_c == b'\x1b[3~':
+                    janit.c = "KEY_DC"
+
+                #            Shift + Tab
+                elif janit.raw_c == b'\x1b[Z':
+                    janit.c = "KEY_BTAB"
+
+                #            Alt + .
+                elif janit.raw_c == b'\x1b.':
+                    janit.c = "alt_dot"
+
+                #            Ctrl + Left
+                elif janit.raw_c == b'\x1b[1;5D':
+                    janit.c = "kLFT5"
+
+                #            Ctrl + Left
+                elif janit.raw_c == b'\x1b[1;5D':
+                    janit.c = "kLFT5"
+                elif janit.raw_c.startswith(b'\x1b[<0;'):
+                    strsplit = str(janit.raw_c).split(';')
+                    x = strsplit[-2]
+                    y = strsplit[-1]
+                    janit.click(x=x, y=y)
+                    janit.c = ""
+                    janit.raw_c = ""
+                elif janit.raw_c.startswith(b'\x1b[<2'):
+                    strsplit = str(janit.raw_c).split(';')
+                    x = strsplit[-2]
+                    y = strsplit[-1]
+                    janit.click(x=x, y=y, right=True)
+                    janit.c = ""
+                    janit.raw_c = ""
+                #History page up/down
+                elif janit.raw_c.startswith(b'\x1b[5~'):
+                    janit.screens[janit.out_put_screen].prev_page()
+                    #janit.debug(str(janit.screens[janit.out_put_screen].history.position), Level=2)
+                    janit.c = ""
+                    janit.raw_c = ""
+                    #janit.update_display(rerender = True)
+                elif janit.raw_c.startswith(b'\x1b[6~'):
+                    janit.screens[janit.out_put_screen].next_page()
+                    #janit.debug(str(janit.screens[janit.out_put_screen].history.position), Level=2)
+                    janit.c = ""
+                    janit.raw_c = ""
+                    #janit.update_display(rerender = True)
                 else:
-                  break
+                    janit.c = janit.raw_c.decode("utf8")
+                    #janit.debug("Unhandled KEY: "+ str(janit.raw_c), Level=2) #TODO don't let this happen
 
 
-            #we have needsAdded setup now...
-            if needsAdded != "":
-              if janit.inputOffset == 0:
-                if janit.commandText == lastWord:
-                  janit.commandText = janit.commandText + needsAdded
-                  janit.updatePrompt()
+            else:
+                #the only esc key that is one char long is... esc... :)
+                if janit.c == "\x1b":
+                    janit.c = "KEY_ESC"
+
+
+
+
+
+
+            ############################################################################################################
+            #####KEYs are setup, janit.raw_c is input data, janit.c is a char or a readable name like KEY_FISH###########
+            ############################################################################################################
+            #Resize! Not here... moved to core.py
+            #Resize!
+            if janit.do_resize:
+                janit.do_resize = False
+                janit.command_text = ""
+                #janit._input_focus = "janit"
+                janit.c = ""
+                #janit.update_display()
+                continue
+
+            #change Desktops
+            #if janit.WM and janit._input_focus == 'janit':
+                #if janit.c == 'KEY_LEFT':
+                    #janit.set_desktop(left=_true)
+                #elif janit.c == 'KEY_RIGHT':
+                    #janit.set_desktop(right=_true)
+            #TODO handle key_up in menu
+            #done processing arrows
+            if janit._input_focus == "janit" and (janit.c == "KEY_LEFT" or janit.c == "KEY_RIGHT" or janit.c == "KEY_UP" or janit.c == "KEY_DOWN"):
+                janit.c = ""
+
+
+
+            #change input focus
+            janit.debug("INFO: RUN WITH c='" + janit.c + "'")
+            if janit.c == 'kDN5':
+                janit._input_focus = "janit"
+                janit.vt_write('\n')
+                janit.update_prompt()
+                #force janit to update
+                janit.force_while_loop = True
+                janit.c = ""
+                continue
+            elif janit.c == 'kUP5':
+                janit._input_focus = "bash"
+                janit.os.write(janit.masters[janit.out_put_screen], " \n".encode())
+                janit.menu_showing = False
+                #force bash up refresh
+                janit.os.write(janit.masters[janit.out_put_screen], " \b".encode())
+                continue
+            if janit.c == "KEY_BTAB":
+                janit.c = ""
+                if janit.key_layout == "Windows":
+                    #toggle janit._input_focus
+                    if janit._input_focus == "bash":
+                        janit._input_focus = "janit"
+                        janit.vtwrite('\n')
+                        janit.update_prompt()
+                    else:
+                        janit._input_focus = "bash"
+                        janit.vt_write('\n')
+                        janit.menu_showing = False
+                        janit.os.write(janit.masters[janit.out_put_screen], " \n".encode())
+                        janit.os.write(janit.masters[janit.out_put_screen], " \b".encode())
+
+
+                    janit.force_while_loop = True
+                    continue
+
+            #kRIT5 = ctrl + right
+            #switch input janit.screens
+            switched = False
+            if janit.c == 'kRIT5' or (janit.c == "KEY_RIGHT" and janit.key_layout == "Windows" and janit._input_focus == "janit") or first_run:
+                first_run = False
+                janit.c = ""
+                janit.TTYReady = False
+                janit.out_put_screen = janit.out_put_screen + 1
+                switched = True
+
+                #TODO rename out_put_screen to in_put_screen
+                render_not_found = True
+                for rendered in janit.render_where:
+                    if rendered[0] == janit.out_put_screen:
+                        render_not_found = False
+                #New screen not being displayed
+                if render_not_found:
+                    janit.render_where[0][0] = janit.out_put_screen
+
+            if janit.c == 'kLFT5' or (janit.c == "KEY_LEFT" and janit.key_layout == "Windows" and janit._input_focus == "janit"):
+                janit.c = ""
+                janit.TTYReady = False
+                if janit.out_put_screen > 0:
+                    janit.out_put_screen = janit.out_put_screen - 1
+                    if len(janit.render_where) == 1:
+                        janit.last_split = str(janit.out_put_screen)
+                    switched = True
+                    render_not_found = True
+                    for rendered in janit.render_where:
+                        if rendered[0] == janit.out_put_screen:
+                            render_not_found = False
+                    #New screen not being displayed
+                    if render_not_found:
+                        janit.render_where[0][0] = janit.out_put_screen
+
+
+            if len(janit.output_data) <= janit.out_put_screen:
+                janit.open_tty()
+
+            if switched:
+                #force update
+                janit.os.write(janit.masters[janit.out_put_screen], " \b".encode())
+                janit.c = ""
+                janit.force_while_loop = True
+                continue
+
+            janit.debug("screen: " + str(janit.out_put_screen))
+
+            #capture mouse input if we entered anything normal
+            if selection_mode and len(janit.c) == 1:
+                janit.curses.mousemask(janit.curses.ALL_MOUSE_EVENTS)
+                janit.debug("Set mouse_mode to click interface")
+
+            #handle mouse_event
+            if janit.c == "" and mouse_event != []:
+                pass#TODO
+                #CLICK_MAP = [[(1,2),(1,4), 'toggle_menu']]
+                #check if click is in range
+                #read tag and do something.
+
+
+            ###################################################################
+            ##############bash mode.. pipe shit to bash########################
+            ###################################################################
+            if janit._input_focus == "bash":
+
+                #esc blocks next key input BUG
+                #if janit.raw_c == "\x1b":
+                if janit.c == "CTRL_C":
+                    janit.raw_c = b'\003'
+                if janit.c == "CTRL_Z":
+                    janit.raw_c = b'\003'
+
+                if type(janit.raw_c) == bytes:
+                    #janit.debug("Bytes to bash", Level=2)
+                    janit.os.write(janit.masters[janit.out_put_screen], janit.raw_c)
+                elif type(janit.raw_c) == str:
+                    janit.os.write(janit.masters[janit.out_put_screen], janit.raw_c.encode())
                 else:
-                  janit.commandText = janit.commandText[:len(lastWord)*-1] + needsAdded
-                  janit.updatePrompt()
-              else:
-                if janit.c != "":
-                  #TODO having an janit.inputOffset will not work for tab-complete
-                  janit.commandText = janit.commandText[:janit.inputOffset] + needsAdded + janit.commandText[janit.inputOffset:]
-                  janit.updatePrompt()
-              janit.debug("GOOD STUFF: " + needsAdded)
-            
-            elif len(janit.canComplete) >= 2:
-              #print what can be completed
-              for tabThing in janit.canComplete:
-                #create white space:
-                ws = " " * tabThing[0]
-                janit.vtWrite('\n' + ws + tabThing[1])
-              janit.vtWrite('\n')
-              janit.updatePrompt()
-              #janit.print(str(janit.canComplete))
+                    janit.debug("Cannot write to bash screen: " + str(type(janit.raw_c)), Level=2)
+
+            ########################################################################
+            ############################time for janit##############################
+            ########################################################################
+            if janit._input_focus == "janit" or janit.force_while_loop:
+                #rewrite
+
+                #Catch/handle ctrl + ]
+                c_clean = str(janit.c.encode("utf8"))[2:-1]
+                if c_clean == "\\x1d":
+                    #debug(c.encode("utf8"), Level=2)
+                    continue
 
 
-        #janit.commandText is setup and tabbed...
+                ##########################run command!! :) #############################
+                if janit.c == '\n':
+                    janit.vt_write('\n')
+                    janit.menu_showing = False
+                    #add new line to ouput if no text was entered
+                    if janit.command_text.strip() == "":
+                        janit._input_focus = "bash"
+                        if janit.key_layout == "Linux":
+                            janit.print("\nCtrl + ↓\n to swich back to menu")
+                            #janit.os.write(janit.slaves[janit.out_put_screen], "\nCtrl + ↓\n to swich back to menu".encode())
+                            #janit.os.write(janit.masters[janit.out_put_screen], "\n".encode())
+                        elif janit.key_layout == "Windows":
+                            janit.print("\nShift + Tab\n to swich back to menu")
+                            #janit.os.write(janit.slaves[janit.out_put_screen], "\nShift + Tab\n to swich back to menu".encode())
+                            #janit.os.write(janit.masters[janit.out_put_screen], "\n".encode())
+                        continue
+
+                    janit.lower_cmd = janit.command_text.split(" ")[0].lower()
+                    janit.entered_cmd = janit.command_text.split(" ")[0]
+                    #check if we need to change the string case
+                    if (janit.lower_cmd in janit.lower_imported_cmd) and not (janit.entered_cmd in janit.imported_cmd):
+                        for cmd in janit.imported_cmd:
+                            if janit.lower_cmd == cmd.lower():
+                                janit.entered_cmd = cmd
+                                break
+                    janit.debug("CMD: " + janit.entered_cmd, Level=1)
+                    if janit.entered_cmd in janit.imported_cmd:
+                        imported_def = janit.entered_cmd
+                        argz = janit.command_text.split(" ")[1:]
+                        janit.debug("cmd_def: " + imported_def)
+                        janit.debug("argz: " +str(argz))
+                        janit.threading.Thread(target=run_in_thread, args=(imported_def,argz,)).start()
+                        janit.debug("Started CMD: " + janit.entered_cmd, Level=2)
+                        janit.force_while_loop = True
+                        #janit.update_display(rerender = True, interface_only=_true)
+                        janit.c = ""
+
+                    #handle display command
+                    #EX: 1 2/3
+                    test = janit.command_text.replace(' ','').replace('/','')
+                    if test.isdigit():
+                        #check we have all needed TTYs open
+                        test2 = janit.command_text.replace(' ','~').replace('/','~')
+                        #don't start with a split or end with one
+                        test2 = test2.strip("~")
+                        test2 = test2.split('~')
+
+                        can_run = True
+                        for tty_name in test2:
+                            tty_name = int(tty_name)
+                            if tty_name + 1 > len(janit.masters):
+                                janit.debug("Display: '" + str(tty_name) + "' is not open", Level=3)
+                                janit.command_text = ""
+                                janit.update_prompt()
+                                can_run = False
+                        if can_run:
+                            janit.split(janit.command_text.strip(' /'))
+                            janit.last_split = janit.command_text.strip(' /')
+                            #janit.debug("FIshfi", Level=2)
+                            janit.do_resize = True
+                            janit.force_while_loop = True
+                        continue
+                    #This cannot be in this file! TODO: Move to ssh.py
+                    #check if this is an ssh command
+                    if janit.command_text in janit.tab_ssh():
+                        janit.threading.Thread(target=run_in_thread, args=("ssh",janit.command_text,)).start()
+                        #ssh(janit.command_text)
+
+                    #check if we should exit
+                    if janit.command_text == "exit":
+                        #this will let the threads kill themselfs.
+                        janit.RUNNING = False
+                        for bash in janit.masters:
+                            if janit.role != "serial":
+                                janit.os.write(bash, "exit\n".encode())
+                            else: #serial term
+                                #quit picocom nice
+                                janit.os.write(bash, "\x01".encode()) #ctrl + a
+                                janit.time.sleep(.2)
+                                janit.os.write(bash, "\x18".encode()) #ctrl + x
+                                janit.time.sleep(.2)
 
 
-        #update menu display
-        #check if we have a valid categorie in buffer
-        knownCat = ""
-        foundCommands = ""
-        janit.desktopApplications
-        janit.applicationCategories
+                    if janit.command_text.startswith("\\"):
+                        #setup lowercase list
+                        lower_windows = [x.lower() for x in janit.open_windows]
+                        #if janit.command_text.lower() in lower_windows: #janit.open_windows is updated in display_core.py
+                            #debug("TRY window_active Oh...", Level=2)
+                            #janit.set_active_window(janit.command_text)
+                        #else:
+                        for window_indexer in range (0, len(janit.open_windows)):
+                            #setup lower name to compare
+                            win_name = lower_windows[window_indexer][1:]
+                            if win_name in janit.command_text.lower():
+                                janit.debug("TRY window_active", Level=2)
+                                #Used mixed case (upper and lower) to switch window
+                                janit.set_active_window(janit.open_windows[window_indexer][1:])
+                        #for win_name in lower_windows:
+                            #win_name = win_name[1:]
+                            #if win_name in janit.command_text:
+                                #janit.set_active_window(win_name)
+
+                    #if we enter done... reset target shit
+                    if janit.command_text == 'done':
+                        janit.object_of_attention = []
+                        janit.menu_filter = janit.menu_filter = ["Applications", ""]
+                        #janit.update_display(rerender = True, interface_only=_true)
+
+                    if janit.command_text == 'next' or janit.command_text == 'previous' or janit.command_text == 'back':
+
+                        #find current target
+                        current_file = ""
+                        for obj in janit.object_of_attention:
+                            if obj[0] == "FILE":
+                                current_file = obj[1]
 
 
-        #check for a valid command
-        #strip off categories
-        tmpText = janit.commandText
-        for cat in janit.mainMenuCategoriesNameArr:
-          if tmpText.startswith(cat):
-            tmpText = tmpText[len(cat)+1:]
-            break
-        tmpText = tmpText.strip()
-        #tmpText has the categorie removed
-        for appName in list(janit.desktopApplications.keys()):
-          if tmpText.lower() == appName.lower():
-            foundCommands = appName
+                        if current_file != "":
+                            #get new file
+                            if janit.command_text == 'previous' or janit.command_text == 'back':
+                                new_file = find_alike(current_file, direction='back')
+                            else:
+                                new_file = find_alike(current_file)
+                            janit.debug(new_file)
+
+                        #update target
+                        for obj in janit.object_of_attention:
+                            if obj[1] == current_file:
+                                obj[1] = new_file
+
+                        #reset stuff and fouce update
+                        janit.command_text = ""
+                        janit.update_prompt()
+                        #janit.update_display(interface_only=_true, rerender = True)
+                        janit.c = ""
+                        janit.force_while_loop = True
+                        continue
 
 
-        #reset janit.MENU_CAN_RUN if it was set before
-        if not foundCommands and janit.MENU_CAN_RUN:
-          janit.MENU_CAN_RUN = ""
+                    if janit.MENU_CAN_RUN:
+                        #parse options
+                        #Hack support for %U and %u (treat like %f)
+                        janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.replace('%U', '%f')
+                        janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.replace('%u', '%f')
+                        janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.replace('%F', '%f')
+
+                        #%f (single file)
+                        if '%f' in janit.MENU_CAN_RUN:
+                            for attention in janit.object_of_attention:
+                                if attention[0] == "FILE":
+                                    janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.replace("%f", "'" + attention[1] + "'")
+
+                        janit.debug("running Menu cmd " + janit.MENU_CAN_RUN)
+                        #cut off unhandled % things
+                        janit.MENU_CAN_RUN = janit.MENU_CAN_RUN.split("%")[0]
+                        #print("# " + janit.MENU_CAN_RUN)
+                        janit.bash_run(janit.MENU_CAN_RUN + ' &')
+                    else:
+                        janit.understand(janit.command_text)
+                        janit.debug("command: " + janit.command_text.replace("\n", ""))
+                    janit.command_text = ""
+                    janit.c = ""
+                    janit.update_prompt()
 
 
-        #show menu filtered by a categorie
-        lowerCatList = [x.lower() for x in janit.mainMenuCatList]
-        if janit.commandText.split(" ")[0].strip().lower() in lowerCatList and not foundCommands:
-          janit.debug("Found menu categorie")
-          textToShow = janit.commandText.split(" ")[0].strip().lower()
-          textToShow = textToShow[0].upper() + textToShow[1:]
-          janit.menuFilter = ["Applications", textToShow]
-          janit.menuShowing = True
-          #janit.updateDisplay(interfaceOnly=True, rerender = True)
-        #show menu for found command
-        elif foundCommands:
-          janit.menuFilter = ["Applications", foundCommands]
-          janit.menuShowing = True
-          janit.MENU_CAN_RUN = janit.desktopApplications[foundCommands]['Exec']
-          janit.debug("Found menu Command: " + janit.MENU_CAN_RUN)
-          #janit.updateDisplay(interfaceOnly=True, rerender = True)
-        #show apps menu
-        elif janit.menuShowing and janit.menuFilter[0] == 'Applications':
-          janit.menuFilter = ["Applications", ""]
-          #janit.updateDisplay(interfaceOnly=True, rerender = True)
-        #hell if I know
-        elif janit.menuShowing and janit.menuFilter[0] == 'Type':
-          pass
-          #janit.updateDisplay(interfaceOnly=True, rerender = True)
-        
-        
-        #janit.updateDisplay()
-        #stdscr.refresh()
-    #hanle ctrl+c
-    except (KeyboardInterrupt, Exception) as E:
-      if isinstance(E, KeyboardInterrupt):
-        janit.debug("ctrlc")
-        janit.c = 'CTRL_C'
-        janit.forceWhileLoop = True
-      else:
-        janit.debug("Main Loop Error: " + str(E), Level=3)
-        raise(E)
-      
+                #catch tab (for janit.autocomplete_info)
+                if janit.c == "\t":
+                    if janit.command_text == "":
+                        #janit.update_display(toggle_menu=_true, interface_only=_true, rerender = True)
+                        janit.menu_showing = not janit.menu_showing
+                        janit.debug('menu toggled')
+                    else:
+                        try_autocomplete = True
+                    janit.c = ''
+                #handle backspace
+                if janit.c == "\x7f":
+                    #debug("BACKSPACE>>>>>>>>>>>")
+                    deleted_key = ""
+                    #don't delete the prompt :)
+                    if janit.command_text == "":
+                        continue
+                    if janit.input_offset == 0:
+                        deleted_key = janit.command_text[-1]
+                        janit.command_text = janit.command_text[:-1]
+                        janit.update_prompt()
+                    else:
+                        deleted_key = janit.command_text[janit.input_offset -1]
+                        janit.command_text = janit.command_text[:janit.input_offset-1] + janit.command_text[janit.input_offset:]
+                        janit.update_prompt()
 
-  #MAIN LOOP OVER
-  #cleanly exit
-  for bash in janit.masters:
-    #TODO, encode <ctrl-a>#<end>\nexit
-    #for better bash exit
-    janit.os.write(bash, "exit\n".encode())
+                    #update dispaly on multi line input
+                    if deleted_key == "\n":
+                        pass
+                        #we need to update the middle text as well..
+                        #janit.update_display(interface_only=False)
+                    #reset janit.c so we don't add it to the command
+                    janit.c = ""
+
+                #handle left
+                if janit.c == "KEY_LEFT":
+                    #don't let you left key off the screen :)
+                    if abs(janit.input_offset) < len(janit.command_text) and janit.input_offset <= 0:
+                        janit.input_offset = janit.input_offset - 1
+                    janit.c = ""
+
+                #handle key right
+                if janit.c == "KEY_RIGHT":
+                    #only alow moving right if we have already moved left :)
+                    if janit.input_offset < 0:
+                        janit.input_offset = janit.input_offset + 1
+                    janit.c = ""
+
+                if janit.c == "KEY_ESC":
+                    janit.c = ""
+                    janit.object_of_attention = []
+                    janit.menu_filter = janit.menu_filter = ["Applications", ""]
+                #find index to write this to the screen:
+                janit.prompt_index = len(janit.prompt_txt)
+
+
+                #check if char in not a single char
+                #if len(janit.c) > 1:
+                    #debug("Warning: Unhandled janit.curses string: '" + janit.c + "'")
+                    #c = ""
+
+                #add char to janit.command_text
+                if janit.input_offset == 0:
+                    janit.command_text = janit.command_text + janit.c
+                    janit.update_prompt()
+                    #dispaly char
+                    #janit.vt_write(janit.c)
+                else:
+                    if janit.c != "":
+                        janit.command_text = janit.command_text[:janit.input_offset] + janit.c + janit.command_text[janit.input_offset:]
+                        janit.update_prompt()
+
+
+                #rename ~ to real path
+                if janit.command_text == "~":
+                    janit.command_text = janit.os.path.expanduser("~") + "/"
+                    janit.update_prompt()
+
+                if janit.command_text == "./":
+                    janit.command_text = janit.os.getcwd() + "/"
+                    janit.update_prompt()
+
+
+
+
+                #command text is half setup...
+
+                #find what to janit.autocomplete
+                janit.autocomplete = []
+
+                #if no target yet
+                if len(janit.object_of_attention) == 0:
+                    if janit.command_text.startswith("/") or janit.command_text.startswith("./") or janit.command_text.startswith("~"):
+                        #lets janit.autocomplete a file Yo
+                        janit.autocomplete = janit.find_files(janit.command_text)
+                #find autocomple_grids #TODO this looks old and unused...
+
+                #find janit.autocomplete options
+                #reset stuff
+                janit.can_complete = []
+
+
+                #if we are finding a window
+                complete_only_part_path = False
+                possible_windows = []
+                search_name = janit.command_text[1:].lower()
+                if janit.command_text.startswith("\\"):
+                    #setup lowercase list
+                    lower_windows = [x.lower() for x in janit.open_windows]
+                    if janit.command_text.endswith(":"):
+                        #janit.command_text = janit.command_text[:-1]
+                        complete_only_part_path = True
+                        search_name = search_name[:-1]
+                    for win in lower_windows:
+                        if search_name in win:
+                            if  win.startswith("\\" + search_name):
+                                if not complete_only_part_path:
+                                    possible_windows.append(janit.command_text + win[len(janit.command_text):])
+                            else:
+                                possible_windows.append(janit.command_text + ":" + win[1:])
+
+
+                #find word we are entering atm
+                #for files just autocomp all of janit.command_text
+                if janit.command_text.startswith("/"):
+                    last_word = janit.command_text
+                #for other commands... strip off categories and autocomp what is left.
+                else:
+                    last_word = janit.command_text
+                    for cat in janit.main_menu_categories_name_arr:
+                        if last_word.startswith(cat):
+                            last_word = last_word[len(cat)+1:]
+                            break
+
+                janit.debug("last_word: " + last_word)
+
+                #call external janit.autocomplete
+                tmp_cmd = janit.command_text.split(" ")[0].strip()
+                tmp_args = " ".join(janit.command_text.split(" ")[1:])
+                #debug(str(tmp_args), Level=2)
+                if len(janit.command_text.split(" ")) > 1 and tmp_cmd.lower() in janit.lower_imported_cmd:
+                    #check if we have a tab function
+                    might_have = "tab_" + tmp_cmd.lower()
+                    if might_have in janit.imported_cmd:
+
+                        ###Add try
+                        try:
+                            #janit.debug(str("tab_test" in str(globals())), Level=3)
+                            tab_data = ""
+                            tab_data = globals()[might_have](tmp_args)
+                        except Exception as e:
+                            janit.debug("Error running : " + str(globals().keys()) + "(" + str(tmp_args) + ") " + str(repr(e)), Level=3)
+                            raise(e)
+                            tab_data = ""
+                        #debug(str(tab_data), Level=3)
+                        #debug("README: " + str(tab_data), Level=2)
+                        if isinstance(tab_data, str):
+                            janit.autocomplete = janit.autocomplete + [tab_data]
+                        elif isinstance(tab_data, list):
+                            janit.autocomplete = janit.autocomplete + tab_data
+
+
+                ####################################################################
+                ####################Setup what we can auto_comp######################
+                ####################################################################
+                janit.autocomplete = janit.autocomplete + janit.menu_auto_comp
+
+                #add categories/Desktop Entrys to auto complete
+                janit.autocomplete = janit.autocomplete + janit.main_menu_cat_list
+                janit.autocomplete = janit.autocomplete + list(janit.desktop_applications.keys())
+
+                #add janit.imported_cmd to auto complete
+                janit.autocomplete = janit.autocomplete + janit.imported_cmd
+
+                #add open windows
+                janit.autocomplete = janit.autocomplete + possible_windows #janit.open_windows
+
+                #add SSH
+                janit.autocomplete = janit.autocomplete + janit.tab_ssh()
+
+                #don't care about case
+                all_lower = [x.lower() for x in janit.autocomplete]
+                #loop what we can janit.autocomplete and filter by janit.command_text (janit.autocomplete -> janit.can_complete)
+                janit.can_complete = []
+                for possibility_index in range(0, len(all_lower)):
+                    if all_lower[possibility_index].startswith(last_word.lower()) and last_word != "":
+                        this_thing = [janit.prompt_index + len(janit.command_text) - len(last_word), janit.autocomplete[possibility_index]]
+                        if this_thing not in janit.can_complete:
+                            janit.can_complete.append(this_thing)
+                    ####needs cleaned
+                    if command_sentence != "":
+                        if all_lower[possibility_index].startswith(last_word.lower()):
+                            janit.can_complete.append([janit.prompt_index + len(janit.command_text) - len(last_word), janit.autocomplete[possibility_index]])
+                        else:
+                            janit.can_complete.append([janit.prompt_index + len(janit.command_text + " "), janit.autocomplete[possibility_index]])
+                #debug("janit.can_complete " +  str(janit.can_complete),Level=3)
+
+
+
+                ##READ janit.can_complete and append to command Text
+                #try a part auto_complete
+                #debug("_the_bug: " + str(try_autocomplete) + " " + str(len(janit.can_complete)) ,Level=3)
+                janit.command_text_lower = janit.command_text.lower()
+
+                #setup try_complete with chars in common
+                try_complete = []
+                if try_autocomplete and len(janit.can_complete) >= 1:
+                    needs_added = ""
+                    #if we have more than one, find common chars
+                    if len(janit.can_complete) > 1:
+                        common = ""
+                        test_text = janit.can_complete[0][1]
+                        found_difference = False
+                        for tmp_index in range(0, len(test_text)):
+                            #debug("index: "+ str(tmp_index), Level=3)
+                            for test_item in janit.can_complete:
+                                #check size:
+                                if len(test_item[1]) <= tmp_index:
+                                    found_difference = True
+                                    break
+                                #check char
+                                if test_item[1][tmp_index] != test_text[tmp_index]:
+                                    found_difference = True
+                                    break
+                            if found_difference:
+                                break
+                            common = common + test_text[tmp_index]
+                            #overwite janit.can_complete with common text
+                            try_complete = [[janit.can_complete[0][0], common]]
+                            #debug("less Fuck",Level=3)
+                    else:
+                        try_complete = janit.can_complete
+
+
+                    if try_complete != []:
+                        for char in try_complete[0][1].split(janit.command_text_lower)[-1]:
+                            testing_for = needs_added.lower() + char.lower()
+                            for complete_option in try_complete:
+                                this_options_text = complete_option[1]
+                                #this_options_text = this_options_text.split(janit.command_text)[-1]
+                                this_options_text = this_options_text[len(janit.command_text):]
+                                #debug("if: " + this_options_text + " startswith " + testing_for, Level=2)
+                                if this_options_text.lower().startswith(testing_for):
+                                    needs_added = needs_added + char
+                                    #debug("needs_added: " + needs_added, Level=2)
+                                else:
+                                    break
+
+
+                        #we have needs_added setup now...
+                        if needs_added != "":
+                            if janit.input_offset == 0:
+                                if janit.command_text == last_word:
+                                    janit.command_text = janit.command_text + needs_added
+                                    janit.update_prompt()
+                                else:
+                                    janit.command_text = janit.command_text[:len(last_word)*-1] + needs_added
+                                    janit.update_prompt()
+                            else:
+                                if janit.c != "":
+                                    #TODO having an janit.input_offset will not work for tab-complete
+                                    janit.command_text = janit.command_text[:janit.input_offset] + needs_added + janit.command_text[janit.input_offset:]
+                                    janit.update_prompt()
+                            janit.debug("GOOD STUFF: " + needs_added)
+
+                        elif len(janit.can_complete) >= 2:
+                            #print what can be completed
+                            for tab_thing in janit.can_complete:
+                                #create white space:
+                                ws = " " * tab_thing[0]
+                                janit.vt_write('\n' + ws + tab_thing[1])
+                            janit.vt_write('\n')
+                            janit.update_prompt()
+                            #janit.print(str(janit.can_complete))
+
+
+                #janit.command_text is setup and tabbed...
+
+
+                #update menu display
+                #check if we have a valid categorie in buffer
+                known_cat = ""
+                found_commands = ""
+                janit.desktop_applications
+                janit.application_categories
+
+
+                #check for a valid command
+                #strip off categories
+                tmp_text = janit.command_text
+                for cat in janit.main_menu_categories_name_arr:
+                    if tmp_text.startswith(cat):
+                        tmp_text = tmp_text[len(cat)+1:]
+                        break
+                tmp_text = tmp_text.strip()
+                #tmp_text has the categorie removed
+                for app_name in list(janit.desktop_applications.keys()):
+                    if tmp_text.lower() == app_name.lower():
+                        found_commands = app_name
+
+
+                #reset janit.MENU_CAN_RUN if it was set before
+                if not found_commands and janit.MENU_CAN_RUN:
+                    janit.MENU_CAN_RUN = ""
+
+
+                #show menu filtered by a categorie
+                lower_cat_list = [x.lower() for x in janit.main_menu_cat_list]
+                if janit.command_text.split(" ")[0].strip().lower() in lower_cat_list and not found_commands:
+                    janit.debug("Found menu categorie")
+                    text_to_show = janit.command_text.split(" ")[0].strip().lower()
+                    text_to_show = text_to_show[0].upper() + text_to_show[1:]
+                    janit.menu_filter = ["Applications", text_to_show]
+                    janit.menu_showing = True
+                    #janit.update_display(interface_only=_true, rerender = True)
+                #show menu for found command
+                elif found_commands:
+                    janit.menu_filter = ["Applications", found_commands]
+                    janit.menu_showing = True
+                    janit.MENU_CAN_RUN = janit.desktop_applications[found_commands]['Exec']
+                    janit.debug("Found menu Command: " + janit.MENU_CAN_RUN)
+                    #janit.update_display(interface_only=_true, rerender = True)
+                #show apps menu
+                elif janit.menu_showing and janit.menu_filter[0] == 'Applications':
+                    janit.menu_filter = ["Applications", ""]
+                    #janit.update_display(interface_only=_true, rerender = True)
+                #hell if I know
+                elif janit.menu_showing and janit.menu_filter[0] == 'Type':
+                    pass
+                    #janit.update_display(interface_only=_true, rerender = True)
+
+
+                #janit.update_display()
+                #stdscr.refresh()
+        #hanle ctrl+c
+        except (KeyboardInterrupt, Exception) as E:
+            if isinstance(E, KeyboardInterrupt):
+                janit.debug("ctrlc")
+                janit.c = 'CTRL_C'
+                janit.force_while_loop = True
+            else:
+                janit.debug("Main Loop Error: " + str(E), Level=3)
+                raise(E)
+
+
+    #MAIN LOOP OVER
+    #cleanly exit
+    for bash in janit.masters:
+        #TODO, encode <ctrl-a>#<end>\nexit
+        #for better bash exit
+        janit.os.write(bash, "exit\n".encode())
 
 
 
 
 #setup mouse events TESTING remove 'False'
 if janit.WM and False: #mouse input is not done
-  janit.curses.mousemask(janit.curses.ALL_MOUSE_EVENTS)
+    janit.curses.mousemask(janit.curses.ALL_MOUSE_EVENTS)
 
 
 
 #########################################
 #import CMDs#############################
 #########################################
-sys.path.insert(0, mainDir + "/Janit/cmd/")
-janit.initModules = []
-for fileWithCMDs in janit.os.listdir(mainDir + "/Janit/cmd/"):
+sys.path.insert(0, main_dir + "/Janit/cmd/")
+janit.init_modules = []
+for file_with_cm_ds in janit.os.listdir(main_dir + "/Janit/cmd/"):
 
-  #filter stuff
-  if "__" in fileWithCMDs:
-    continue
-  #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
-  janit.initModules.append(fileWithCMDs.split('.py')[0])
+    #filter stuff
+    if "__" in file_with_cm_ds:
+        continue
+    #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
+    janit.init_modules.append(file_with_cm_ds.split('.py')[0])
 
 #TODO don't import files that use used names
-for mod in janit.initModules:
-  #don't import ewmhCORE if we don't need it
-  #if not WM and mod == "ewmhCORE":
-  modFile = mainDir + "/Janit/cmd/" + mod + ".py"
-  print(modFile)
-  script = ""
-  for pythonLine in open(modFile).readlines(): 
-    script = script + pythonLine
-    #don't add CORE file defs to auto complete
-    if pythonLine.strip().startswith('def'):
-      defName = pythonLine.split('def')[-1].split('(')[0].strip()
-      if defName.startswith("_"):
-        continue
-      janit.importedCMD.append(defName)
-      #debug not loaded yet
-      #janit.debug('imported: ' + str(janit.importedCMD), Level=1)
-  #print("running: " + script)
-  try:
-    exec(script)
-  except Exception as e:
-    raise(e)
+for mod in janit.init_modules:
+    #don't import ewmh_core if we don't need it
+    #if not WM and mod == "ewmh_core":
+    mod_file = main_dir + "/Janit/cmd/" + mod + ".py"
+    print(mod_file)
+    script = ""
+    for python_line in open(mod_file).readlines():
+        script = script + python_line
+        #don't add CORE file defs to auto complete
+        if python_line.strip().startswith('def'):
+            def_name = python_line.split('def')[-1].split('(')[0].strip()
+            if def_name.startswith("_"):
+                continue
+            janit.imported_cmd.append(def_name)
+            #debug not loaded yet
+            #janit.debug('imported: ' + str(janit.imported_cmd), Level=1)
+    #print("running: " + script)
+    try:
+        exec(script)
+    except Exception as e:
+        raise(e)
 
-janit.lowerImportedCMD = [x.lower() for x in janit.importedCMD]
+janit.lower_imported_cmd = [x.lower() for x in janit.imported_cmd]
 
 
 
 
 #startup janit
-janit.loadUserConfig()
-janit.loadDesktopEntrys()
-janit.initCon()
+janit.load_user_config()
+janit.load_desktop_entrys()
+janit.init_con()
 
 #try to exit clean
 try:
-  main()
-except BaseException as e:
-  if janit.role == "serial":
-    janit.os.system("pkill picocom")
-  print(repr(e))
-  janit.time.sleep(0.1)
-  janit.os.system('stty sane')
-  janit.vtResetAll()
-  raise(e)
-  #janit.curses.endwin()
+    main()
+except base_exception as e:
+    if janit.role == "serial":
+        janit.os.system("pkill picocom")
+    print(repr(e))
+    janit.time.sleep(0.1)
+    janit.os.system('stty sane')
+    janit.vt_reset_all()
+    raise(e)
+    #janit.curses.endwin()
 
 janit.os.system('stty sane')
 janit.time.sleep(0.1)
-janit.vtResetAll()
+janit.vt_reset_all()
 #janit.curses.endwin()
 sys.exit()

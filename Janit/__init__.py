@@ -21,25 +21,25 @@ import tempfile
 import fcntl
 import termios
 try:
-  import pyte
+    import pyte
 except Exception:
-  print("\nError finding pyte.\nTry running: sudo pip3 install pyte")
-  exit()
+    print("\nError finding pyte.\nTry running: sudo pip3 install pyte")
+    exit()
 import pty
 import tty
 
 try:
-  import ewmh
-  WM = True
+    import ewmh
+    WM = True
 except Exception:
-  print("Error finding ewmh.\nTry running: sudo pip3 install ewmh")
-  print("Disabled window manager")
-  WM = False
+    print("Error finding ewmh.\nTry running: sudo pip3 install ewmh")
+    print("Disabled window manager")
+    WM = False
 #import importlib
 
 #import ./Janit/*.py
 #Something like: from Janit.* import *
-scriptPath = os.path.dirname(os.path.realpath(__file__))
+script_path = os.path.dirname(os.path.realpath(__file__))
 
 
 
@@ -47,45 +47,43 @@ scriptPath = os.path.dirname(os.path.realpath(__file__))
 ################ Import ./Janit/core/* #################
 ########################################################
 
-initModules = []
-importedCMD = []
+init_modules = []
+imported_cmd = []
 
 
-#setup initModules
-for fileWithCMDs in os.listdir(scriptPath + "/core/"):
+#setup init_modules
+for file_with_cm_ds in os.listdir(script_path + "/core/"):
 
-  #filter stuff
-  if "__" in fileWithCMDs:
-    continue
-  #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
-  initModules.append(fileWithCMDs.split('.py')[0])
+    #filter stuff
+    if "__" in file_with_cm_ds:
+        continue
+    #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
+    init_modules.append(file_with_cm_ds.split('.py')[0])
 
 #TODO don't import files that use used names
-sys.path.insert(0, scriptPath + '/core/')
+sys.path.insert(0, script_path + '/core/')
 
-for mod in initModules:
-  #don't import ewmhCORE if we don't need it
-  #if not WM and mod == "ewmhCORE":
-  print("Loading: " + mod)
-  if not WM and mod == "desktop":
-    print("skipping: : " + mod)
-    continue
-  modFile = scriptPath + "/core/" + mod + ".py"
-  #print(modFile)
-  script = ""
-  for pythonLine in open(modFile).readlines(): 
-    script = script + pythonLine
-    #don't add CORE file defs to auto complete
-  #print("running: " + script)
-  
-  try:
-    exec(script)
-  except Exception as e:
-    print('Error Loading ' + modFile)
-    #Error loading, Exit with error
-    raise e
-    #exit()
+for mod in init_modules:
+    #don't import ewmh_core if we don't need it
+    #if not WM and mod == "ewmh_core":
+    print("Loading: " + mod)
+    if not WM and mod == "desktop":
+        print("skipping: : " + mod)
+        continue
+    mod_file = script_path + "/core/" + mod + ".py"
+    #print(mod_file)
+    script = ""
+    for python_line in open(mod_file).readlines():
+        script = script + python_line
+        #don't add CORE file defs to auto complete
+    #print("running: " + script)
 
-lowerImportedCMD = [x.lower() for x in importedCMD]
+    try:
+        exec(script)
+    except Exception as e:
+        print('Error Loading ' + mod_file)
+        #Error loading, Exit with error
+        raise e
+        #exit()
 
-
+lower_imported_cmd = [x.lower() for x in imported_cmd]

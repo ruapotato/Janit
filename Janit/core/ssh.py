@@ -1,15 +1,14 @@
 #yield ... to enter shell after
 
 def ssh(name):
-  global importedSSH
-  if name in importedSSH.keys():
-    cmd = "ssh " + importedSSH[name][0] + "@" + importedSSH[name][1] + " -p " + importedSSH[name][2]
-    yield cmd
-    yield "..."
+    global imported_ssh
+    if name in imported_ssh.keys():
+        cmd = "ssh " + imported_ssh[name][0] + "@" + imported_ssh[name][1] + " -p " + imported_ssh[name][2]
+        yield cmd
+        yield "..."
 
-def tabSSH():
-  canReturn = []
-  for name in importedSSH.keys():
-    canReturn.append(name)
-  return canReturn
-  
+def tab_ssh():
+    can_return = []
+    for name in imported_ssh.keys():
+        can_return.append(name)
+    return can_return

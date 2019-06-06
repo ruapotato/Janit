@@ -1,13 +1,12 @@
 #yield ... to enter shell after
 def ssh(name):
-  if name in janit.importedSSH.keys():
-    cmd = "ssh " + janit.importedSSH[name][0] + "@" + janit.importedSSH[name][1] + " -p " + janit.importedSSH[name][2]
-    yield cmd
-    yield "..."
-  
-def tabSSH():
-  canReturn = []
-  for name in janit.importedSSH.keys():
-    canReturn.append(name)
-  return canReturn
-  
+    if name in janit.imported_ssh.keys():
+        cmd = "ssh " + janit.imported_ssh[name][0] + "@" + janit.imported_ssh[name][1] + " -p " + janit.imported_ssh[name][2]
+        yield cmd
+        yield "..."
+
+def tab_ssh():
+    can_return = []
+    for name in janit.imported_ssh.keys():
+        can_return.append(name)
+    return can_return
