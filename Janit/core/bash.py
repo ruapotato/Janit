@@ -130,20 +130,22 @@ def bash_screen_ref(**kwargs):
             streams[this_output_screen].feed(output_bit)
         else:
             VT = output_bit.decode('utf-8')
+            #update main terminal
             vt_write(VT)
+            #update virt terminal
+            streams[this_output_screen].feed(output_bit)
             #TODO write to slaves too, for clean history loading/switching.
         #read screen data
         tmp_data = screens[this_output_screen].buffer
+        debug(screens[this_output_screen].lines, Level=2)
+        #debug(tmp_data, Level=2)
         #debug(str(screens[this_output_screen]._history_screen(5,5,history=100,ration=0.5)), Level=2)
         #for l in range(0, 24):
             #for r in range(0,80):
                 #debug(str(l) + " " + str(r) + str(screens[this_output_screen].buffer[l][r]), Level=2)
 
-
-
-
-        #if tmp_data != "":
-            #output_data[this_output_screen] = tmp_data
+        if tmp_data != "":
+            output_data[this_output_screen] = tmp_data
 
             #if out_put_screen == this_output_screen and TTYReady:
                 #debug("printing data to stdout")

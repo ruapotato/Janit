@@ -35,7 +35,7 @@ def run_in_thread(function, args):
         for bash_out in globals()[function](args):
             #check if this is a cmd for us...
             if bash_out == "...":
-                janit._input_focus = "bash"
+                janit.input_focus = "bash"
                 janit.force_while_loop =True
                 continue
             #pipe bash commands to active bash session
@@ -101,7 +101,7 @@ def main():
     #new_chroot = False
 
     #set input focus (bash or janit)
-    janit._input_focus = "bash"
+    janit.input_focus = "bash"
 
     #mouse stuff
     mouse_event = []
@@ -133,7 +133,7 @@ def main():
     janit.bash_threads.append(janit.threading.Thread(target=janit.bash_screen_ref))
     janit.bash_threads[-1].start()
 
-    janit.debug("INIT: " +janit.init_cmd)
+    janit.debug("INIT: " + janit.init_cmd, Level=2)
     #test the bash shit..
     janit.bash_run(janit.init_cmd)
 
@@ -253,17 +253,10 @@ def main():
                 else:
                     janit.c = janit.raw_c.decode("utf8")
                     #janit.debug("Unhandled KEY: "+ str(janit.raw_c), Level=2) #TODO don't let this happen
-
-
             else:
                 #the only esc key that is one char long is... esc... :)
                 if janit.c == "\x1b":
                     janit.c = "KEY_ESC"
-
-
-
-
-
 
             ############################################################################################################
             #####KEYs are setup, janit.raw_c is input data, janit.c is a char or a readable name like KEY_FISH###########
@@ -273,28 +266,19 @@ def main():
             if janit.do_resize:
                 janit.do_resize = False
                 janit.command_text = ""
-                #janit._input_focus = "janit"
+                #janit.input_focus = "janit"
                 janit.c = ""
                 #janit.update_display()
                 continue
 
-            #change Desktops
-            #if janit.WM and janit._input_focus == 'janit':
-                #if janit.c == 'KEY_LEFT':
-                    #janit.set_desktop(left=_true)
-                #elif janit.c == 'KEY_RIGHT':
-                    #janit.set_desktop(right=_true)
-            #TODO handle key_up in menu
             #done processing arrows
-            if janit._input_focus == "janit" and (janit.c == "KEY_LEFT" or janit.c == "KEY_RIGHT" or janit.c == "KEY_UP" or janit.c == "KEY_DOWN"):
+            if janit.input_focus == "janit" and (janit.c == "KEY_LEFT" or janit.c == "KEY_RIGHT" or janit.c == "KEY_UP" or janit.c == "KEY_DOWN"):
                 janit.c = ""
-
-
 
             #change input focus
             janit.debug("INFO: RUN WITH c='" + janit.c + "'")
             if janit.c == 'kDN5':
-                janit._input_focus = "janit"
+                janit.input_focus = "janit"
                 janit.vt_write('\n')
                 janit.update_prompt()
                 #force janit to update
@@ -302,7 +286,7 @@ def main():
                 janit.c = ""
                 continue
             elif janit.c == 'kUP5':
-                janit._input_focus = "bash"
+                janit.input_focus = "bash"
                 janit.os.write(janit.masters[janit.out_put_screen], " \n".encode())
                 janit.menu_showing = False
                 #force bash up refresh
@@ -311,26 +295,24 @@ def main():
             if janit.c == "KEY_BTAB":
                 janit.c = ""
                 if janit.key_layout == "Windows":
-                    #toggle janit._input_focus
-                    if janit._input_focus == "bash":
-                        janit._input_focus = "janit"
+                    #toggle janit.input_focus
+                    if janit.input_focus == "bash":
+                        janit.input_focus = "janit"
                         janit.vtwrite('\n')
                         janit.update_prompt()
                     else:
-                        janit._input_focus = "bash"
+                        janit.input_focus = "bash"
                         janit.vt_write('\n')
                         janit.menu_showing = False
                         janit.os.write(janit.masters[janit.out_put_screen], " \n".encode())
                         janit.os.write(janit.masters[janit.out_put_screen], " \b".encode())
-
-
                     janit.force_while_loop = True
                     continue
 
             #kRIT5 = ctrl + right
             #switch input janit.screens
             switched = False
-            if janit.c == 'kRIT5' or (janit.c == "KEY_RIGHT" and janit.key_layout == "Windows" and janit._input_focus == "janit") or first_run:
+            if janit.c == 'kRIT5' or (janit.c == "KEY_RIGHT" and janit.key_layout == "Windows" and janit.input_focus == "janit") or first_run:
                 first_run = False
                 janit.c = ""
                 janit.TTYReady = False
@@ -346,7 +328,7 @@ def main():
                 if render_not_found:
                     janit.render_where[0][0] = janit.out_put_screen
 
-            if janit.c == 'kLFT5' or (janit.c == "KEY_LEFT" and janit.key_layout == "Windows" and janit._input_focus == "janit"):
+            if janit.c == 'kLFT5' or (janit.c == "KEY_LEFT" and janit.key_layout == "Windows" and janit.input_focus == "janit"):
                 janit.c = ""
                 janit.TTYReady = False
                 if janit.out_put_screen > 0:
@@ -371,6 +353,7 @@ def main():
                 janit.os.write(janit.masters[janit.out_put_screen], " \b".encode())
                 janit.c = ""
                 janit.force_while_loop = True
+                janit.repaint_display()
                 continue
 
             janit.debug("screen: " + str(janit.out_put_screen))
@@ -391,7 +374,7 @@ def main():
             ###################################################################
             ##############bash mode.. pipe shit to bash########################
             ###################################################################
-            if janit._input_focus == "bash":
+            if janit.input_focus == "bash":
 
                 #esc blocks next key input BUG
                 #if janit.raw_c == "\x1b":
@@ -411,7 +394,7 @@ def main():
             ########################################################################
             ############################time for janit##############################
             ########################################################################
-            if janit._input_focus == "janit" or janit.force_while_loop:
+            if janit.input_focus == "janit" or janit.force_while_loop:
                 #rewrite
 
                 #Catch/handle ctrl + ]
@@ -420,14 +403,13 @@ def main():
                     #debug(c.encode("utf8"), Level=2)
                     continue
 
-
                 ##########################run command!! :) #############################
                 if janit.c == '\n':
                     janit.vt_write('\n')
                     janit.menu_showing = False
                     #add new line to ouput if no text was entered
                     if janit.command_text.strip() == "":
-                        janit._input_focus = "bash"
+                        janit.input_focus = "bash"
                         if janit.key_layout == "Linux":
                             janit.print("\nCtrl + ↓\n to swich back to menu")
                             #janit.os.write(janit.slaves[janit.out_put_screen], "\nCtrl + ↓\n to swich back to menu".encode())
