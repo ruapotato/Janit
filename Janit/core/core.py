@@ -14,7 +14,9 @@ if 'SSH_CONNECTION' in os.environ.keys():
     #remove ssh flag (so we can add an auto start to .bashrc without looping in ssh)
     del os.environ['SSH_CONNECTION']
 
-
+#Setup prompt
+#TODO move to settings file
+os.environ['PS1'] = "`tty | cut -d/ -f4`|\\[$(ppwd)\]\\u@\\h:\\w> "
 
 
 
