@@ -18,7 +18,8 @@ def manual(args):
     janit.print("\n^")
     janit.print("\nEach session is given a sequential number")
     sleep(2)
-    janit.print("In this case, we are using tty " + str(janit.out_put_screen) + "|")
+    janit.print("In this case, we are using: ")
+    yield 'tty'
     sleep(3)
 
     #show how to enter a terminal
@@ -83,7 +84,8 @@ def manual(args):
     sleep(3)
     janit.print("Run: 'done' to deselect the file.")
     sleep(4)
-
+    
+    """
     #show how to split ttys
     yield 'clear'
     sleep(.2) #wait for clear
@@ -107,7 +109,8 @@ def manual(args):
     janit.split(str(janit.out_put_screen))
     janit.print("Mixing is allowed, Example: 0 1/3 4")
     sleep(5)
-
+    """
+    
     yield 'clear'
     sleep(.2) #wait for clear
     janit.print("""\n#Janit GPL3

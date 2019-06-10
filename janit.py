@@ -312,12 +312,14 @@ def main():
             #kRIT5 = ctrl + right
             #switch input janit.screens
             switched = False
+            repaint_needed = False
             if janit.c == 'kRIT5' or (janit.c == "KEY_RIGHT" and janit.key_layout == "Windows" and janit.input_focus == "janit") or first_run:
                 first_run = False
                 janit.c = ""
                 janit.TTYReady = False
                 janit.out_put_screen = janit.out_put_screen + 1
                 switched = True
+                repaint_needed = True
 
                 #TODO rename out_put_screen to in_put_screen
                 render_not_found = True
@@ -336,6 +338,7 @@ def main():
                     if len(janit.render_where) == 1:
                         janit.last_split = str(janit.out_put_screen)
                     switched = True
+                    repaint_needed = True
                     render_not_found = True
                     for rendered in janit.render_where:
                         if rendered[0] == janit.out_put_screen:
@@ -347,13 +350,15 @@ def main():
 
             if len(janit.output_data) <= janit.out_put_screen:
                 janit.open_tty()
+                repaint_needed = False
 
             if switched:
                 #force update
                 janit.os.write(janit.masters[janit.out_put_screen], " \b".encode())
                 janit.c = ""
                 janit.force_while_loop = True
-                janit.repaint_display()
+                if repaint_needed:
+                    janit.repaint_display()
                 continue
 
             janit.debug("screen: " + str(janit.out_put_screen))
@@ -384,7 +389,6 @@ def main():
                     janit.raw_c = b'\003'
 
                 if type(janit.raw_c) == bytes:
-                    #janit.debug("Bytes to bash", Level=2)
                     janit.os.write(janit.masters[janit.out_put_screen], janit.raw_c)
                 elif type(janit.raw_c) == str:
                     janit.os.write(janit.masters[janit.out_put_screen], janit.raw_c.encode())
@@ -400,7 +404,6 @@ def main():
                 #Catch/handle ctrl + ]
                 c_clean = str(janit.c.encode("utf8"))[2:-1]
                 if c_clean == "\\x1d":
-                    #debug(c.encode("utf8"), Level=2)
                     continue
 
                 ##########################run command!! :) #############################
@@ -435,7 +438,7 @@ def main():
                         janit.debug("cmd_def: " + imported_def)
                         janit.debug("argz: " +str(argz))
                         janit.threading.Thread(target=run_in_thread, args=(imported_def,argz,)).start()
-                        janit.debug("Started CMD: " + janit.entered_cmd, Level=2)
+                        janit.debug("Started CMD: " + janit.entered_cmd)
                         janit.force_while_loop = True
                         #janit.update_display(rerender = True, interface_only=_true)
                         janit.c = ""
@@ -461,7 +464,6 @@ def main():
                         if can_run:
                             janit.split(janit.command_text.strip(' /'))
                             janit.last_split = janit.command_text.strip(' /')
-                            #janit.debug("FIshfi", Level=2)
                             janit.do_resize = True
                             janit.force_while_loop = True
                         continue
@@ -484,26 +486,6 @@ def main():
                                 janit.time.sleep(.2)
                                 janit.os.write(bash, "\x18".encode()) #ctrl + x
                                 janit.time.sleep(.2)
-
-
-                    if janit.command_text.startswith("\\"):
-                        #setup lowercase list
-                        lower_windows = [x.lower() for x in janit.open_windows]
-                        #if janit.command_text.lower() in lower_windows: #janit.open_windows is updated in display_core.py
-                            #debug("TRY window_active Oh...", Level=2)
-                            #janit.set_active_window(janit.command_text)
-                        #else:
-                        for window_indexer in range (0, len(janit.open_windows)):
-                            #setup lower name to compare
-                            win_name = lower_windows[window_indexer][1:]
-                            if win_name in janit.command_text.lower():
-                                janit.debug("TRY window_active", Level=2)
-                                #Used mixed case (upper and lower) to switch window
-                                janit.set_active_window(janit.open_windows[window_indexer][1:])
-                        #for win_name in lower_windows:
-                            #win_name = win_name[1:]
-                            #if win_name in janit.command_text:
-                                #janit.set_active_window(win_name)
 
                     #if we enter done... reset target shit
                     if janit.command_text == 'done':
@@ -621,12 +603,6 @@ def main():
                     janit.menu_filter = janit.menu_filter = ["Applications", ""]
                 #find index to write this to the screen:
                 janit.prompt_index = len(janit.prompt_txt)
-
-
-                #check if char in not a single char
-                #if len(janit.c) > 1:
-                    #debug("Warning: Unhandled janit.curses string: '" + janit.c + "'")
-                    #c = ""
 
                 #add char to janit.command_text
                 if janit.input_offset == 0:
@@ -919,14 +895,9 @@ def main():
         #for better bash exit
         janit.os.write(bash, "exit\n".encode())
 
-
-
-
 #setup mouse events TESTING remove 'False'
 if janit.WM and False: #mouse input is not done
     janit.curses.mousemask(janit.curses.ALL_MOUSE_EVENTS)
-
-
 
 #########################################
 #import CMDs#############################
@@ -956,18 +927,12 @@ for mod in janit.init_modules:
             if def_name.startswith("_"):
                 continue
             janit.imported_cmd.append(def_name)
-            #debug not loaded yet
-            #janit.debug('imported: ' + str(janit.imported_cmd), Level=1)
-    #print("running: " + script)
     try:
         exec(script)
     except Exception as e:
         raise(e)
 
 janit.lower_imported_cmd = [x.lower() for x in janit.imported_cmd]
-
-
-
 
 #startup janit
 janit.load_user_config()
