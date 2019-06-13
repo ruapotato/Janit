@@ -320,6 +320,7 @@ def main():
                 janit.out_put_screen = janit.out_put_screen + 1
                 switched = True
                 repaint_needed = True
+                janit.input_focus = "bash"
 
                 #TODO rename out_put_screen to in_put_screen
                 render_not_found = True
@@ -333,6 +334,8 @@ def main():
             if janit.c == 'kLFT5' or (janit.c == "KEY_LEFT" and janit.key_layout == "Windows" and janit.input_focus == "janit"):
                 janit.c = ""
                 janit.TTYReady = False
+                janit.input_focus = "bash"
+                
                 if janit.out_put_screen > 0:
                     janit.out_put_screen = janit.out_put_screen - 1
                     if len(janit.render_where) == 1:

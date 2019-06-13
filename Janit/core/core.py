@@ -16,7 +16,7 @@ if 'SSH_CONNECTION' in os.environ.keys():
 
 #Setup prompt
 #TODO move to settings file
-os.environ['PS1'] = "`tty | cut -d/ -f4`|\\[$(ppwd)\]\\u@\\h:\\w> "
+os.environ['PS1'] = "`tty | cut -d/ -f4`|\\u@\\h:\\w> "
 
 
 
