@@ -330,6 +330,9 @@ def split(split_str):
             debug("SKIPPING ", Level=2)
             continue
         #janit.debug("Data: " + str(screen_data), Level=2)
+        #size can never be negative
+        screen_data[3] = abs(screen_data[3])
+        screen_data[4] = abs(screen_data[4])
         debug("Resize Part: " + str((screen_data[3], screen_data[4])), Level=2)
         screens[screen_data[0]].resize(screen_data[3], screen_data[4])
         screens[screen_data[0]].set_margins(screen_data[3], screen_data[4])
