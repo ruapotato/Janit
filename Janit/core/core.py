@@ -370,7 +370,7 @@ def mkconfig():
         os.makedirs(config_folder)
 
     #write default config:
-    config = "init_cmd=clear; echo Welcome to Janit; echo 'Ctrl + Right |New shell'; echo 'Ctrl + Left  |Old shells'; echo 'Ctrl + Down  |Enter menu'; echo 'Ctrl + Up    |Enter shell'; tty\nrole=menu\nwm=True\n"
+    config = "init_cmd=echo Welcome to Janit; echo 'Ctrl + Right |New shell'; echo 'Ctrl + Left  |Old shells'; echo 'Ctrl + Down  |Enter menu'; echo 'Ctrl + Up    |Enter shell'; tty\nrole=menu\nwm=True\n"
     with open(config_folder+"janit.cfg", "w+") as new_config_file:
         new_config_file.write(config)
 
@@ -647,21 +647,40 @@ def open_tty():
 
         #debug(dir(streams.copy), Level=3)
         #wait for tty to be ready
-        time.sleep(.02)
         #try to a connect over socket
         bash_threads.append(threading.Thread(target=bash_screen_ref))
         bash_threads[-1].start()
-
+        vt_clear()
+        vt_move(0,0)
         bash_run(init_cmd)
         c = 'KEY_RESIZE' #force resize
         force_while_loop = True
+        #wait for term to move
+        time.sleep(0.15)
+        update_prompt()
 
 
 
 
 def update_prompt():
+    global term_size
+    global input_focus
+    global empty_line
+    if input_focus == "bash":
+        vt_save_cursor()
+    
+    empty_line = ""
+    for jojo in range(0, term_size[1]):
+        empty_line = empty_line + " "
+
+    vt_move(abs(term_size[0] - 3), 0)
+    vt_write(empty_line)
+    vt_move(abs(term_size[0] - 3), 0)
     if object_of_attention != []:
         file_name = object_of_attention[-1][-1]
         vt_write('\r' + file_name.strip('/').split('/')[-1] + ":" + prompt_txt + command_text + " " + '\033[1D')
     else:
         vt_write('\r' + prompt_txt + command_text + " " + '\033[1D')
+    
+    if input_focus == "bash":
+        vt_restore_cursor()

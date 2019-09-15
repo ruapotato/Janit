@@ -75,7 +75,7 @@ def repaint_display():
     global c
     global render_where
     global non_active_tty
-
+    global empty_line
     new_click_map = []
 
 

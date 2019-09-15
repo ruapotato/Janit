@@ -101,7 +101,7 @@ def main():
     #new_chroot = False
 
     #set input focus (bash or janit)
-    janit.input_focus = "bash"
+    janit.input_focus = "janit"
 
     #mouse stuff
     mouse_event = []
@@ -122,7 +122,6 @@ def main():
     janit.c = ""
     janit.raw_c = ""
     first_run = True
-
 
     #kick off shell thread (the middle bash part)
     janit.bash_threads = []
@@ -270,16 +269,16 @@ def main():
                 janit.c = ""
                 #janit.update_display()
                 continue
-
+            
             #done processing arrows
             if janit.input_focus == "janit" and (janit.c == "KEY_LEFT" or janit.c == "KEY_RIGHT" or janit.c == "KEY_UP" or janit.c == "KEY_DOWN"):
                 janit.c = ""
-
+            
             #change input focus
             janit.debug("INFO: RUN WITH c='" + janit.c + "'")
             if janit.c == 'kDN5':
                 janit.input_focus = "janit"
-                janit.vt_write('\n')
+                janit.vt_write('\n\n\n')
                 janit.update_prompt()
                 #force janit to update
                 janit.force_while_loop = True
@@ -298,7 +297,7 @@ def main():
                     #toggle janit.input_focus
                     if janit.input_focus == "bash":
                         janit.input_focus = "janit"
-                        janit.vtwrite('\n')
+                        janit.vt_write('\n')
                         janit.update_prompt()
                     else:
                         janit.input_focus = "bash"
@@ -320,7 +319,7 @@ def main():
                 janit.out_put_screen = janit.out_put_screen + 1
                 switched = True
                 repaint_needed = True
-                janit.input_focus = "bash"
+                janit.input_focus = "janit"
 
                 #TODO rename out_put_screen to in_put_screen
                 render_not_found = True
@@ -817,7 +816,7 @@ def main():
                                 #create white space:
                                 ws = " " * tab_thing[0]
                                 janit.vt_write('\n' + ws + tab_thing[1])
-                            janit.vt_write('\n')
+                            janit.vt_write('\n\n\n')
                             janit.update_prompt()
                             #janit.print(str(janit.can_complete))
 
