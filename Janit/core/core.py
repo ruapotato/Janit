@@ -353,6 +353,8 @@ def resize_handler():
                 #vt_clear()
                 debug("Done resizing ", Level=2)
                 update_display(rerender = True)
+                if input_focus == "janit":
+                    update_prompt()
             except Exception as E:
                 debug("Cannot resize", Level=2)
                 raise(E)
