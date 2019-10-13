@@ -372,7 +372,7 @@ def mkconfig():
         os.makedirs(config_folder)
 
     #write default config:
-    config = "init_cmd=echo -e '\\n\\n\\nWelcome to Janit'; echo 'Ctrl + Right |New shell'; echo 'Ctrl + Left  |Old shells'; echo 'Ctrl + Down  |Enter menu'; echo 'Ctrl + Up    |Enter shell'; tty\nrole=menu\nwm=True\n"
+    config = "init_cmd=for i in `seq 1 $(tput lines)`; do echo ''; done;echo -e 'Welcome to Janit'; echo 'Ctrl + Right |New shell'; echo 'Ctrl + Left  |Old shells'; echo 'Ctrl + Down  |Enter menu'; echo 'Ctrl + Up    |Enter shell';tty;echo;echo\nrole=menu\nwm=True\n"
     with open(config_folder+"janit.cfg", "w+") as new_config_file:
         new_config_file.write(config)
 
