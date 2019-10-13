@@ -9,17 +9,18 @@ It gives you:
   
 Want it?
 --------
-* OpenSuSE: [One click](https://software.opensuse.org/package/janit?search_term=janit)
-* Ubuntu: Install ./installers/janit.deb
-* Fedora: Install ./installers/janit.rpm
 
-From source (Best)
+From source 
 -----------
+* git clone https://hackersgame@bitbucket.org/hackersgame/janit.git
+* cd janit
+* sudo python3 setup.py install
+
+By hand
+-------
 * git clone https://hackersgame@bitbucket.org/hackersgame/janit.git
 * Install pyte, readchar, curses
   * pip install pyte # Or install my patched version (better support for w3m) git clone https://github.com/ruapotato/pyte
-  * pip install readchar
-  * (zypper/apt/dnf/) install python3-curses
 * Link to bin
   * sudo ln -s /path/to/janit.py /usr/bin/janit
 
