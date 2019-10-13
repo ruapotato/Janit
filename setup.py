@@ -15,7 +15,9 @@ setuptools.setup(
     description='Terminal multiplexer/Menu',
     long_description=long_description,
     long_description_content_type="text/markdown",
-    packages=setuptools.find_packages(),
+    #packages=setuptools.find_packages(),
+    packages = ['.','Janit','Janit/core','Janit/cmd'],
+    package_data={'Janit/core':['*.py'],'Janit/cmd':['*.py'],},
     classifiers=[
         "Programming Language :: Python :: 3"
     ]
@@ -23,5 +25,5 @@ setuptools.setup(
 
 
 #copy main janit file to bin
-shutil.copy2("./janit","/usr/bin/")
+shutil.copy2("./janit.py","/usr/bin/janit")
 os.chmod("/usr/bin/janit", 0o755)

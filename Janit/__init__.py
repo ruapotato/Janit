@@ -94,5 +94,7 @@ print("TEST")
 sys.path.insert(0, script_path + "/cmd/")
 import_CMDs_to_run = []
 for file_with_cm_ds in os.listdir(script_path + "/cmd/"):
+    if file_with_cm_ds.startswith("__"):
+        continue
     import_CMDs_to_run.append(script_path + "/cmd/" + file_with_cm_ds)
 
