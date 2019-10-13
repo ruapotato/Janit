@@ -1,4 +1,0 @@
-#to auto start janit add:
-if [[ -n  $SSH_CONNECTION ]] ; then
-  janit
-fi
