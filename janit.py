@@ -699,6 +699,8 @@ def main():
 
                 #add janit.imported_cmd to auto complete
                 janit.autocomplete = janit.autocomplete + janit.imported_cmd
+                
+                janit.autocomplete.append("fishfood")
 
 
                 #don't care about case
@@ -707,6 +709,7 @@ def main():
                 janit.can_complete = []
                 for possibility_index in range(0, len(all_lower)):
                     if all_lower[possibility_index].startswith(last_word.lower()) and last_word != "":
+                        #janit.print("tst")
                         this_thing = [janit.prompt_index + len(janit.command_text) - len(last_word), janit.autocomplete[possibility_index]]
                         if this_thing not in janit.can_complete:
                             janit.can_complete.append(this_thing)
@@ -751,6 +754,12 @@ def main():
                             #overwite janit.can_complete with common text
                             try_complete = [[janit.can_complete[0][0], common]]
                             #debug("less Fuck",Level=3)
+                        if common == "":
+                            for commands_to_print in janit.can_complete:
+                                ws = " " * commands_to_print[0]
+                                janit.vt_write('\n' + ws + commands_to_print[1])
+                            janit.vt_write("\n\n\n")
+                            janit.update_prompt()
                     else:
                         try_complete = janit.can_complete
 
