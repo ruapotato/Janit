@@ -648,26 +648,6 @@ def main():
                 janit.can_complete = []
 
 
-                #if we are finding a window
-                complete_only_part_path = False
-                possible_windows = []
-                search_name = janit.command_text[1:].lower()
-                if janit.command_text.startswith("\\"):
-                    #setup lowercase list
-                    lower_windows = [x.lower() for x in janit.open_windows]
-                    if janit.command_text.endswith(":"):
-                        #janit.command_text = janit.command_text[:-1]
-                        complete_only_part_path = True
-                        search_name = search_name[:-1]
-                    for win in lower_windows:
-                        if search_name in win:
-                            if  win.startswith("\\" + search_name):
-                                if not complete_only_part_path:
-                                    possible_windows.append(janit.command_text + win[len(janit.command_text):])
-                            else:
-                                possible_windows.append(janit.command_text + ":" + win[1:])
-
-
                 #find word we are entering atm
                 #for files just autocomp all of janit.command_text
                 if janit.command_text.startswith("/"):
@@ -712,7 +692,7 @@ def main():
                 ####################Setup what we can auto_comp######################
                 ####################################################################
                 janit.autocomplete = janit.autocomplete + janit.menu_auto_comp
-
+ 
                 #add categories/Desktop Entrys to auto complete
                 janit.autocomplete = janit.autocomplete + janit.main_menu_cat_list
                 janit.autocomplete = janit.autocomplete + list(janit.desktop_applications.keys())
@@ -720,11 +700,6 @@ def main():
                 #add janit.imported_cmd to auto complete
                 janit.autocomplete = janit.autocomplete + janit.imported_cmd
 
-                #add open windows
-                janit.autocomplete = janit.autocomplete + possible_windows #janit.open_windows
-
-                #add SSH
-                janit.autocomplete = janit.autocomplete + janit.tab_ssh()
 
                 #don't care about case
                 all_lower = [x.lower() for x in janit.autocomplete]
