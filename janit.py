@@ -779,7 +779,7 @@ def main():
                     else:
                         try_complete = janit.can_complete
 
-
+                    found_to_complete = ""
                     if try_complete != []:
                         for char in try_complete[0][1].split(janit.command_text_lower)[-1]:
                             testing_for = needs_added.lower() + char.lower()
@@ -789,28 +789,16 @@ def main():
                                 this_options_text = this_options_text[len(janit.command_text):]
                                 #debug("if: " + this_options_text + " startswith " + testing_for, Level=2)
                                 if this_options_text.lower().startswith(testing_for):
-                                    needs_added = needs_added + char
+                                    #needs_added = needs_added + char
+                                    found_to_complete = complete_option[1]
                                     #debug("needs_added: " + needs_added, Level=2)
                                 else:
                                     break
 
-
-                        #we have needs_added setup now...
-                        if needs_added != "":
-                            if janit.input_offset == 0:
-                                if janit.command_text == last_word:
-                                    janit.command_text = janit.command_text + needs_added
-                                    janit.update_prompt()
-                                else:
-                                    janit.command_text = janit.command_text[:len(last_word)*-1] + needs_added
-                                    janit.update_prompt()
-                            else:
-                                if janit.c != "":
-                                    #TODO having an janit.input_offset will not work for tab-complete
-                                    janit.command_text = janit.command_text[:janit.input_offset] + needs_added + janit.command_text[janit.input_offset:]
-                                    janit.update_prompt()
-                            janit.debug("GOOD STUFF: " + needs_added)
-
+                        if found_to_complete != "":
+                            janit.command_text = found_to_complete
+                            needs_added = ""
+                            janit.update_prompt()
                         elif len(janit.can_complete) >= 2:
                             #print what can be completed
                             for tab_thing in janit.can_complete:
