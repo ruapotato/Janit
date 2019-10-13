@@ -18,7 +18,7 @@
 
 import sys
 import os
-
+import time
 
 import Janit as janit
 #setup path
@@ -877,21 +877,19 @@ if janit.WM and False: #mouse input is not done
 #########################################
 #import CMDs#############################
 #########################################
-sys.path.insert(0, main_dir + "/Janit/cmd/")
+#sys.path.insert(0, main_dir + "/Janit/cmd/")
 janit.init_modules = []
-for file_with_cm_ds in janit.os.listdir(main_dir + "/Janit/cmd/"):
-
+for file_with_cm_ds in janit.import_CMDs_to_run:
     #filter stuff
     if "__" in file_with_cm_ds:
         continue
     #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
-    janit.init_modules.append(file_with_cm_ds.split('.py')[0])
+    janit.init_modules.append(file_with_cm_ds.split("/")[-1].split('.py')[0])
 
 #TODO don't import files that use used names
-for mod in janit.init_modules:
+for mod_file in janit.import_CMDs_to_run:
     #don't import ewmh_core if we don't need it
     #if not WM and mod == "ewmh_core":
-    mod_file = main_dir + "/Janit/cmd/" + mod + ".py"
     print(mod_file)
     script = ""
     for python_line in open(mod_file).readlines():

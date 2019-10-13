@@ -66,7 +66,7 @@ sys.path.insert(0, script_path + '/core/')
 for mod in init_modules:
     #don't import ewmh_core if we don't need it
     #if not WM and mod == "ewmh_core":
-    print("Loading: " + mod)
+    print("Loading:::: " + mod)
     if not WM and mod == "desktop":
         print("skipping: : " + mod)
         continue
@@ -86,4 +86,13 @@ for mod in init_modules:
         raise e
         #exit()
 
-lower_imported_cmd = [x.lower() for x in imported_cmd]
+
+#########################################
+#import CMDs#############################
+#########################################
+print("TEST")
+sys.path.insert(0, script_path + "/cmd/")
+import_CMDs_to_run = []
+for file_with_cm_ds in os.listdir(script_path + "/cmd/"):
+    import_CMDs_to_run.append(script_path + "/cmd/" + file_with_cm_ds)
+
