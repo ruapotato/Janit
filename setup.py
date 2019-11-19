@@ -18,12 +18,13 @@ setuptools.setup(
     #packages=setuptools.find_packages(),
     packages = ['.','Janit','Janit/core','Janit/cmd'],
     package_data={'Janit/core':['*.py'],'Janit/cmd':['*.py'],},
+    entry_points={"console_scripts": ["janit=janit"]},
     classifiers=[
         "Programming Language :: Python :: 3"
     ]
 )
 
-
+"""
 #copy main janit file to bin
 if os.path.exists("./janit.py"):
     shutil.copy2("./janit.py","/usr/bin/janit")
@@ -35,3 +36,4 @@ for py_v in ["3.5","3.6","3.7"]:
         break
 
 os.chmod("/usr/bin/janit", 0o755)
+"""
