@@ -1,4 +1,5 @@
 #!/usr/bin/python3
+# -*- coding: utf-8 -*-
 #Janit GPL3
 #Copyright (C) 2019 David Hamner
 
@@ -417,11 +418,12 @@ def main():
                     if janit.command_text.strip() == "":
                         janit.input_focus = "bash"
                         if janit.key_layout == "Linux":
-                            janit.print("\nCtrl + ↓\n to swich back to menu")
+                            janit.println("\nCtrl + ↓\n to swich back to menu")
+                            pass
                             #janit.os.write(janit.slaves[janit.out_put_screen], "\nCtrl + ↓\n to swich back to menu".encode())
                             #janit.os.write(janit.masters[janit.out_put_screen], "\n".encode())
                         elif janit.key_layout == "Windows":
-                            janit.print("\nShift + Tab\n to swich back to menu")
+                            janit.println("\nShift + Tab\n to swich back to menu")
                             #janit.os.write(janit.slaves[janit.out_put_screen], "\nShift + Tab\n to swich back to menu".encode())
                             #janit.os.write(janit.masters[janit.out_put_screen], "\n".encode())
                         continue
@@ -709,7 +711,7 @@ def main():
                 janit.can_complete = []
                 for possibility_index in range(0, len(all_lower)):
                     if all_lower[possibility_index].startswith(last_word.lower()) and last_word != "":
-                        #janit.print("tst")
+                        #janit.println("tst")
                         this_thing = [janit.prompt_index + len(janit.command_text) - len(last_word), janit.autocomplete[possibility_index]]
                         if this_thing not in janit.can_complete:
                             janit.can_complete.append(this_thing)
@@ -791,7 +793,7 @@ def main():
                                 janit.vt_write('\n' + ws + tab_thing[1])
                             janit.vt_write('\n\n\n')
                             janit.update_prompt()
-                            #janit.print(str(janit.can_complete))
+                            #janit.println(str(janit.can_complete))
 
 
                 #janit.command_text is setup and tabbed...

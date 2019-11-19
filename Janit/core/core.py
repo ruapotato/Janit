@@ -236,7 +236,7 @@ def debug(error, new_line='\n', Level=1):
 
 #screen is the tty number to show the msg on. current is the active tty
 
-def print(msg, std='out', append=False, screen='current'):
+def println(msg, std='out', append=False, screen='current'):
     try:
         slaves = get_slaves()
     except Exception as E:

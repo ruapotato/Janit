@@ -1,6 +1,6 @@
 def Type(args):
     what = " ".join(args)
-    janit.print("Sleeping for 2 seconds: " + what)
+    janit.println("Sleeping for 2 seconds: " + what)
     janit.time.sleep(2)
 
     script = ""

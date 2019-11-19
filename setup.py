@@ -8,7 +8,7 @@ with open("./README.md", "r") as fh:
 setuptools.setup(
     name='janit',
     install_requires=['pyte'],
-    version='0.0.4',
+    version='0.0.5',
     author="David Hamner",
     author_email="ke7oxh@gmail.com",
     url="https://bitbucket.org/hackersgame/janit/src/master/",
@@ -20,20 +20,7 @@ setuptools.setup(
     package_data={'Janit/core':['*.py'],'Janit/cmd':['*.py'],},
     entry_points={"console_scripts": ["janit=janit"]},
     classifiers=[
-        "Programming Language :: Python :: 3"
+        "Programming Language :: Python :: 3.6"
     ]
 )
 
-"""
-#copy main janit file to bin
-if os.path.exists("./janit.py"):
-    shutil.copy2("./janit.py","/usr/bin/janit")
-    
-for py_v in ["3.5","3.6","3.7"]:
-    test = "/usr/lib/python" + py_v + "/site-packages/janit.py"
-    if os.path.exists(test):
-        shutil.copy2(test,"/usr/bin/janit")
-        break
-
-os.chmod("/usr/bin/janit", 0o755)
-"""

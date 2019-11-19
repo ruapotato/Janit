@@ -7,7 +7,7 @@
 def List(args):
     full_cmd = " ".join(args)
 
-    #janit.print(full_cmd)
+    #janit.println(full_cmd)
     if full_cmd == "users active":
         yield('who')
     elif full_cmd == "users":
@@ -21,12 +21,11 @@ def List(args):
         yield('lscpu | less')
     elif full_cmd == "hardware":
         yield("...")
-        janit.print('This should take some time...')
+        janit.println('This should take some time...')
         yield('sudo hwinfo --short | less')
     elif full_cmd == "block-devices":
         yield('lsblk')
-    else:
-        return()
+
 
 #tab completion for the test CMD
 def tab_list(*args):
@@ -34,7 +33,7 @@ def tab_list(*args):
     cmd_str = " ".join(args)
     #groups: cut -d: -f1 /etc/group | sort | less
     #users: cut -d: -f1 /etc/passwd | less
-    #janit.print(cmd_str)
+    #janit.println(cmd_str)
     if cmd_str.strip().startswith('users'):
         full_cmds.append("list users active")
 
@@ -52,7 +51,7 @@ def setup(args):
         #TODO: Let user know: non-network local connections being added to access control list
         janit.bash_run("xhost +local:", ctl_term=True)
         yield 'export DISPLAY=:0'
-        janit.print("\nDisplay setup")
+        janit.println("\nDisplay setup")
         yield '...'
 
 def tab_setup(*args):
@@ -66,7 +65,7 @@ def tab_setup(*args):
 
 def find(args):
     full_cmd = " ".join(args)
-    #janit.print(full_cmd)
+    #janit.println(full_cmd)
     if full_cmd == "biggest folders":
         yield('du -sm ./* 2>/dev/null | sort -n')
     elif full_cmd == "biggest files":
@@ -82,9 +81,9 @@ def tab_find(*args):
 
 def kill(args):
     full_cmd = " ".join(args)
-    #janit.print(full_cmd)
+    #janit.println(full_cmd)
     if full_cmd == "gui-application":
-        janit.print("\nLeft-click the broken application, Right-click to cancel")
+        janit.println("\nLeft-click the broken application, Right-click to cancel")
         yield('xkill')
     #TODO
     #by process name (sort cpu%)
