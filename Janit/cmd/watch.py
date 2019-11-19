@@ -3,10 +3,10 @@ def watch(args):
     if args[0] == "sync":
         my_screen = janit.out_put_screen #only print to one tty
         yield 'sync;echo "Done"'
-        janit.print("\n\n\n\n\nDirty Data: " + str(_dirty_data()) + " kB", screen=my_screen)
+        janit.println("\n\n\n\n\nDirty Data: " + str(_dirty_data()) + " kB", screen=my_screen)
         while _dirty_data() > 10000: #kB
-            janit.print('\033[2J')
-            janit.print("\n\n\n\n\nDirty Data: " + str(_dirty_data()) + " kB", screen=my_screen)
+            janit.println('\033[2J')
+            janit.println("\n\n\n\n\nDirty Data: " + str(_dirty_data()) + " kB", screen=my_screen)
             janit.time.sleep(2)
         yield '' #press enter
     elif args[0] == "messages":

@@ -2,7 +2,7 @@ def manual(args):
     sleep = janit.time.sleep
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("\nWelcome to Janit! (Just Another Nifty Interface Tool)")
+    janit.println("\nWelcome to Janit! (Just Another Nifty Interface Tool)")
     sleep(2.5)
     yield 'clear'
     sleep(1)
@@ -10,29 +10,29 @@ def manual(args):
     #show bash/tty number
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("  <------")
-    janit.print("\nThis is a running bash session.")
+    janit.println("  <------")
+    janit.println("\nThis is a running bash session.")
     sleep(3)
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("\n^")
-    janit.print("\nEach session is given a sequential number")
+    janit.println("\n^")
+    janit.println("\nEach session is given a sequential number")
     sleep(2)
-    janit.print("In this case, we are using: ")
+    janit.println("In this case, we are using: ")
     yield 'tty'
     sleep(3)
 
     #show how to enter a terminal
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("\nYou can enter the bash session by:")
+    janit.println("\nYou can enter the bash session by:")
     sleep(2)
-    janit.print("  Pressing 'Enter' on an empty menu command")
+    janit.println("  Pressing 'Enter' on an empty menu command")
     yield '...'
     sleep(2)
-    janit.print("  Pressing Ctrl + Arrow Up")
+    janit.println("  Pressing Ctrl + Arrow Up")
     sleep(3)
-    janit.print("\nFrom here, it's just a regular terminal")
+    janit.println("\nFrom here, it's just a regular terminal")
     sleep(2)
     yield 'ls'
     sleep(2)
@@ -40,80 +40,80 @@ def manual(args):
     #show how to switch back to menu mode
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("\nTo switch back to the menu:")
+    janit.println("\nTo switch back to the menu:")
     sleep(2)
     janit._input_focus = "janit"
-    janit.print("  Press Ctrl + Arrow Down")
+    janit.println("  Press Ctrl + Arrow Down")
     sleep(3)
 
 
     #show how to open new bash sessions
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("\nTo open a new bash session:")
+    janit.println("\nTo open a new bash session:")
     sleep(2)
-    janit.print("  Press Ctrl + Arrow Left")
+    janit.println("  Press Ctrl + Arrow Left")
     sleep(3)
-    janit.print("\nUse 'Ctrl + Right' and 'Ctrl + Left' to switch between sessions")
+    janit.println("\nUse 'Ctrl + Right' and 'Ctrl + Left' to switch between sessions")
     sleep(5)
 
     #show how run deskop apps
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("\nFrom the menu, Desktop application and Janit comamnd can be run.")
+    janit.println("\nFrom the menu, Desktop application and Janit comamnd can be run.")
     sleep(5)
-    janit.print("Examples: ")
+    janit.println("Examples: ")
     sleep(2)
-    janit.print("  firefox")
+    janit.println("  firefox")
     sleep(1)
-    janit.print("  kate")
+    janit.println("  kate")
     sleep(2)
-    janit.print("\nYou can also enter a file path in the menu.")
+    janit.println("\nYou can also enter a file path in the menu.")
     sleep(2)
-    janit.print("The file will become an argument the next run command")
+    janit.println("The file will become an argument the next run command")
     sleep(2)
-    janit.print("Examples")
+    janit.println("Examples")
     sleep(1)
-    janit.print("  /path/to/_linux_distro.iso")
-    janit.print("    make_usb (to create a live USB of linux_distro.iso)")
+    janit.println("  /path/to/_linux_distro.iso")
+    janit.println("    make_usb (to create a live USB of linux_distro.iso)")
     sleep(4)
-    janit.print("  /path/to/file.txt")
-    janit.print("    kate (to TRY to edit file.txt)")
+    janit.println("  /path/to/file.txt")
+    janit.println("    kate (to TRY to edit file.txt)")
     sleep(4)
-    janit.print("\nPress 'tab' for applications that can run the targeted file.")
+    janit.println("\nPress 'tab' for applications that can run the targeted file.")
     sleep(3)
-    janit.print("Run: 'done' to deselect the file.")
+    janit.println("Run: 'done' to deselect the file.")
     sleep(4)
     
     """
     #show how to split ttys
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("\nYou can split the screen with any open sessions")
+    janit.println("\nYou can split the screen with any open sessions")
     sleep(3)
-    janit.print("<Session numbers> separated with a space, will split horizontally")
+    janit.println("<Session numbers> separated with a space, will split horizontally")
     sleep(3)
-    janit.print("  Example command:")
+    janit.println("  Example command:")
     sleep(2)
     janit.split("0 1")
-    janit.print("  0 1")
+    janit.println("  0 1")
     sleep(4)
     janit.split(str(janit.out_put_screen))
-    janit.print("<Session numbers> separated with a slash, will split vertically")
+    janit.println("<Session numbers> separated with a slash, will split vertically")
     sleep(3)
-    janit.print("  Example command:")
+    janit.println("  Example command:")
     sleep(2)
     janit.split("0/1")
-    janit.print("  0/1")
+    janit.println("  0/1")
     sleep(3)
     janit.split(str(janit.out_put_screen))
-    janit.print("Mixing is allowed, Example: 0 1/3 4")
+    janit.println("Mixing is allowed, Example: 0 1/3 4")
     sleep(5)
     """
     
     yield 'clear'
     sleep(.2) #wait for clear
-    janit.print("""\n#Janit GPL3
+    janit.println("""\n#Janit GPL3
     #Copyright (C) 2019 David Hamner
 
     #This program is free software: you can redistribute it and/or modify

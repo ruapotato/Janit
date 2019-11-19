@@ -27,7 +27,40 @@ main_dir = janit.os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, main_dir)
 
 
-#print(dir(janit))
+
+#########################################
+#import CMDs#############################
+#########################################
+#sys.path.insert(0, main_dir + "/Janit/cmd/")
+janit.init_modules = []
+for file_with_cm_ds in janit.import_CMDs_to_run:
+    #filter stuff
+    if "__" in file_with_cm_ds:
+        continue
+    #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
+    janit.init_modules.append(file_with_cm_ds.split("/")[-1].split('.py')[0])
+
+#TODO don't import files that use used names
+for mod_file in janit.import_CMDs_to_run:
+    #don't import ewmh_core if we don't need it
+    #if not WM and mod == "ewmh_core":
+    print(mod_file)
+    script = ""
+    for python_line in open(mod_file).readlines():
+        script = script + python_line
+        #don't add CORE file defs to auto complete
+        if python_line.strip().startswith('def'):
+            def_name = python_line.split('def')[-1].split('(')[0].strip()
+            if def_name.startswith("_"):
+                continue
+            janit.imported_cmd.append(def_name)
+    try:
+        exec(script)
+    except Exception as e:
+        raise(e)
+
+janit.lower_imported_cmd = [x.lower() for x in janit.imported_cmd]
+
 
 #run command in a thread
 def run_in_thread(function, args):
@@ -56,6 +89,19 @@ def run_in_thread(function, args):
 
 def main():
 
+
+    #########################################
+    #Init stuff##############################
+    #########################################
+    #startup janit
+    janit.load_user_config()
+    janit.load_desktop_entrys()
+    janit.init_con()
+
+    #########################################
+    #setup vars##############################
+    #########################################
+    
     janit.term_size = janit.vt_size()
     janit.old_term_size = janit.term_size
     try_autocomplete = False
@@ -74,10 +120,6 @@ def main():
 
 
     new_screen = janit.pyte.screens.HistoryScreen(janit.term_size[1],janit.term_size[0] - 2,history=1000,ratio=0.5)
-    #new_screen.set_margins(janit.term_size[0] - 2, janit.term_size[1])
-    #new_screen.set_margins(janit.term_size[0] - 2, janit.term_size[1]/2)
-    #new_screen.alignment_display()
-    #debug("80 : " + str(janit.term_size[1]))
 
     janit.screens.append(new_screen)
     janit.streams.append(janit.pyte.ByteStream(janit.screens[-1]))
@@ -88,18 +130,6 @@ def main():
     for jojo in range(0, janit.term_size[1]):
         empty_line = empty_line + " "
 
-
-
-    #setup input prompt
-    #stdscr.move(janit.inputline, 0)
-    #stdscr.addstr(prompt_txt,janit.curses.color_pair(prompt_color))
-    #stdscr.refresh()
-
-
-
-    #check for chroot/systemd-machine running bash_server.py with /tmp shared(connections are made via sockets)
-    #OS_LIST = bash_server_list()
-    #new_chroot = False
 
     #set input focus (bash or janit)
     janit.input_focus = "janit"
@@ -872,47 +902,7 @@ def main():
         #for better bash exit
         janit.os.write(bash, "exit\n".encode())
 
-#setup mouse events TESTING remove 'False'
-if janit.WM and False: #mouse input is not done
-    janit.curses.mousemask(janit.curses.ALL_MOUSE_EVENTS)
 
-#########################################
-#import CMDs#############################
-#########################################
-#sys.path.insert(0, main_dir + "/Janit/cmd/")
-janit.init_modules = []
-for file_with_cm_ds in janit.import_CMDs_to_run:
-    #filter stuff
-    if "__" in file_with_cm_ds:
-        continue
-    #lol... builds somthing like:  ['rename', 'tell'] by reading ./plugins/*
-    janit.init_modules.append(file_with_cm_ds.split("/")[-1].split('.py')[0])
-
-#TODO don't import files that use used names
-for mod_file in janit.import_CMDs_to_run:
-    #don't import ewmh_core if we don't need it
-    #if not WM and mod == "ewmh_core":
-    print(mod_file)
-    script = ""
-    for python_line in open(mod_file).readlines():
-        script = script + python_line
-        #don't add CORE file defs to auto complete
-        if python_line.strip().startswith('def'):
-            def_name = python_line.split('def')[-1].split('(')[0].strip()
-            if def_name.startswith("_"):
-                continue
-            janit.imported_cmd.append(def_name)
-    try:
-        exec(script)
-    except Exception as e:
-        raise(e)
-
-janit.lower_imported_cmd = [x.lower() for x in janit.imported_cmd]
-
-#startup janit
-janit.load_user_config()
-janit.load_desktop_entrys()
-janit.init_con()
 
 #try to exit clean
 try:
