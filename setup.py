@@ -8,7 +8,7 @@ with open("./README.md", "r") as fh:
 setuptools.setup(
     name='janit',
     install_requires=['pyte'],
-    version='0.0.6',
+    version='0.0.7',
     author="David Hamner",
     author_email="ke7oxh@gmail.com",
     url="https://bitbucket.org/hackersgame/janit/src/master/",

@@ -103,7 +103,6 @@ def bash_screen_ref(**kwargs):
             streams[this_output_screen].feed(output_bit)
         else:
             VT = output_bit.decode('utf-8', errors='ignore')
-            #VT = unicode(output_bit, errors='replace')
             #update main terminal
             vt_write(VT)
             #write to slaves too, for clean history loading/switching.
